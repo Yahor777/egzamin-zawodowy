@@ -277,7 +277,7 @@ ssh -p 2222 administrator@localhost hostname     # выполнить тесто
 
 <!-- file: /home/administrator/skrypty_admina/konta.sh -->
 ```bash-file
-#!/bin/bash                                      # интерпретатор bash
+#!/bin/bash
 for i in {1..5}                                  # повторять 1..5
 do                                               # начало цикла
   useradd -m -d /home/${2}${i} -s /bin/bash ${1}${i}  # создать аккаунт по параметрам

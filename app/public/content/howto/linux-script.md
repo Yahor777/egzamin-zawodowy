@@ -54,7 +54,7 @@ nano ~/skrypty_admina/konta.sh                   # откройте новый �
 
 <!-- file: /home/administrator/skrypty_admina/konta.sh -->
 ```bash-file
-#!/bin/bash                                      # используйте интерпретатор bash для выполнения сценария
+#!/bin/bash
 for i in {1..5}                                  # выполнить блок пять раз: i = 1,2,3,4,5
 do                                               # начало блока цикла
   useradd -m -d /home/${2}${i} -s /bin/bash ${1}${i}  # создать пользователя с номером и домашним каталогом
@@ -88,7 +88,7 @@ nano ~/skrypty_admina/test.sh                    # откройте второй
 
 <!-- file: /home/administrator/skrypty_admina/test.sh -->
 ```bash-file
-#!/bin/bash                                      # используйте интерпретатор bash
+#!/bin/bash
 if [ -z "${1}" ]                                 # проверьте, пуст ли первый параметр
 then                                             # начало ветки выполненного условия
   echo "Podaj parametr"                          # вывести сообщение, когда параметр отсутствует
