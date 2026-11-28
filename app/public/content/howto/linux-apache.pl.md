@@ -8,10 +8,10 @@ sudo tail -n 20 /var/log/apache2/error.log
 ```
 
 1. uruchom jako administrator, bo log jest systemowy
-2. CEL: plik z błędami Apache
-3. program: tail = koniec pliku
-4. opcja -n = number of lines, liczba linii
-5. WARTOŚĆ opcji -n: dokładnie 20 ostatnich linii
+2. program: tail = koniec pliku
+3. opcja -n = number of lines, liczba linii
+4. WARTOŚĆ opcji -n: dokładnie 20 ostatnich linii
+5. CEL: plik z błędami Apache
 
 - Apache to usługa, a `apache2ctl` to narzędzie kontroli.
 - Najczęściej wystarczy krótkie `apache2ctl configtest`; `configtest` to słowo polecenia, nie opcja.

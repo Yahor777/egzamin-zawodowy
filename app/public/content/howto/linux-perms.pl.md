@@ -8,9 +8,9 @@ stat -c %a /home/zadanie
 ```
 
 1. program: stat = status pliku
-2. CEL: katalog albo plik do sprawdzenia
-3. opcja -c = format; po niej podajesz format wyniku
-4. WARTOŚĆ opcji -c: %a = pokaż prawa jako cyfry, np. 770
+2. opcja -c = format; po niej podajesz format wyniku
+3. WARTOŚĆ opcji -c: %a = pokaż prawa jako cyfry, np. 770
+4. CEL: katalog albo plik do sprawdzenia
 
 - Prawa `770` to trzy cyfry: **właściciel**, **grupa**, **pozostali**.
 - `r` = read/odczyt = 4, `w` = write/zapis = 2, `x` = execute/wejście w katalog lub uruchomienie = 1.
