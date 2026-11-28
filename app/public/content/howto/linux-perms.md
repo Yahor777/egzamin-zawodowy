@@ -44,7 +44,7 @@ stat -c %a /home/zadanie
 sudo mkdir /home/zadanie                         # создать каталог задач от имени администратора
 echo "INF.02" | sudo tee /home/zadanie/dane      # создать файл данных с необходимым текстом
 ls -ld /home/zadanie                             # показывать права самого каталога, а не его содержимого
-ls -l /home/zadanie                              # показать права файла внутри каталога
+sudo ls -l /home/zadanie                         # показать права файла внутри каталога
 ```
 
 Образец линии:
@@ -74,7 +74,7 @@ drwxrwx--- 2 egzamin root 4096 ... /home/zadanie
 sudo chmod 770 /home/zadanie                     # установить каталог rwx для владельца и группы, ничего для других
 sudo chmod 660 /home/zadanie/dane                # установить файл RW для владельца и группы, ничего для остальных
 stat -c %a /home/zadanie                         # распечатать права каталога в цифрах, ожидается 770
-stat -c %a /home/zadanie/dane                    # вывести права файла в цифрах, ожидается 660
+sudo stat -c %a /home/zadanie/dane               # вывести права файла в цифрах, ожидается 660
 ```
 
 ## 3. Буквенные права
@@ -93,7 +93,7 @@ stat -c %a /home/zadanie/dane                    # вывести права ф�
 sudo chmod u+x /home/zadanie/dane                # добавить право на исполнение файла владельцу
 sudo chmod g-w /home/zadanie/dane                # лишить группу права записи файла
 sudo chmod o= /home/zadanie/dane                 # удалить все права других пользователей
-stat -c %a /home/zadanie/dane                    # увидеть результат изменения букв в виде цифр
+sudo stat -c %a /home/zadanie/dane               # увидеть результат изменения букв в виде цифр
 sudo chmod 660 /home/zadanie/dane                # восстановить необходимые права 660 после выполнения
 ```
 
@@ -105,7 +105,7 @@ sudo chown egzamin:root /home/zadanie            # установить влад
 sudo chown egzamin:root /home/zadanie/dane       # установить того же владельца и группу для файла
 sudo chgrp root /home/zadanie                    # изменить только группу каталога на root
 ls -ld /home/zadanie                             # проверьте владельца, группу и разрешения каталога
-ls -l /home/zadanie                              # проверьте владельца, группу и права доступа к файлу
+sudo ls -l /home/zadanie                         # проверьте владельца, группу и права доступа к файлу
 sudo chown -R egzamin:root /home/zadanie         # рекурсивно установить владельца для каталога и контента
 ```
 
@@ -126,9 +126,9 @@ sudo chown -R egzamin:root /home/zadanie         # рекурсивно уста
 
 ```bash
 ls -ld /home/zadanie                             # показать права каталога в формате drwx...
-ls -l /home/zadanie                              # показать права файла внутри каталога
+sudo ls -l /home/zadanie                         # показать права файла внутри каталога
 stat -c '%a %U:%G' /home/zadanie                 # перечислить права в цифрах, а также владельца и группу каталога
-stat -c '%a %U:%G' /home/zadanie/dane            # перечислите права в цифрах, а также владельца и группу файла
+sudo stat -c '%a %U:%G' /home/zadanie/dane       # перечислите права в цифрах, а также владельца и группу файла
 ```
 
 Ожидаемый результат для типичного листа:
