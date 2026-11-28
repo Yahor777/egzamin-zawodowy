@@ -1,57 +1,152 @@
-# Linux: права и владельцы (uprawnienia)
+# Linux: права (uprawnienia) и владельцы (właściciele)
 
-## Цифры
+## Как читать команду
 
-r = 4 (*odczyt*), w = 2 (*zapis*), x = 1 (*wykonanie*). Три цифры: **właściciel, grupa, pozostali**.
+```text
+stat -c %a /home/zadanie
+1    2  3  4
+```
 
-| слова в листе | цифра |
+1. программа: stat = состояние файла
+2. ЦЕЛЬ: каталог или файл для проверки
+3. опция -c = format; после неё указывается формат результата
+4. ЗНАЧЕНИЕ опции -c: %a = показать права цифрами, например 770
+
+- Права `770` состоят из трех цифр: **владелец**, **группа**, **другие**.
+- `r` = чтение = 4, `w` = запись = 2, `x` = выполнение/вход в каталог или запуск = 1.
+- `7` = 4+2+1 = `rwx`; `5` = 4+1 = `r-x`; `0` = нет прав.
+- В каталоге `x` не означает «запустить каталог», это означает только **разрешение войти** внутрь.
+
+## Какую программу выбрать
+
+| Задача | Программа | Что означает название |
+|---|---|---|
+| посмотреть права | `ls -l` | list long — длинный формат |
+| изменить права | `chmod` | change mode — изменить права |
+| сменить владельца и группу | `chown` | change owner — изменить владельца |
+| сменить только группу | `chgrp` | change group — изменить группу |
+| показать права числами | `stat` | status — состояние файла |
+| создать тестовый каталог/файл | `mkdir`, `touch` | make directory / touch — каталог/файл |
+
+## Опции программ
+
+| Программа | Опция | Что означает буква | Что делает | Пример |
+|---|---|---|---|---|
+| `chmod` | `-R` | **R**ecursive | также меняет содержимое каталога | `chmod -R 750 /dane` |
+| `chown` | `-R` | **R**ecursive | меняет владельца по всему дереву | `chown -R egzamin:root /home/zadanie` |
+| `stat` | `-c` | format **c**ustom | печатает выбранный формат | `stat -c %a plik` |
+| `ls` | `-l` | **l**ong | длинный формат с правами | `ls -l /home` |
+| `ls` | `-d` | **d**irectory | показывает только каталог, а не содержимое | `ls -ld /home/zadanie` |
+
+## 1. Как читать `ls -l`
+
+```bash
+sudo mkdir /home/zadanie                         # создать каталог задач от имени администратора
+echo "INF.02" | sudo tee /home/zadanie/dane      # создать файл данных с необходимым текстом
+ls -ld /home/zadanie                             # показывать права самого каталога, а не его содержимого
+ls -l /home/zadanie                              # показать права файла внутри каталога
+```
+
+Образец линии:
+
+```text
+drwxrwx--- 2 egzamin root 4096 ... /home/zadanie
+│└┬┘└┬┘└┬┘    │    │    └─ группа
+│ │  │  │     │    └─ владелец
+│ │  │  └─ права остальных
+│ │  └─ права группы
+│ └─ права владельца
+└─ d = directory/каталог; - = обычный файл; l = ссылка
+```
+
+## 2. Цифровые права
+
+| Число | Состав | Записывать | Важность для файла | Важность для каталога |
+|---|---|---|---|---|
+| 7 | 4+2+1 | rwx | читать, изменять, выполнять | видеть имена, создавать/удалять, входить |
+| 6 | 4+2 | rw- | читать и изменять | редко используется |
+| 5 | 4+1 | r-x | читать и выполнять | видеть имена и входить |
+| 4 | 4 | r-- | только читать | видеть имена, но без x войти нельзя |
+| 1 | 1 | --x | только выполнять | войти, если заранее знаешь имена файлов |
+| 0 | 0 | --- | нет прав | нет прав |
+
+```bash
+sudo chmod 770 /home/zadanie                     # установить каталог rwx для владельца и группы, ничего для других
+sudo chmod 660 /home/zadanie/dane                # установить файл RW для владельца и группы, ничего для остальных
+stat -c %a /home/zadanie                         # распечатать права каталога в цифрах, ожидается 770
+stat -c %a /home/zadanie/dane                    # вывести права файла в цифрах, ожидается 660
+```
+
+## 3. Буквенные права
+
+| Запись | Значение |
 |---|---|
-| odczyt, zapis i wykonanie (pełne prawa) | 7 |
-| odczyt i zapis | 6 |
-| odczyt i wykonanie | 5 |
-| tylko odczyt | 4 |
-| zapis i wykonanie | 3 |
-| tylko zapis | 2 |
-| tylko wykonanie (uruchomienie) | 1 |
-| brak uprawnień | 0 |
+| `u` | пользователь/владелец |
+| `g` | group — группа |
+| `o` | others — остальные |
+| `a` | all — все |
+| `+x` | добавить выполнение |
+| `-w` | убрать право записи |
+| `=r` | установить строго только чтение |
 
-Пример: «pełne prawa dla właściciela, odczyt i wykonanie dla grupy, brak dla pozostałych» → **750**.
-
-```
-chmod 750 katalog
-chmod -R 750 katalog        # рекурсивно, со всем содержимым
-ls -l                       # проверить (для каталога: ls -ld katalog)
-```
-
-## Буквы (notacja symboliczna)
-
-`u` — właściciel, `g` — grupa, `o` — pozostali, `a` — wszyscy; `+` dodaj, `-` odbierz, `=` ustaw dokładnie.
-
-```
-chmod u+x skrypt.sh
-chmod g+w,o-r plik
-chmod u=rwx,g=rx,o= katalog
+```bash
+sudo chmod u+x /home/zadanie/dane                # добавить право на исполнение файла владельцу
+sudo chmod g-w /home/zadanie/dane                # лишить группу права записи файла
+sudo chmod o= /home/zadanie/dane                 # удалить все права других пользователей
+stat -c %a /home/zadanie/dane                    # увидеть результат изменения букв в виде цифр
+sudo chmod 660 /home/zadanie/dane                # восстановить необходимые права 660 после выполнения
 ```
 
-Если в листе сказано «notacją symboliczną» / «liczbową» — проверяется **сама команда** в истории, делай именно так.
+## 4. Владелец и группа
 
-## Владелец (właściciel) и группа
-
-```
-sudo chown anowak plik
-sudo chown anowak:users plik      # владелец и группа
-sudo chown -R anowak:users /dane  # рекурсивно
-sudo chgrp pracownicy plik
-```
-
-## «Pełne prawa tylko dla użytkownika X»
-
-```
-sudo mkdir /dane
-sudo chown X /dane
-sudo chmod 700 /dane
+```bash
+sudo useradd -m egzamin                          # создать пользователя egzamin с домашним каталогом
+sudo chown egzamin:root /home/zadanie            # установить владельца egzamin и группу root для каталога
+sudo chown egzamin:root /home/zadanie/dane       # установить того же владельца и группу для файла
+sudo chgrp root /home/zadanie                    # изменить только группу каталога на root
+ls -ld /home/zadanie                             # проверьте владельца, группу и разрешения каталога
+ls -l /home/zadanie                              # проверьте владельца, группу и права доступа к файлу
+sudo chown -R egzamin:root /home/zadanie         # рекурсивно установить владельца для каталога и контента
 ```
 
-## Чтение `ls -l`
+В `chown użytkownik:grupa cel` сначала идёт пользователь, затем группа. Двоеточие обязательно. Без `-R` меняется только сам каталог, а файлы внутри остаются без изменений.
 
-`drwxr-x--- 2 anowak users ...` → `d` каталог, `rwx` właściciel, `r-x` grupa, `---` pozostali = 750.
+## Частые ошибки
+
+| Текст из симулятора | Почему | Как исправить |
+|---|---|---|
+| `chmod: cannot access '/home/zadanie': No such file or directory` | каталог не существует или есть опечатка | проверьте `ls /home` |
+| `chown: invalid user: ‘egzamin’` | пользователь не существует | сначала `sudo useradd -m egzamin` |
+| `chown: invalid group: ‘rootx’` | группа не существует | проверьте `getent group root` |
+| `chmod: changing permissions of '/home/zadanie': Operation not permitted` | вы не владелец или у вас нет root | используйте `sudo` |
+| `bash: cd: /home/zadanie: Permission denied` | в каталоге отсутствует `x` | добавьте x в соответствующую цифру, например 770 |
+| `cat: /home/zadanie/dane: Permission denied` | отсутствует `r` в файле или отсутствует `x` в каталоге | исправьте права файла и каталога |
+
+## Как проверить
+
+```bash
+ls -ld /home/zadanie                             # показать права каталога в формате drwx...
+ls -l /home/zadanie                              # показать права файла внутри каталога
+stat -c '%a %U:%G' /home/zadanie                 # перечислить права в цифрах, а также владельца и группу каталога
+stat -c '%a %U:%G' /home/zadanie/dane            # перечислите права в цифрах, а также владельца и группу файла
+```
+
+Ожидаемый результат для типичного листа:
+
+```text
+drwxrwx--- ... egzamin root ... /home/zadanie
+-rw-rw---- ... egzamin root ... dane
+770 egzamin:root
+660 egzamin:root
+```
+
+## Типичные формулировки CKE → какие команды
+
+| Фрагмент листа по-польски | Что сделать |
+|---|---|
+| `nadaj uprawnienia 770` | `sudo chmod 770 katalog` |
+| `użytkownik i grupa mają pełne prawa, pozostali żadnych` | цифры `770` |
+| `plik ma uprawnienia 660` | `sudo chmod 660 plik` |
+| `właścicielem ma być egzamin, a grupą root` | `sudo chown -R egzamin:root katalog` |
+| `pełne prawa tylko dla użytkownika X` | владелец X + `chmod 700` или `600` для файла |
+| `rekurencyjnie` | добавьте `-R` к `chmod`/`chown` |
