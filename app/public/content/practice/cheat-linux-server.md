@@ -91,7 +91,7 @@ nmcli connection show                            # показать имена �
 nmcli con mod "Wired connection 1" connection.id LAN  # переименуйте соединение в LAN
 nmcli con mod LAN ipv4.method manual ipv4.addresses 10.0.10.11/24 ipv4.gateway 10.0.10.1 ipv4.dns 10.0.10.1  # установить статический IPv4
 nmcli connection up LAN                          # активировать профиль локальной сети
-nmcli con mod LAN ipv4.method auto ipv4.addresses "" ipv4.gateway "" ipv4.dns ""  # вернуться к DHCP
+nmcli con mod LAN ipv4.method auto ipv4.addresses "" ipv4.gateway "" ipv4.dns "" && nmcli connection up LAN  # вернуться к DHCP и сразу применить профиль
 ```
 
 ## 2. Маршруты
