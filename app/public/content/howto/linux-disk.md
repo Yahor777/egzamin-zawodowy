@@ -134,7 +134,7 @@ sudo blkid /dev/sdb1                             # показать UUID раз�
 | Текст из симулятора | Почему | Как исправить |
 |---|---|---|
 | `mount: /dane: mount point does not exist.` | каталог `/dane` не создан | `sudo mkdir /dane` |
-| `mount: /dane: wrong fs type, bad option, bad superblock on /dev/sdb1, missing codepage or helper program, or other error.` | раздел не отформатирован или неправильный тип | `sudo mkfs.ext4 /dev/sdb1` |
+| `mount: /dane: wrong fs type, bad option, bad superblock on /dev/sdb1, missing codepage or helper program, or other error.` | раздел не отформатирован или неправильный тип | форматируйте `sudo mkfs.ext4 /dev/sdb1` только пустой новый раздел; иначе сначала сохраните данные |
 | `mount: /dane: must be superuser to use mount.` | нет `sudo` | добавить `sudo` |
 | `umount: /dane: target is busy.` | терминал или процесс находится в каталоге `/dane` | выйти из него, например `cd /home/administrator`, и повторить |
 | `fdisk: cannot open /dev/sdb: Permission denied` | fdisk запустился без `sudo` | добавить `sudo` |
