@@ -45,7 +45,12 @@ export function mdSectionAt(md: string, i: number): string {
   if (i < 0 || i >= heads.length) return md
   const lvl = /^#+/.exec(lines[heads[i]])![0].length
   let j = heads[i] + 1
-  while (j < lines.length && !(HEADING_RE.test(lines[j]) && /^#+/.exec(lines[j])![0].length <= lvl)) j++
+  let fence = false
+  while (j < lines.length) {
+    if (/^```/.test(lines[j])) fence = !fence
+    if (!fence && HEADING_RE.test(lines[j]) && /^#+/.exec(lines[j])![0].length <= lvl) break
+    j++
+  }
   return lines.slice(heads[i], j).join('\n')
 }
 
