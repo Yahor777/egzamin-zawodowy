@@ -1,7 +1,7 @@
 import { Icon } from '../components/Icon'
 import { Markdown } from '../components/Markdown'
 import { useBank } from '../lib/bank'
-import { CHEATS, useContent, useLocalizedMarkdown } from '../lib/content'
+import { CHEATS, useLocalizedMarkdown } from '../lib/content'
 import { GENERATORS, type GenId } from '../lib/generators'
 import { TOPIC_NAMES, useT } from '../lib/i18n'
 import { useLang } from '../lib/store'
@@ -147,7 +147,7 @@ export function Doc({ slug }: { slug: string }) {
 export function Note({ id }: { id: string }) {
   const t = useT()
   const lang = useLang()
-  const [text, err] = useContent<string>(`content/notes/${id}.md`, 'text')
+  const [text, err] = useLocalizedMarkdown(`content/notes/${id}.md`, lang === 'pl')
   return (
     <div className="page reading">
       <button className="back-link" onClick={() => go('/topics')}>
