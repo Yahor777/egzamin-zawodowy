@@ -2,8 +2,12 @@
 // (doc section → hint → solution), an inline doc reader, a score box and seed helpers.
 import { useState, type ReactNode } from 'react'
 import { Markdown } from '../components/Markdown'
-import { useContent } from '../lib/content'
+import { plPath, useContent } from '../lib/content'
+import { mdHeadingIndex, mdSection, mdSectionAt } from '../lib/mdsec'
+import { useLang } from '../lib/store'
 import './quiz.css'
+
+export { mdSection }
 
 export interface DocLink {
   /** route like 'doc/hardware-ident' or 'practice/cheat-hardware-cabling' */
@@ -18,27 +22,19 @@ const docPath = (to: string) => {
   return kind === 'doc' ? `content/howto/${slug}.md` : `content/${kind}/${slug}.md`
 }
 
-/** the part of a Markdown page under `section` (up to the next heading of the same or higher level) */
-export function mdSection(md: string, section?: string): string {
-  if (!section) return md
-  const lines = md.split('\n')
-  // Headings may gain/lose a leading number ("3. LAN — …") when docs are rewritten; ignore it.
-  const norm = (s: string) => s.replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim().replace(/^\d+(\.\d+)*\.?\s+/, '').toLowerCase()
-  const i = lines.findIndex((l) => /^#{1,6}\s/.test(l) && norm(l.replace(/^#+\s*/, '')).startsWith(norm(section)))
-  if (i < 0) return md
-  const lvl = /^#+/.exec(lines[i])![0].length
-  let j = i + 1
-  while (j < lines.length && !(/^#{1,6}\s/.test(lines[j]) && /^#+/.exec(lines[j])![0].length <= lvl)) j++
-  return lines.slice(i, j).join('\n')
-}
-
 export function DocInline({ d }: { d: DocLink }) {
-  const [text, err] = useContent<string>(docPath(d.to), 'text')
-  if (err) return <p className="hint">Не удалось загрузить «{d.title_ru}».</p>
-  if (!text) return <p className="hint">Загрузка…</p>
+  const lang = useLang()
+  const polish = lang === 'pl'
+  const path = docPath(d.to)
+  const [ru, ruErr] = useContent<string>(path, 'text')
+  const [pl] = useContent<string>(polish ? plPath(path) : null, 'text')
+  if (ruErr && !pl) return <p className="hint">Не удалось загрузить «{d.title_ru}».</p>
+  if (!ru) return <p className="hint">{polish ? 'Ładowanie…' : 'Загрузка…'}</p>
+  // In PL mode the Russian section name maps to the heading at the same position in the twin doc.
+  const text = polish && pl ? (d.section ? mdSectionAt(pl, mdHeadingIndex(ru, d.section)) : pl) : mdSection(ru, d.section)
   return (
     <div className="reading qz-doc">
-      <Markdown text={mdSection(text, d.section)} />
+      <Markdown text={text} />
     </div>
   )
 }

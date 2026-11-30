@@ -2,7 +2,8 @@ import { TermHelpOn } from '../help/TermHelp'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Icon } from '../../components/Icon'
 import { Markdown } from '../../components/Markdown'
-import { useContent } from '../../lib/content'
+import { plPath, useContent } from '../../lib/content'
+import { mdHeadingIndex } from '../../lib/mdsec'
 import { useLang } from '../../lib/store'
 import { go } from '../../router'
 import { Bench } from '../bench/Bench'
@@ -779,19 +780,30 @@ export const docPath = (to: string) => {
 export function DocsView({ docs, cur, section, onCur: setCur }: { docs: DocRef[]; cur: string; section?: string; onCur: (to: string) => void }) {
   const lang = useLang()
   const ru = lang === 'ru'
-  const [text, err] = useContent<string>(docPath(cur), 'text')
+  const polish = lang === 'pl'
+  const path = docPath(cur)
+  const [ruText, ruErr] = useContent<string>(path, 'text')
+  const [plText] = useContent<string>(polish ? plPath(path) : null, 'text')
+  const text = polish && plText ? plText : ruText
+  const err = ruErr && !plText
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!text || !section || !box.current) return
     const want = section.replace(/[`*_]/g, '').trim().toLowerCase()
     const hs = [...box.current.querySelectorAll('h1,h2,h3,h4,h5,h6')]
-    const h = hs.find((x) => (x.textContent ?? '').trim().toLowerCase() === want) ?? hs.find((x) => (x.textContent ?? '').trim().toLowerCase().startsWith(want))
+    // In PL mode the Russian section name maps to the heading at the same position in the twin doc.
+    const idx = ruText ? mdHeadingIndex(ruText, section) : -1
+    const byPos = idx >= 0 && idx < hs.length ? hs[idx] : undefined
+    const h =
+      byPos ??
+      hs.find((x) => (x.textContent ?? '').trim().toLowerCase() === want) ??
+      hs.find((x) => (x.textContent ?? '').trim().toLowerCase().startsWith(want))
     box.current.querySelectorAll('.md-target').forEach((x) => x.classList.remove('md-target'))
     if (h) {
       h.classList.add('md-target')
       h.scrollIntoView({ block: 'start' })
     }
-  }, [text, section])
+  }, [text, ruText, section])
   return (
     <div className="docs-tab">
       <div className="chips" role="tablist">
