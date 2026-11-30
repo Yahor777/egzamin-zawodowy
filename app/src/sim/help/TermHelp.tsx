@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from "react";
 import type { Help } from "./explain";
+import { useLang } from "../../lib/store";
 import "./help.css";
 
 /** false inside exam simulations / checkpoints: no learner help next to terminals */
@@ -14,6 +15,8 @@ export function TermHelp({
   onUse?: (cmd: string) => void;
 }) {
   const on = useContext(TermHelpOn);
+  const lang = useLang();
+  const pl = lang === "pl";
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState<Help | null>(null);
   if (help !== key) {
@@ -21,6 +24,8 @@ export function TermHelp({
     setOpen(false);
   }
   if (!help || !on) return null;
+  const title = (pl && help.title_pl) || help.title;
+  const text = (pl && help.text_pl) || help.text;
   return (
     <div className="th-bar" role="note">
       <button
@@ -31,22 +36,22 @@ export function TermHelp({
       >
         <span className="th-q">?</span>
         <span className="th-t">
-          {open ? help.title : `Что не так? ${help.title}`}
+          {open ? title : pl ? `Co jest nie tak? ${title}` : `Что не так? ${title}`}
         </span>
       </button>
       {open && (
         <div className="th-body">
-          <p>{help.text}</p>
+          <p>{text}</p>
           {help.fix && (
             <p className="th-fix">
-              Попробуй: <code>{help.fix}</code>
+              {pl ? "Spróbuj:" : "Попробуй:"} <code>{help.fix}</code>
               {onUse && !help.fix.includes("<") && (
                 <button
                   type="button"
                   className="th-use"
                   onClick={() => onUse(help.fix!)}
                 >
-                  Вставить
+                  {pl ? "Wstaw" : "Вставить"}
                 </button>
               )}
             </p>
@@ -58,7 +63,7 @@ export function TermHelp({
               target="_blank"
               rel="noopener"
             >
-              Открыть инструкцию
+              {pl ? "Otwórz instrukcję" : "Открыть инструкцию"}
             </a>
           )}
         </div>
