@@ -6,7 +6,7 @@
   gap: 12px;
 }
 .today-path.skeleton {
-  min-height: 260px;
+  min-height: 440px;
   background: linear-gradient(90deg, var(--surface), var(--sunken), var(--surface));
   background-size: 200% 100%;
   animation: path-shimmer 1.2s linear infinite;
@@ -811,3 +811,40 @@ html.phone .cmd-input,
 .timeline .tl-date { color: var(--ink-2); }
 .timeline .tl-what small { color: var(--ink-2); font-size: 14px; display: block; }
 .timeline .tl-exam .tl-what strong { color: var(--pen); }
+
+/* next-step hero on Home */
+.tp-hero {
+  margin: 0 0 6px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.tp-kicker {
+  margin: 0 0 6px;
+  color: var(--pen);
+  font-size: 14px;
+  font-weight: 600;
+}
+.tp-next-title {
+  margin: 0;
+  font-size: 1.45rem;
+  line-height: 1.25;
+}
+.tp-next-meta {
+  margin: 6px 0 0;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+.tp-next-obj {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.tp-go {
+  margin-top: 16px;
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+.today-path .tp-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}

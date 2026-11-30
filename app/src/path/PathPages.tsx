@@ -52,10 +52,10 @@ const PHASE: Record<DayKind, { ru: string; pl: string }> = {
   off: { ru: 'Выходной', pl: 'Wolne' },
 }
 const PHASE_HINT: Record<DayKind, { ru: string; pl: string }> = {
-  learn: { ru: 'идём по модулям по порядку', pl: 'moduły po kolei' },
-  cycle: { ru: 'новый материал закончился: циклы повторения заданий', pl: 'powtórki zadań' },
-  sim: { ru: 'полные листы под таймером и пробные письменные', pl: 'pełne arkusze na czas' },
-  light: { ru: 'без нового: короткое повторение, отдых', pl: 'bez nowego, odpoczynek' },
+  learn: { ru: 'Этап 1 из 3: изучаем темы по порядку', pl: 'Etap 1 z 3: tematy po kolei' },
+  cycle: { ru: 'Этап 2 из 3: повторяем задания в новых вариантах', pl: 'Etap 2 z 3: powtórki zadań' },
+  sim: { ru: 'Этап 3 из 3: полные листы на время, как на экзамене', pl: 'Etap 3 z 3: pełne arkusze na czas' },
+  light: { ru: 'Лёгкий день: короткое повторение', pl: 'Lekki dzień: krótka powtórka' },
   written: { ru: '', pl: '' },
   off: { ru: '', pl: '' },
 }
@@ -176,16 +176,26 @@ export function PathToday() {
 
   return (
     <section className="card today-path">
+      {first && !plan.over && (
+        <div className="tp-hero">
+          <p className="tp-kicker">{started ? (ru ? 'Продолжи с того места, где остановился' : 'Kontynuuj od miejsca, w którym skończyłeś') : ru ? 'Твой следующий шаг' : 'Twój następny krok'}</p>
+          <h1 className="tp-next-title">{title(first, lang)}</h1>
+          <p className="tp-next-meta">
+            {KIND[first.kind][lang]} · {mins(first.est_minutes, ru)}
+          </p>
+          <button className="btn primary btn-wide tp-go" onClick={() => go(`/path/${first.id}`)}>
+            {started ? (ru ? 'Продолжить' : 'Kontynuuj') : ru ? 'Начать' : 'Zacznij'}
+          </button>
+        </div>
+      )}
       <div className="tp-head">
-        <h1>{ru ? 'Сегодня' : 'Dziś'}</h1>
+        <h2>{ru ? 'План на сегодня' : 'Plan na dziś'}</h2>
         <span className="tp-date">{fmtDay(plan.today, lang)}</span>
       </div>
       {plan.over ? (
         <p className="hint">{ru ? 'Практический экзамен уже начался. Удачи! Даты можно поменять в настройках.' : 'Egzamin praktyczny już trwa. Daty zmienisz w ustawieniach.'}</p>
       ) : (
-        <p className="tp-phase">
-          <span className={`phase-tag ph-${plan.todayKind}`}>{PHASE[plan.todayKind][ru ? 'ru' : 'pl']}</span> <small>{PHASE_HINT[plan.todayKind][ru ? 'ru' : 'pl']}</small>
-        </p>
+        PHASE_HINT[plan.todayKind][ru ? 'ru' : 'pl'] && <p className="tp-phase">{PHASE_HINT[plan.todayKind][ru ? 'ru' : 'pl']}</p>
       )}
 
       {behind && (
@@ -266,16 +276,7 @@ export function PathToday() {
         </ol>
       )}
 
-      {first ? (
-        <button
-          className="btn primary btn-wide"
-          onClick={() => {
-            go(`/path/${first.id}`)
-          }}
-        >
-          {started ? (ru ? 'Продолжить' : 'Kontynuuj') : ru ? 'Начать' : 'Zacznij'} · {ru ? 'шаг' : 'krok'} {plan.todaySteps.findIndex((x) => x.step.id === first.id) + 1} {ru ? 'из' : 'z'} {plan.todaySteps.length}
-        </button>
-      ) : allDone || !plan.todaySteps.length ? (
+      {first ? null : allDone || !plan.todaySteps.length ? (
         <div className="tp-ahead">
           {allDone && <p>{ru ? `На сегодня всё сделано (${mins(doneMin, ru)}).` : 'Na dziś wszystko zrobione.'}</p>}
           {plan.next && (
@@ -412,9 +413,11 @@ export function PathModules({ compact }: { compact?: boolean }) {
                 <span className="mod-side">
                   {st.checks.map((c) => {
                     const r = p.steps[c.id]
+                    // the module's checkpoint result, shown only once it is done
+                    if (r?.s !== 'done') return null
                     return (
-                      <span key={c.id} className={`badge ${r?.s === 'done' ? ((r.pct ?? 100) >= 75 ? 'ok' : 'bad') : ''}`} title={title(c, lang)}>
-                        {r?.s === 'done' ? `${ru ? 'К' : 'S'} ${r.pct ?? ''}${r.pct !== undefined ? '%' : ''}` : ru ? 'К' : 'S'}
+                      <span key={c.id} className={`badge ${(r.pct ?? 100) >= 75 ? 'ok' : 'bad'}`} title={title(c, lang)}>
+                        {ru ? 'контрольная' : 'sprawdzian'} {r.pct !== undefined ? `${r.pct}%` : '✓'}
                       </span>
                     )
                   })}
@@ -807,7 +810,7 @@ export function StepPage({ id }: { id: string }) {
       </header>
 
       <section className="step-goal">
-        <h2>{ru ? 'Цель' : 'Cel'}</h2>
+        <h2>{ru ? 'Что ты узнаешь' : 'Czego się nauczysz'}</h2>
         <p>{localized(step.objective_ru, step.objective_pl, lang)}</p>
         {why && <p className="step-why">{why}</p>}
         {(ru ? step.adaptive_ru : step.adaptive_pl) && <p className="hint">{localized(step.adaptive_ru, step.adaptive_pl, lang)}</p>}

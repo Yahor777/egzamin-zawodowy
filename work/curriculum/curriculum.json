@@ -108,7 +108,7 @@
     },
     {
      "id": "m00-read-sheet",
-     "title_ru": "Разбор реального листа вместе с критериями (zo)",
+     "title_ru": "Разбор настоящего экзаменационного листа: как ставят баллы",
      "title_pl": "Analiza arkusza i zasad oceniania",
      "kind": "demo",
      "est_minutes": 25,
@@ -6576,7 +6576,7 @@
   },
   {
    "step": null,
-   "title_ru": "Чек-листы самооценки по критериям CKE (zo) для всех 52 листов",
+   "title_ru": "Самопроверка по критериям CKE для всех 52 листов",
    "type": "контент (JSON) + UI",
    "priority": 4,
    "create": "app/public/content/practice/criteria/<sheet>.json (генерировать из work/practical/*_zo*.txt скриптом analysis/zo.py)",
