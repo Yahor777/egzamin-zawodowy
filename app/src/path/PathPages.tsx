@@ -5,7 +5,8 @@ import { Icon } from '../components/Icon'
 import { ReportButton } from '../components/ReportIssue'
 import { Markdown } from '../components/Markdown'
 import { pickLearn, shuffle, stats, useBank } from '../lib/bank'
-import { useContent } from '../lib/content'
+import { plPath, useContent } from '../lib/content'
+import { mdHeadingIndex, mdSectionAt } from '../lib/mdsec'
 import { GENERATORS } from '../lib/generators'
 import { TOPIC_NAMES } from '../lib/i18n'
 import { getProgress, useLang, useProgress, type Lang } from '../lib/store'
@@ -557,8 +558,18 @@ function ReadingBlock({ r, open: open0, onOpenDoc }: { r: Reading; open: boolean
   const [open, setOpen] = useState(open0)
   const [kind, slug] = r.to.split('/')
   const path = kind === 'doc' ? `content/howto/${slug}.md` : `content/${kind}/${slug}.md`
-  const [text, err] = useContent<string>(open ? path : null, 'text')
-  const sec = text && r.section ? extractSection(text, r.section) : null
+  const [ruText, err] = useContent<string>(open ? path : null, 'text')
+  const [plText] = useContent<string>(open && !ru ? plPath(path) : null, 'text')
+  const text = !ru && plText ? plText : ruText
+  // In PL mode the Russian section name maps to the heading at the same position in the twin doc.
+  const sec = ruText && r.section
+    ? !ru && plText
+      ? (() => {
+          const i = mdHeadingIndex(ruText, r.section)
+          return i >= 0 ? mdSectionAt(plText, i) : null
+        })()
+      : extractSection(ruText, r.section)
+    : null
   const body = text ? (r.section ? (sec === null ? null : sec.replace(/^#{1,6}\s.*\n+/, '')) : stripTitle(text)) : null
   const long = !r.section
   return (
