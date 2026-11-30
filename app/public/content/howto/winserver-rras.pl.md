@@ -32,7 +32,7 @@ Wyłącz: PPM na serwerze → **Wyłącz routing i dostęp zdalny** (konfiguracj
 
 * **IPv4 → Ogólne** - interfejsy i ich adresy.
 * **IPv4 → Trasy statyczne** → PKM → **Nowa trasa statyczna…**: *Interfejs*, *Cel*, *Maska sieci*, *Brama*, *Metryka* (1), - trasa do sieci za innym routerem. Brama musi znajdować się w podsieci wybranego interfejsu.
-* **IPv4 → Translator adresów sieciowych (NAT)** → *Nowy interfejs…* → *Właściwości*: **Interfejs publiczny** (karta do sieci LAN) lub **Interfejs prywatny** (wyjście karty) + checkbox *Włącz tłumacz adresów sieciowych na tym interfejsie*.
+* **IPv4 → Translator adresów sieciowych (NAT)** → *Nowy interfejs…* → *Właściwości*: **Interfejs prywatny** (karta do sieci LAN) lub **Interfejs publiczny** (karta na zewnątrz) + checkbox *Włącz translator adresów sieciowych na tym interfejsie*.
 
 ## 5. Jak to działa podczas weryfikacji (i co przerywa ping)
 
