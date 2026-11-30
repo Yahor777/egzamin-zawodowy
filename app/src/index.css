@@ -2141,3 +2141,26 @@ html.phone .countdown span {
   line-height: 1;
   cursor: pointer;
 }
+
+/* "Проверь себя": answers hidden in <details> inside notes */
+.md details {
+  margin: 6px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sunken);
+}
+.md details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--pen);
+  font-weight: 600;
+  cursor: pointer;
+}
+.md details[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.md details > :not(summary) {
+  margin: 10px 14px;
+}
