@@ -22,6 +22,16 @@ for (const file of walk(root).filter((f) => f.endsWith('.pl.md'))) {
   const text = readFileSync(file, 'utf8')
   const cyr = text.match(/[\u0400-\u04FF]/u)
   if (cyr) fail(`${rel}: contains Cyrillic character ${cyr[0]}`)
+  if (existsSync(base)) {
+    const src = readFileSync(base, 'utf8')
+    const count = (t, re) => (t.match(re) || []).length
+    const hSrc = count(src, /^##\s/gm)
+    const hPl = count(text, /^##\s/gm)
+    if (hSrc !== hPl) fail(`${rel}: has ${hPl} level-2 headings, twin has ${hSrc}`)
+    const dSrc = count(src, /<details/g)
+    const dPl = count(text, /<details/g)
+    if (dSrc !== dPl) fail(`${rel}: has ${dPl} <details> blocks, twin has ${dSrc}`)
+  }
 }
 
 if (failures) process.exit(1)
