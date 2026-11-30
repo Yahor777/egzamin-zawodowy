@@ -1,3 +1,4 @@
+import { TermHelpOn } from '../help/TermHelp'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Icon } from '../../components/Icon'
 import { Markdown } from '../../components/Markdown'
@@ -468,6 +469,7 @@ export function LabRun({ lab, progressKey, back, timer, docs: docsIn, intro_pl, 
   )
 
   return (
+    <TermHelpOn.Provider value={hints}>
     <div className={`lab${sideShown ? ' lab-wide' : ''}`} ref={rootRef}>
       <div className="lab-head" ref={headRef}>
         <button className="back-link" onClick={() => go(back)}>
@@ -630,6 +632,7 @@ export function LabRun({ lab, progressKey, back, timer, docs: docsIn, intro_pl, 
         </div>
       )}
     </div>
+    </TermHelpOn.Provider>
   )
 }
 

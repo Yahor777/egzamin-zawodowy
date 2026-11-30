@@ -1,3 +1,5 @@
+import { TermHelp } from '../help/TermHelp'
+import { explainWindows, type Help } from '../help/explain'
 // Command Prompt / Windows PowerShell window.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CMD_BANNER, exec, PS_BANNER, type Job, type Line, type ShellKind } from './shell'
@@ -38,6 +40,7 @@ function TerminalInner({ arg, close, setArg, data }: WinProps) {
   const [input, setInput] = useState('')
   const [hist, setHist] = useState(0)
   const [job, setJob] = useState<Job | null>(null)
+  const [help, setHelp] = useState<Help | null>(null)
   const kind = td.stack[td.stack.length - 1]
   const ftp = api.state.ftp
   const prompt = ftp ? (ftp.phase === 'user' ? `Użytkownik (${ftp.ip || ftp.host}:(none)): ` : ftp.phase === 'pass' ? 'Hasło: ' : 'ftp> ') : promptOf(kind, td.cwd)
@@ -136,6 +139,7 @@ function TerminalInner({ arg, close, setArg, data }: WinProps) {
     if (next !== st) api.update(() => next)
     setHist(0)
     setInput('')
+    setHelp(secret ? null : explainWindows(raw, r.out.map((l) => l.t).join('\n')))
     if (r.open) api.launch(r.open)
     if (r.exit) {
       if (td.stack.length <= 1) return close()
@@ -222,6 +226,13 @@ function TerminalInner({ arg, close, setArg, data }: WinProps) {
         )}
         {job && <span className="term-cursor" aria-hidden="true" />}
       </div>
+      <TermHelp
+        help={help}
+        onUse={(c) => {
+          setInput(c)
+          inputRef.current?.focus()
+        }}
+      />
       {api.compact && (
         <div className="term-keys">
           <button onClick={interrupt}>Ctrl+C</button>

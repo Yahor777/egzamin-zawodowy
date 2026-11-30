@@ -1,3 +1,5 @@
+import { TermHelp } from '../help/TermHelp'
+import { explainLinux, type Help } from '../help/explain'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react'
 import './linux.css'
 import { createShell, Interrupt, type EditRequest, type LinuxNetwork, type Shell, type TermIO } from './engine.ts'
@@ -334,8 +336,12 @@ export function LinuxTerminal({ state, onChange, network, loginUser, active = tr
   }
   const bump = () => setVersion((v) => v + 1)
 
+  // output of the command being run, for the learner help bar
+  const captureRef = useRef<string | null>(null)
+  const [help, setHelp] = useState<Help | null>(null)
   const write = useCallback((s: string) => {
     if (!s) return
+    if (captureRef.current !== null && captureRef.current.length < 20000) captureRef.current += s
     // clear-screen sequence
     if (s.includes('\x1b[2J')) {
       linesRef.current = []
@@ -421,11 +427,14 @@ export function LinuxTerminal({ state, onChange, network, loginUser, active = tr
       histIdx.current = null
       abortRef.current = false
       setMode({ kind: 'busy' })
+      captureRef.current = ''
       try {
         await sh.runLine(line)
       } catch (e) {
         write(`\n[błąd symulatora: ${(e as Error)?.message || e}]\n`)
       }
+      setHelp(explainLinux(line, captureRef.current ?? ''))
+      captureRef.current = null
       abortRef.current = false
       const next = queue.current.shift()
       if (next !== undefined) {
@@ -732,6 +741,16 @@ export function LinuxTerminal({ state, onChange, network, loginUser, active = tr
         </div>
         {editor && <Editor ed={editor} setEd={setEditor} />}
       </div>
+      {!editor && (
+        <TermHelp
+          help={help}
+          onUse={(c) => {
+            setValue(c)
+            setCaret(c.length)
+            inputRef.current?.focus({ preventScroll: true })
+          }}
+        />
+      )}
       {!editor && (
         <div className="lt-keys" role="toolbar" aria-label="Dodatkowe klawisze">
           {['Tab', 'Ctrl+C', '↑', '↓', '|', '/', '-', '~', '$'].map((k) => (

@@ -1,0 +1,68 @@
+.th-bar {
+  border-top: 1px solid var(--line);
+  background: var(--pen-soft);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+}
+.th-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--pen);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.th-q {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pen);
+  color: var(--pen-ink);
+  font-size: 13px;
+}
+.th-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.th-body {
+  padding: 0 12px 12px 44px;
+  line-height: 1.45;
+}
+.th-body p {
+  margin: 0 0 8px;
+}
+.th-fix code {
+  font-family: var(--mono);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+.th-use {
+  margin-left: 8px;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid var(--pen);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--pen);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.th-doc {
+  color: var(--pen);
+  font-weight: 600;
+}
