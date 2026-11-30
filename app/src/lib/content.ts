@@ -112,3 +112,6 @@ export const CHEATS: { slug: string; ru: string; pl: string }[] = [
   { slug: 'cheat-windows-client', ru: 'Windows: рабочая станция', pl: 'Windows: stacja robocza' },
   { slug: 'cheat-hardware-cabling', ru: 'Железо и обжим кабеля', pl: 'Sprzęt i zarabianie kabli' },
 ]
+
+/** Plain text of a content file (cached); used by the theory search. */
+export const loadText = (path: string) => load<string>(path, 'text')

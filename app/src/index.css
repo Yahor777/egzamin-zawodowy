@@ -2113,19 +2113,43 @@ html.phone .lang-switch button {
   justify-content: center;
 }
 /* countdown cards: the number above the label, so "до практического" fits at 390px */
+html.phone .countdown {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
 html.phone .countdown > div {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  gap: 10px;
+  padding: 8px 12px;
+}
+html.phone .countdown small {
+  display: inline;
+  margin-left: 6px;
+}
+html.phone .countdown strong {
+  font-size: 1.45rem;
 }
 html.phone .countdown span {
-  font-size: 0.875rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
   overflow-wrap: anywhere;
+}
+html.phone .countdown small {
+  font-size: 0.75rem;
 }
 
 /* first-visit hint on Home */
 .start-hint {
   margin-bottom: 16px;
+}
+html.phone .start-hint {
+  padding: 12px 14px;
+}
+html.phone .start-hint .card-head h2 {
+  font-size: 1.05rem;
+}
+html.phone .start-hint p {
+  font-size: 0.92rem;
+  margin: 0 0 10px;
 }
 .start-hint p {
   margin: 4px 0 12px;
@@ -2163,4 +2187,103 @@ html.phone .countdown span {
 }
 .md details > :not(summary) {
   margin: 10px 14px;
+}
+
+/* theory: search + grouped how-to lists */
+.th-search {
+  margin: 4px 0 8px;
+}
+.th-search .search-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.th-search .search-input:focus {
+  outline: 2px solid var(--pen);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+.search-hits {
+  margin-top: 8px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.search-hits .pad {
+  padding: 14px 18px;
+  margin: 0;
+}
+.doc-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.doc-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 18px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.doc-group > summary::-webkit-details-marker {
+  display: none;
+}
+.doc-group > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--ink-3);
+  border-bottom: 2px solid var(--ink-3);
+  transform: rotate(45deg);
+  margin-left: 4px;
+  transition: transform 0.15s;
+}
+.doc-group[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.dg-title {
+  flex: 1;
+}
+.dg-count {
+  color: var(--ink-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.doc-group[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.doc-group .list .list-row:first-child {
+  border-top: 0;
+}
+.search-hits .list-row {
+  flex-shrink: 0;
+}
+.md h2,
+.md h3 {
+  scroll-margin-top: 72px;
+}
+
+.md table code {
+  white-space: nowrap;
+}
+.row-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+html.phone .row-btns .btn {
+  flex: 1 1 100%;
+}
+html.phone .start-hint {
+  margin-bottom: 4px;
 }

@@ -1,3 +1,4 @@
+import { NotFound } from '../../components/NotFound'
 import { useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { useLang } from '../../lib/store'
@@ -11,7 +12,7 @@ export function DrillPage({ id }: { id: string }) {
   const ru = lang === 'ru'
   const def = drillById(id)
   const [seed, setSeed] = useState(() => (def ? drillSeed(def.id) : 1))
-  if (!def) return <div className="page">Nie znaleziono.</div>
+  if (!def) return <NotFound back="/drills" />
   const lab = makeDrillLab(def, seed)
   return (
     <LabRun

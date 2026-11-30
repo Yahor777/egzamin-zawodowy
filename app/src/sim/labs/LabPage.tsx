@@ -1,3 +1,4 @@
+import { NotFound } from '../../components/NotFound'
 import { TermHelpOn } from '../help/TermHelp'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Icon } from '../../components/Icon'
@@ -135,7 +136,7 @@ export function LabList() {
 
 export function LabPage({ id }: { id: string }) {
   const lab = LABS.find((l) => l.id === id)
-  if (!lab) return <div className="page">Nie znaleziono.</div>
+  if (!lab) return <NotFound back="/lab" />
   return <LabRun lab={lab} progressKey={lKey(lab.id)} back="/lab" timer docs={labDocs(lab)} banner={<SheetBanner id={lab.id} />} />
 }
 
