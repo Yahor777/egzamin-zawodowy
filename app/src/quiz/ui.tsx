@@ -22,7 +22,8 @@ const docPath = (to: string) => {
 export function mdSection(md: string, section?: string): string {
   if (!section) return md
   const lines = md.split('\n')
-  const norm = (s: string) => s.replace(/[`*]/g, '').trim().toLowerCase()
+  // Headings may gain/lose a leading number ("3. LAN — …") when docs are rewritten; ignore it.
+  const norm = (s: string) => s.replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim().replace(/^\d+(\.\d+)*\.?\s+/, '').toLowerCase()
   const i = lines.findIndex((l) => /^#{1,6}\s/.test(l) && norm(l.replace(/^#+\s*/, '')).startsWith(norm(section)))
   if (i < 0) return md
   const lvl = /^#+/.exec(lines[i])![0].length

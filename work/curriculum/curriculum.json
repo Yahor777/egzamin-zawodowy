@@ -842,7 +842,7 @@
       {
        "type": "practice",
        "id": "cheat-router-switch",
-       "section": "0. Как попасть в устройство",
+       "section": "2. Заводские адреса и первый вход",
        "route": "practice/cheat-router-switch"
       }
      ],
@@ -1090,7 +1090,7 @@
       {
        "type": "practice",
        "id": "cheat-router-switch",
-       "section": "2.2 VLAN 802.1Q — понятия",
+       "section": "1. Что должно быть в голове перед кликами",
        "route": "practice/cheat-router-switch"
       },
       {
@@ -1160,7 +1160,7 @@
       {
        "type": "practice",
        "id": "cheat-router-switch",
-       "section": "1.5 VLAN на роутере (trunk к коммутатору) и маршрут",
+       "section": "VLAN на роутере",
        "route": "practice/cheat-router-switch"
       }
      ],
