@@ -18,10 +18,23 @@ const walk = (dir) => readdirSync(dir).flatMap((name) => {
 for (const file of walk(root).filter((f) => f.endsWith('.pl.md'))) {
   const base = file.replace(/\.pl\.md$/, '.md')
   const rel = file.slice(root.length)
-  if (!existsSync(base)) fail(`${rel}: missing matching ${base.slice(root.length)}`)
+  if (!existsSync(base)) {
+    fail(`${rel}: missing matching ${base.slice(root.length)}`)
+    continue
+  }
   const text = readFileSync(file, 'utf8')
   const cyr = text.match(/[\u0400-\u04FF]/u)
   if (cyr) fail(`${rel}: contains Cyrillic character ${cyr[0]}`)
+  const src = readFileSync(base, 'utf8')
+  const count = (s, re) => (s.match(re) || []).length
+  for (const [label, re] of [
+    ['## headings', /^##+ /gm],
+    ['<details> blocks', /<details>/g],
+  ]) {
+    const a = count(src, re)
+    const b = count(text, re)
+    if (a !== b) fail(`${rel}: ${label} count ${b}, twin has ${a}`)
+  }
 }
 
 if (failures) process.exit(1)
