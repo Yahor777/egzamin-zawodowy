@@ -34,13 +34,16 @@ export function useContent<T>(path: string | null, kind: 'json' | 'text' = 'json
   return state.path === path ? [state.data, state.err] : [null, false]
 }
 
+/** Path of the Polish twin of a Markdown document (`x.md` → `x.pl.md`). */
+export const plPath = (path: string) => path.replace(/\.md$/, '.pl.md')
+
 /** Fetch a Markdown document, preferring the Polish translation in PL mode. */
 export function useLocalizedMarkdown(path: string, polish: boolean): [string | null, boolean] {
-  const plPath = path.replace(/\.md$/, '.pl.md')
+  const pl = plPath(path)
   const [state, setState] = useState<{ path: string; data: string | null; err: boolean }>({ path: '', data: null, err: false })
   useEffect(() => {
     let alive = true
-    const wanted = polish ? plPath : path
+    const wanted = polish ? pl : path
     load<string>(wanted, 'text')
       .catch(() => {
         if (!polish) throw new Error('missing')
@@ -51,8 +54,8 @@ export function useLocalizedMarkdown(path: string, polish: boolean): [string | n
     return () => {
       alive = false
     }
-  }, [path, plPath, polish])
-  const wanted = polish ? plPath : path
+  }, [path, pl, polish])
+  const wanted = polish ? pl : path
   return state.path === wanted ? [state.data, state.err] : [null, false]
 }
 
