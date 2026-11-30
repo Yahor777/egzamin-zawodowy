@@ -188,8 +188,8 @@ function NetSandbox({ domain = false }: { domain?: boolean }) {
   const st = useStation(NET, s, update)
   const tabs: [NetTab, string][] = [
     ['bench', ru ? 'Стол' : 'Stanowisko'],
-    ...(domain ? ([['server', 'Serwer Windows']] as [NetTab, string][]) : []),
-    ...((domain ? [['pc', 'Windows 11'], ['linux', 'Linux']] : [['linux', 'Linux'], ['pc', 'Windows']]) as [NetTab, string][]),
+    ...(domain ? ([['server', 'Windows Server']] as [NetTab, string][]) : []),
+    ...((domain ? [['pc', 'Windows 11'], ['linux', 'Linux']] : [['linux', 'Linux'], ['pc', 'Windows 11']]) as [NetTab, string][]),
   ]
   const cur = tabs.some(([t]) => t === tab) ? tab : 'bench'
   if (!opened.has(cur)) setOpened(new Set(opened).add(cur))

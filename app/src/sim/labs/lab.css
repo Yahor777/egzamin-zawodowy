@@ -436,3 +436,26 @@ html:not(.phone) .main > .lab.lab-wide {
     animation: none;
   }
 }
+html.phone .lab-tabs {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+.lab-where {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--pen-soft);
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.lab-where .link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pen);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

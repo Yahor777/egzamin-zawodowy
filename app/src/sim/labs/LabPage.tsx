@@ -353,8 +353,8 @@ export function LabRun({ lab, progressKey, back, timer, docs: docsIn, intro_pl, 
     ['tasks', ru ? 'Задание' : 'Zadanie'],
     ...(showBench ? ([['bench', ru ? 'Стол' : 'Stanowisko']] as [Tab, string][]) : []),
     ...(s.linux ? ([['linux', 'Linux']] as [Tab, string][]) : []),
-    ...(pcKey ? ([['pc', pcKey === 'pc' ? 'Windows' : ru ? 'Ноутбук' : 'Laptop']] as [Tab, string][]) : []),
-    ...(s.server ? ([['server', 'Serwer Windows']] as [Tab, string][]) : []),
+    ...(pcKey ? ([['pc', pcKey === 'pc' ? 'Windows 11' : ru ? 'Ноутбук' : 'Laptop']] as [Tab, string][]) : []),
+    ...(s.server ? ([['server', 'Windows Server']] as [Tab, string][]) : []),
   ]
   const curTab = tabs.some(([t]) => t === tab) ? tab : 'tasks'
   if (!opened.has(curTab)) setOpened(new Set(opened).add(curTab))
@@ -608,6 +608,15 @@ export function LabRun({ lab, progressKey, back, timer, docs: docsIn, intro_pl, 
           )}
           {pcKey && opened.has('pc') && (
             <div className="lab-pane" hidden={curTab !== 'pc'}>
+              {s.server && (
+                <p className="lab-where">
+                  {ru ? 'Это Windows 11 — компьютер ученика (stacja). Menedżer serwera, роли, AD, DHCP, DNS — на вкладке ' : 'To jest Windows 11 — stacja robocza. Menedżer serwera, role, AD, DHCP, DNS — na karcie '}
+                  <button className="link-btn" onClick={() => setTab('server')}>
+                    Windows Server
+                  </button>
+                  .
+                </p>
+              )}
               <PcTab pcKey={pcKey} s={s} st={st} update={update} printer={lab.devices.printer} view={pcView} onView={setPcView} memKey={lab.id} />
             </div>
           )}
