@@ -4,6 +4,7 @@ import type { DocRef } from './kit'
 const h = (slug: string, ru: string, pl: string): DocRef => ({ to: `doc/${slug}`, ru, pl })
 
 export const HOWTO: DocRef[] = [
+  h('start', 'Как учиться на этом сайте', 'Jak uczyć się na tej stronie'),
   h('bench', 'Стенд: кабели, адреса, вход на устройство', 'Stanowisko: kable, adresy, logowanie'),
   h('router', 'Роутер: WAN, LAN, DHCP, резервирование', 'Ruter: WAN, LAN, DHCP, rezerwacje'),
   h('router-wifi', 'Роутер: Wi‑Fi, проброс портов, пароль', 'Ruter: Wi‑Fi, przekierowanie portów, hasło'),

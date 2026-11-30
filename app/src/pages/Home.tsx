@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { stats, useBank } from '../lib/bank'
 import { plural, useT } from '../lib/i18n'
@@ -40,6 +41,7 @@ export function Home() {
           </span>
         </div>
       </div>
+      <StartHint ru={ru} />
       <div className="home-grid">
         <div className="home-main">
           <PathToday />
@@ -56,6 +58,42 @@ export function Home() {
         </div>
       </div>
     </div>
+  )
+}
+
+const START_KEY = 'inf02.startSeen'
+
+/** First visit: a short card that points to the "how to learn here" page; hidden once closed. */
+function StartHint({ ru }: { ru: boolean }) {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(START_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  if (hidden) return null
+  const close = () => {
+    try {
+      localStorage.setItem(START_KEY, '1')
+    } catch {
+      /* ignore */
+    }
+    setHidden(true)
+  }
+  return (
+    <section className="card start-hint">
+      <div className="card-head">
+        <h2>{ru ? 'Впервые здесь?' : 'Pierwszy raz tutaj?'}</h2>
+        <button className="start-close" onClick={close} aria-label={ru ? 'Скрыть' : 'Ukryj'}>
+          ×
+        </button>
+      </div>
+      <p>{ru ? 'За 3 минуты: что делать каждый день, как работать с симулятором и подсказками, как поставить сайт на iPhone как приложение.' : 'W 3 minuty: co robić codziennie, jak pracować z symulatorem i podpowiedziami, jak zainstalować stronę na iPhonie.'}</p>
+      <button className="btn primary" onClick={() => go('/doc/start')}>
+        {ru ? 'Как учиться на сайте' : 'Jak się tu uczyć'}
+      </button>
+    </section>
   )
 }
 

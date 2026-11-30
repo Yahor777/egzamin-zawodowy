@@ -2122,3 +2122,22 @@ html.phone .countdown span {
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
+
+/* first-visit hint on Home */
+.start-hint {
+  margin-bottom: 16px;
+}
+.start-hint p {
+  margin: 4px 0 12px;
+  color: var(--ink-2);
+}
+.start-close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
