@@ -119,6 +119,25 @@
 | **IIS: Dodaj publikację FTP…** | на существующем сайте (2 страницы мастера), привязка ftp + раздел FTP (Uwierzytelnianie FTP / Reguły autoryzacji FTP) на странице сайта |
 | Служба ролей в мастере Add Roles | «Dostęp zdalny → Routing», IIS «Przekierowanie HTTP», «Autoryzacja adresów URL» — **требуются** для соответствующих функций |
 
+## Pack U2 — консоли Windows Server 2022 (сверка 2026-12-02)
+
+| Экран | Различие по ZSE / Microsoft Learn pl-pl | Статус |
+|---|---|---|
+| ADUC: дерево i zapytania | «Zapisane kwerendy» вместо «Zapisane zapytania»; описания контейнеров отличались языком | Исправлено |
+| ADUC: Nowy użytkownik | Неполная подпись старого имени входа | Исправлено |
+| ADUC: Właściwości użytkownika | Не было реальных вкладок, полей Ogólne, Konto, Członek grup, кнопки Zastosuj/Pomoc | Исправлено |
+| ADUC: Konto → Godziny logowania | Не было таблицы 7×24 и сохранения ограничения | Исправлено |
+| ADUC: Konto → Zaloguj do | Не было диалога «Logowanie na stacjach roboczych» | Исправлено |
+| DHCP: menu zakresu | Неполный набор команд контекстного меню | Частично: меню требует расширения |
+| DHCP: Zastrzeżenia | Отсутствовал выбор «Obsługiwane typy» DHCP/BOOTP/Oba | Не исправлено |
+| DNS: rekordy i strefy | Неточные подписи MX/SOA, динамических обновлений, времени «statyczna» | Частично: подписи диалогов ещё требуют сверки |
+| GPO: drzewo ADMX | Укороченная подпись ADMX и отличающееся «Przekierowanie folderu» | Частично: подпись ADMX исправлена |
+| IIS: strona główna i płytki | «Strona główna», «Błędy», «Przekierowanie HTTP» и неполный набор FTP | Исправлено |
+| IIS: publikacja FTP | Неточные заголовок, WHO, кнопки и подписи виртуального hosta | Частично: основные строки исправлены |
+| Zarządzanie drukowaniem | «Drukarki nie gotowe» вместо «Drukarki niegotowe» | Не исправлено |
+| RRAS | Названия страниц мастера совпадают; различия только в описаниях | Не требует изменения |
+| FSRM | Дерево, przydziały и osłanianie требуют полной сверки диалогов | Не исправлено |
+
 ## Что осталось
 
 1. Роутер: скриншотное сравнение при реальных данных школы (какой именно WR840N — V4/V5/V6/V7 — и какой DrayTek).

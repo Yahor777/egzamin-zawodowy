@@ -57,7 +57,7 @@ export function Aduc(_p: WinProps) {
   const ouNodes = (parent: string, depth: number): Node[] => ad.ous.filter((o) => o.parent === parent).flatMap((o) => [{ id: `ou:${o.name}`, label: o.name, icon: <IcFolder size={14} />, depth }, ...ouNodes(o.name, depth + 1)])
   const nodes: Node[] = [
     { id: 'root', label: `Użytkownicy i komputery usługi Active Directory [${st.hostname}.${domain}]`, icon: <IcUsers size={16} />, depth: 0 },
-    { id: 'saved', label: 'Zapisane kwerendy', icon: <IcFolder size={14} />, depth: 1 },
+    { id: 'saved', label: 'Zapisane zapytania', icon: <IcFolder size={14} />, depth: 1 },
     { id: 'domain', label: domain, icon: <IcMgmt size={14} />, depth: 1 },
     ...BUILTIN_CONTAINERS.map((c) => ({ id: c, label: c, icon: <IcFolder size={14} />, depth: 2 })),
     ...ouNodes('', 2),
@@ -106,7 +106,7 @@ export function Aduc(_p: WinProps) {
     if (!isCont) return []
     const r: { key: string; icon: ReactNode; cells: string[]; menu: MenuItem[]; off?: boolean }[] = []
     if (inRoot) {
-      BUILTIN_CONTAINERS.forEach((c) => r.push({ key: `c:${c}`, icon: <IcFolder size={16} />, cells: [c, c === 'Builtin' ? 'builtinDomain' : c === 'Domain Controllers' ? 'Jednostka organizacyjna' : 'Kontener', c === 'Users' ? 'Domyślny kontener dla obiektów użytkowników' : c === 'Computers' ? 'Domyślny kontener dla uaktualnionych komputerów' : c === 'Domain Controllers' ? 'Domyślny kontener dla kontrolerów domeny' : ''], menu: [] }))
+      BUILTIN_CONTAINERS.forEach((c) => r.push({ key: `c:${c}`, icon: <IcFolder size={16} />, cells: [c, c === 'Builtin' ? 'builtinDomain' : c === 'Domain Controllers' ? 'Jednostka organizacyjna' : 'Kontener', c === 'Users' ? 'Default container for upgraded user accounts' : c === 'Computers' ? 'Default container for upgraded computer accounts' : c === 'Domain Controllers' ? 'Default container for domain controllers' : c === 'Managed Service Accounts' ? 'Default container for managed service accounts' : c === 'ForeignSecurityPrincipals' ? 'Default container for security principals' : ''], menu: [] }))
     }
     ad.ous.filter((o) => o.parent === cont).forEach((o) => r.push({ key: `o:${o.name}`, icon: <IcFolder size={16} />, cells: [o.name, 'Jednostka organizacyjna', ''], menu: [{ label: 'Usuń', onClick: () => delOu(o.name) }] }))
     ad.users.filter((u) => u.ou === cont && !inRoot).forEach((u) => r.push({ key: `u:${u.logon}`, icon: <IcUser size={16} />, cells: [u.full, 'Użytkownik', u.logon === 'Administrator' ? 'Wbudowane konto do administrowania komputerem/domeną' : ''], off: u.disabled, menu: userMenu(u) }))
@@ -173,7 +173,7 @@ export function Aduc(_p: WinProps) {
           onMembers={(members) => setAd((a) => ({ ...a, groups: a.groups.map((g) => (g.name === dlg.name ? { ...g, members } : g)) }))}
         />
       )}
-      {dlg?.k === 'uprops' && <UserProps u={ad.users.find((u) => u.logon === dlg.logon)!} domain={domain} netbios={v.domain?.netbios ?? ''} groups={ad.groups.filter((g) => g.members.includes(dlg.logon)).map((g) => g.name)} onClose={() => setDlg(null)} />}
+      {dlg?.k === 'uprops' && <UserProps u={ad.users.find((u) => u.logon === dlg.logon)!} domain={domain} netbios={v.domain?.netbios ?? ''} groups={ad.groups.filter((g) => g.members.includes(dlg.logon)).map((g) => g.name)} onClose={() => setDlg(null)} onSave={(f) => setAd((a) => ({ ...a, users: a.users.map((x) => (x.logon === dlg.logon ? f(x) : x)) }))} />}
       {dlg?.k === 'addto' && (
         <AddTo
           who={dlg.logon}
@@ -299,7 +299,7 @@ function NewUser({ policy, domain, netbios, where, users, onClose, onOk, show }:
               <span>@{domain}</span>
             </span>
           </Field>
-          <Field label="Nazwa logowania (starsze systemy):">
+          <Field label="Nazwa logowania użytkownika (systemy starsze niż Windows 2000):">
             <span className="sv-logon">
               <span>{netbios}\</span>
               <input className="w-input" value={logon} readOnly />
@@ -467,38 +467,258 @@ function GroupProps({ g, candidates, onClose, onMembers }: { g: AdGroup; candida
   )
 }
 
-function UserProps({ u, domain, netbios, groups, onClose }: { u: AdUser; domain: string; netbios: string; groups: string[]; onClose: () => void }) {
-  if (!u) return null
+const UPROPS_TABS = ['Ogólne', 'Adres', 'Konto', 'Profil', 'Telefony', 'Organizacja', 'Członek grup', 'Telefonowanie', 'Środowisko', 'Sesje', 'Zdalne sterowanie', 'Profil usług pulpitu zdalnego', 'Model COM+']
+const DAYS_PL = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota']
+
+function LogonHoursDlg({ full, hours, onClose, onOk }: { full: string; hours: string; onClose: () => void; onOk: (h: string) => void }) {
+  const [grid, setGrid] = useState(hours)
+  const flip = (d: number, h: number) => {
+    const i = d * 24 + h
+    setGrid(grid.slice(0, i) + (grid[i] === '1' ? '0' : '1') + grid.slice(i + 1))
+  }
   return (
     <SvModal
-      wide
-      title={`Właściwości: ${u.full}`}
+      title={`Godziny logowania dla: ${full}`}
       buttons={
         <>
-          <Btn primary onClick={onClose}>
+          <Btn primary onClick={() => (onOk(grid), onClose())}>
             OK
           </Btn>
           <Btn onClick={onClose}>Anuluj</Btn>
         </>
       }
     >
-      <dl className="st-dl">
-        <dt>Imię i nazwisko:</dt>
-        <dd>{u.full}</dd>
-        <dt>Nazwa logowania:</dt>
-        <dd>
-          {u.logon}@{domain}
-        </dd>
-        <dt>Nazwa (starsze systemy):</dt>
-        <dd>
-          {netbios}\{u.logon}
-        </dd>
-        <dt>Stan konta:</dt>
-        <dd>{u.disabled ? 'Wyłączone' : 'Włączone'}</dd>
-        <dt>Członek grup:</dt>
-        <dd>{groups.join(', ') || '—'}</dd>
-      </dl>
+      <p>Kliknij pole godziny, aby przełączyć: niebieskie — logowanie dozwolone, puste — logowanie zabronione.</p>
+      <table className="lh-grid" aria-label="Godziny logowania">
+        <thead>
+          <tr>
+            <th></th>
+            {Array.from({ length: 24 }, (_, h) => (
+              <th key={h}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {DAYS_PL.map((d, di) => (
+            <tr key={d}>
+              <td>{d}</td>
+              {Array.from({ length: 24 }, (_, h) => (
+                <td key={h} className={grid[di * 24 + h] === '1' ? 'on' : ''} onClick={() => flip(di, h)} />
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </SvModal>
+  )
+}
+
+function LogonToDlg({ list, onClose, onOk }: { list: string[] | undefined; onClose: () => void; onOk: (l: string[] | undefined) => void }) {
+  const [all, setAll] = useState(!list)
+  const [items, setItems] = useState<string[]>(list ?? [])
+  const [name, setName] = useState('')
+  const [pick, setPick] = useState<string | null>(null)
+  const [err, setErr] = useState('')
+  const add = () => {
+    const n = name.trim()
+    if (!n) return setErr('Wpisz nazwę komputera.')
+    if (!/^[a-z0-9][a-z0-9-]{0,14}$/i.test(n)) return setErr('Nazwa komputera jest nieprawidłowa.')
+    if (items.some((x) => x.toLowerCase() === n.toLowerCase())) return setErr('Ten komputer znajduje się już na liście.')
+    setItems([...items, n])
+    setName('')
+    setErr('')
+  }
+  return (
+    <SvModal
+      title="Logowanie na stacjach roboczych"
+      buttons={
+        <>
+          <Btn primary onClick={() => (onOk(all ? undefined : items), onClose())}>
+            OK
+          </Btn>
+          <Btn onClick={onClose}>Anuluj</Btn>
+        </>
+      }
+    >
+      <p>W polu Nazwa komputera wpisz nazwę NetBIOS lub DNS komputera.</p>
+      <p>Ten użytkownik może logować się do:</p>
+      <label className="w-radio">
+        <input type="radio" name="lt" checked={all} onChange={() => setAll(true)} /> Wszystkie komputery
+      </label>
+      <label className="w-radio">
+        <input type="radio" name="lt" checked={!all} onChange={() => setAll(false)} /> Następujące komputery
+      </label>
+      <Field label="Nazwa komputera:">
+        <input id="lt-name" className="w-input" disabled={all} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+      </Field>
+      <div className="sv-btnrow">
+        <Btn disabled={all} onClick={add}>
+          Dodaj
+        </Btn>
+        <Btn
+          disabled={all || !pick}
+          onClick={() => {
+            setItems(items.filter((x) => x !== pick))
+            setPick(null)
+          }}
+        >
+          Usuń
+        </Btn>
+      </div>
+      <div className="sv-lb" style={{ height: 90 }} role="listbox">
+        {items.map((i) => (
+          <div key={i} role="option" aria-selected={pick === i} className={pick === i ? 'on' : ''} onClick={() => setPick(i)}>
+            {i}
+          </div>
+        ))}
+      </div>
+      {err && <p className="sv-err">{err}</p>}
+    </SvModal>
+  )
+}
+
+function UserProps({ u, domain, netbios, groups, onClose, onSave }: { u: AdUser; domain: string; netbios: string; groups: string[]; onClose: () => void; onSave: (f: (x: AdUser) => AdUser) => void }) {
+  const [tab, setTab] = useState(0)
+  const [first, setFirst] = useState(u.first)
+  const [ini, setIni] = useState(u.initials ?? '')
+  const [last, setLast] = useState(u.last)
+  const [full, setFull] = useState(u.full)
+  const [desc, setDesc] = useState(u.description ?? '')
+  const [office, setOffice] = useState(u.office ?? '')
+  const [phone, setPhone] = useState(u.phone ?? '')
+  const [email, setEmail] = useState(u.email ?? '')
+  const [web, setWeb] = useState(u.web ?? '')
+  const [expires, setExpires] = useState(u.accountExpires ?? '')
+  const [hours, setHours] = useState<string | null>(null)
+  const [logonTo, setLogonTo] = useState<'open' | null>(null)
+  if (!u) return null
+  const apply = () =>
+    onSave((x) => ({
+      ...x,
+      first: first.trim(),
+      initials: ini.trim() || undefined,
+      last: last.trim(),
+      full: full.trim() || x.full,
+      description: desc.trim() || undefined,
+      office: office.trim() || undefined,
+      phone: phone.trim() || undefined,
+      email: email.trim() || undefined,
+      web: web.trim() || undefined,
+      accountExpires: expires.trim() || undefined,
+    }))
+  const inp = (id: string, val: string, set: (v: string) => void, autoFocus?: boolean) => <input id={id} className="w-input" autoFocus={autoFocus} value={val} onChange={(e) => set(e.target.value)} />
+  const hoursStr = u.logonHours ?? '1'.repeat(168)
+  return (
+    <>
+      <SvModal
+        wide
+        title={`Właściwości: ${u.full}`}
+        buttons={
+          <>
+            <Btn primary onClick={() => (apply(), onClose())}>
+              OK
+            </Btn>
+            <Btn onClick={onClose}>Anuluj</Btn>
+            <Btn onClick={apply}>Zastosuj</Btn>
+            <Btn disabled>Pomoc</Btn>
+          </>
+        }
+      >
+        <div className="w-tabs mm-tabs" role="tablist">
+          {UPROPS_TABS.map((t, i) => (
+            <button key={t} role="tab" aria-selected={tab === i} className={tab === i ? 'on' : ''} onClick={() => setTab(i)}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {tab === 0 && (
+          <>
+            <div className="sv-cols">
+              <Field label="Imię:">{inp('up-first', first, setFirst, true)}</Field>
+              <Field label="Inicjały:">{inp('up-ini', ini, setIni)}</Field>
+            </div>
+            <Field label="Nazwisko:">{inp('up-last', last, setLast)}</Field>
+            <Field label="Nazwa wyświetlana:">{inp('up-full', full, setFull)}</Field>
+            <Field label="Opis:">{inp('up-desc', desc, setDesc)}</Field>
+            <Field label="Biuro:">{inp('up-office', office, setOffice)}</Field>
+            <Field label="Numer telefonu:">
+              <span className="sv-fillrow">
+                {inp('up-phone', phone, setPhone)}
+                <Btn disabled>Inne...</Btn>
+              </span>
+            </Field>
+            <Field label="Adres e-mail:">{inp('up-email', email, setEmail)}</Field>
+            <Field label="Strona sieci Web:">
+              <span className="sv-fillrow">
+                {inp('up-web', web, setWeb)}
+                <Btn disabled>Inne...</Btn>
+              </span>
+            </Field>
+          </>
+        )}
+        {tab === 2 && (
+          <>
+            <p>
+              Nazwa logowania użytkownika: <b>{u.logon}@{domain}</b>
+            </p>
+            <p>
+              Nazwa logowania użytkownika (systemy starsze niż Windows 2000): <b>{netbios}\{u.logon}</b>
+            </p>
+            <div className="sv-btnrow">
+              <Btn onClick={() => setHours('open')}>Godziny logowania...</Btn>
+              <Btn onClick={() => setLogonTo('open')}>Zaloguj do...</Btn>
+            </div>
+            <Chk on={false} onChange={() => {}}>
+              Odblokuj konto
+            </Chk>
+            <fieldset className="w-group">
+              <legend>Opcje konta:</legend>
+              <div className="sv-lb" style={{ height: 110, overflowY: 'auto' }}>
+                {['Hasło nigdy nie wygasa', 'Zachowaj hasło przy użyciu szyfrowania odwracalnego', 'Konto jest wyłączone', 'Logowanie interakcyjne wymaga karty inteligentnej', 'Konto jest wrażliwe i nie może być delegowane', 'To konto obsługuje szyfrowanie Kerberos AES 128', 'To konto obsługuje szyfrowanie Kerberos AES 256', 'Nie wymagaj wstępnego uwierzytelniania Kerberos'].map((o) => (
+                  <div key={o} className="w-check dis">
+                    <input
+                      type="checkbox"
+                      disabled={!['Hasło nigdy nie wygasa', 'Konto jest wyłączone'].includes(o)}
+                      checked={o === 'Hasło nigdy nie wygasa' ? !!u.neverExpires : o === 'Konto jest wyłączone' ? !!u.disabled : false}
+                      onChange={(e) => o === 'Hasło nigdy nie wygasa' && onSave((x) => ({ ...x, neverExpires: e.target.checked }))}
+                    />
+                    <span>{o}</span>
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="w-group">
+              <legend>Wygasanie konta</legend>
+              <label className="w-radio">
+                <input type="radio" name="ex" checked={!expires} onChange={() => setExpires('')} /> Nigdy
+              </label>
+              <label className="w-radio">
+                <input type="radio" name="ex" checked={!!expires} onChange={() => setExpires(expires || new Date().toLocaleDateString('pl-PL'))} /> Z końcem:
+              </label>
+              <input className="w-input" aria-label="Data wygaśnięcia" disabled={!expires} value={expires} placeholder="poniedziałek, 15 czerwca 2026" onChange={(e) => setExpires(e.target.value)} style={{ maxWidth: 220 }} />
+            </fieldset>
+          </>
+        )}
+        {tab === 6 && (
+          <>
+            <p>Członek grup:</p>
+            <div className="sv-lb" style={{ height: 130 }}>
+              {groups.map((g) => (
+                <div key={g}>{g}</div>
+              ))}
+              {groups.length === 0 && <div className="sv-none">Brak grup.</div>}
+            </div>
+            <div className="sv-btnrow">
+              <Btn disabled>Dodaj...</Btn>
+              <Btn disabled>Usuń</Btn>
+            </div>
+          </>
+        )}
+        {tab !== 0 && tab !== 2 && tab !== 6 && <p className="sv-sub">Karta „{UPROPS_TABS[tab]}” nie jest dostępna w symulatorze.</p>}
+      </SvModal>
+      {hours === 'open' && <LogonHoursDlg full={u.full} hours={hoursStr} onClose={() => setHours(null)} onOk={(h) => onSave((x) => ({ ...x, logonHours: h }))} />}
+      {logonTo === 'open' && <LogonToDlg list={u.logonTo} onClose={() => setLogonTo(null)} onOk={(l) => onSave((x) => (l ? { ...x, logonTo: l } : { ...x, logonTo: undefined }))} />}
+    </>
   )
 }
 
