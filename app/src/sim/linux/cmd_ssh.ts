@@ -71,7 +71,7 @@ register('ssh', async (c) => {
   const clientHome = c.p.vars.HOME || `/home/${c.p.user}`
   const known = `${clientHome}/.ssh/known_hosts`
   if (!tryLookup(c.st, known)) {
-    const hostIp = host === 'localhost' || host.startsWith('127.') ? '127.0.0.1' : host === c.st.hostname ? c.st.ifaces.find((i) => i.addrs[0])?.addrs[0].cidr.split('/')[0] || '127.0.1.1' : host
+    const hostIp = host === 'localhost' ? '127.0.0.1' : host === c.st.hostname ? '127.0.1.1' : host
     let fp = ''
     let h1 = 5381
     for (const ch of `ssh-ed25519 hostkey ${c.st.hostname}`) h1 = ((h1 << 5) + h1 + ch.charCodeAt(0)) >>> 0
