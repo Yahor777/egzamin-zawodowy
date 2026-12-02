@@ -2,7 +2,7 @@
 
 ## Systemy liczbowe
 
-**Prostymi słowami.** System liczbowy to sposób zapisywania liczb. Liczymy dziesiątkami, bo mamy 10 palców. Komputer liczy dwójkami, bo tranzystor ma dwa stany: płynie prąd (1) albo nie płynie (0). System szesnastkowy i ósemkowy ludzie wymyślili, żeby krócej zapisywać długie liczby binarne.
+**Prostymi słowami.** System liczbowy to sposób zapisywania liczb; komputer używa dwójkowego przez dwa stany tranzystora.
 
 | System | Nazwa | Podstawa | Oznaczenia |
 |---|---|---|---|
@@ -13,12 +13,12 @@
 
 - Podstawa — ile różnych cyfr ma system. W dwójkowym cyfry 0 i 1, w ósemkowym 0–7, w szesnastkowym 0–9 i A–F.
 - Jak rozpoznać system w pytaniu: po indeksie w nawiasie `(2)`, `(16)` albo po literze za liczbą: b/B — dwójkowy, o/O/q — ósemkowy, D — dziesiętny, h, `0x` lub `#` — szesnastkowy.
-- Cyfry hex: A=10, B=11, C=12, D=13, E=14, F=15. Litery są potrzebne, bo dla „dziesięciu”–„piętnastu” nie ma osobnych cyfr arabskich.
+- Cyfry hex: A=10, B=11, C=12, D=13, E=14, F=15.
 - Adres IP 172.16.0.1 zapisany jest w systemie **dziesiętnym** (każdy oktet to zwykła liczba dziesiętna 0–255).
 
 ### Metody konwersji
 
-Główna idea: w każdym systemie cyfra „waży” tyle, ile wynosi podstawa do potęgi jej pozycji. W dziesiętnym 352 = 3·100 + 5·10 + 2·1. W dwójkowym wagi to 1, 2, 4, 8, 16…
+Główna idea: waga cyfry = podstawa do potęgi jej pozycji (352 = 3·100 + 5·10 + 2·1); w dwójkowym wagi to 1, 2, 4, 8, 16…
 
 **Dziesiętny → dwójkowy:** dzielimy przez 2, zapisujemy reszty od dołu do góry; albo odejmujemy wagi 128, 64, 32, 16, 8, 4, 2, 1.
 - 129 = 128 + 1 → **10000001**
@@ -50,14 +50,10 @@ od dołu do góry: 110011
 - 91h → 1001 0001 → **10010001**
 - 110h → 1 0001 0000 → minimum **9 bitów**
 
-Dlaczego dokładnie 4 bity: 2^4 = 16, czyli cztery bity dają dokładnie 16 kombinacji — po jednej na każdą cyfrę hex. Dlatego konwersja idzie „cyfra po cyfrze”, bez dzielenia. W 110h najstarsza jedynka zajmuje 1 bit (zera wiodące niepotrzebne), plus dwie tetrady po 4: 1 + 8 = 9 bitów.
-
 **Oct ↔ dwójkowy:** każda cyfra ósemkowa = **3 bity**.
 - 563(8) → 101 110 011 → 1 0111 0011 → **173(16)**
 - 54321(8) → 101 100 011 010 001 → 0101 1000 1101 0001 → **58D1(16)**
 - 1E2F(16) → 0001 1110 0010 1111 → 1 111 000 101 111 → **17057(8)**
-
-Dlaczego 3 bity: 2^3 = 8. Między ósemkowym a szesnastkowym nie ma drogi na skróty: przechodzimy przez dwójkowy i przegrupowujemy bity od prawej do lewej.
 
 ```
 563(8): 5   6   3
@@ -79,8 +75,6 @@ sprawdzenie: 12·16 + 13 = 205
 
 ### Potęgi dwójki (do zapamiętania)
 
-Po co: prawie wszystkie odpowiedzi o maskach, hostach, pamięci i jednostkach to potęgi dwójki. Każda następna to podwojenie poprzedniej.
-
 | 2^n | Wartość | 2^n | Wartość |
 |---|---|---|---|
 | 2^0 | 1 | 2^8 | 256 |
@@ -94,8 +88,6 @@ Po co: prawie wszystkie odpowiedzi o maskach, hostach, pamięci i jednostkach to
 
 Szesnastkowy ↔ dwójkowy (tetrady): 0=0000, 1=0001, 2=0010, 3=0011, 4=0100, 5=0101, 6=0110, 7=0111, 8=1000, 9=1001, A=1010, B=1011, C=1100, D=1101, E=1110, F=1111.
 
-Wskazówka: duże potęgi składają się z małych. 2^20 = 2^10 · 2^10 ≈ milion, 2^30 ≈ miliard, 2^32 = 4 · 2^30 ≈ 4 miliardy.
-
 Rozbiór: ile hostów w /20?
 
 ```
@@ -106,8 +98,6 @@ Rozbiór: ile hostów w /20?
 ```
 
 ### Arytmetyka
-
-Dodawanie w dwójkowym — jak pisemne w szkole, tylko „przepełnienie” następuje nie przy 10, lecz przy 2.
 
 - Dodawanie w dwójkowym: 0+0=0, 0+1=1, 1+1=10 (przeniesienie 1), 1+1+1=11.
 - 1010 + 111 = 10 + 7 = **17** (10001).
@@ -128,8 +118,6 @@ od prawej: 0+1=1
         1+0+1=0, przeniesienie 1
         przeniesienie → 1
 ```
-
-Pewny sposób na egzaminie: przelicz obie liczby na dziesiętne, policz i przełóż odpowiedź z powrotem (jak w przykładach wyżej).
 
 ### Kolory RGB
 - Zapis `#RRGGBB`, po 1 bajcie (0–255 = 00–FF) na kanał.
@@ -177,7 +165,7 @@ Pewny sposób na egzaminie: przelicz obie liczby na dziesiętne, policz i przeł
 
 ## Liczby ujemne: ZM i U2
 
-**Prostymi słowami.** Komputer nie ma znaku „minus” — tylko zera i jedynki. Trzeba więc zakodować minus bitem. Są dwa sposoby. ZM: „pierwszy bit to flaga minusa”. U2: pierwszy bit dostaje ujemną wagę; to wygodniejsze dla procesora, dlatego U2 używane jest wszędzie.
+**Prostymi słowami.** Minus koduje się znak-modułem (ZM) lub kodem uzupełnień U2; w U2 najstarszy bit ma ujemną wagę.
 
 ### Znak-moduł
 
@@ -207,8 +195,6 @@ bit:    1  1  1  1 0 1 0 1
 = −128 + 117 = −11
 ```
 
-Dlaczego zakres niesymetryczny: zero jest jedno i zajmuje miejsce wśród „dodatnich” (najstarszy bit 0). Dlatego dodatnich do 127, a ujemnych do −128.
-
 **Pułapki na egzaminie**
 
 - W U2 nie można po prostu „odrzucić pierwszej jedynki” i przeczytać moduł — tak czyta się ZM, a nie U2.
@@ -233,11 +219,11 @@ Dlaczego zakres niesymetryczny: zero jest jedno i zajmuje miejsce wśród „dod
 
 ## Liczby zmiennoprzecinkowe
 
-**Prostymi słowami.** To „zapis naukowy” dla komputera. Jak w fizyce pisze się 3,0·10^8 zamiast 300 000 000, tak komputer przechowuje osobno znak, „cyfry” (mantysę) i „przesunięcie przecinka” (cechę). Tak w 32 bitach mieszczą się i bardzo duże, i bardzo małe liczby ułamkowe.
+**Prostymi słowami.** IEEE 754 przechowuje znak, mantysę i cechę, dzięki czemu w 32/64 bitach reprezentuje bardzo duże i małe liczby ułamkowe.
 
 - Format IEEE 754: **znak (S) + cecha (E) + mantysa (M)**. Single — 32 bity (1+8+23), double — 64 bity (1+11+52).
 - Wartość = (−1)^S · 1,M · 2^(E − przesunięcie) (przesunięcie 127 dla single).
-- Przesunięcie jest potrzebne, żeby przechowywać też ujemne wykładniki bez osobnego znaku: E = 127 znaczy wykładnik 0, E = 126 — wykładnik −1.
+- Przesunięcie: E = 127 → wykładnik 0, E = 126 → wykładnik −1 (ujemne wykładniki bez osobnego znaku).
 - Blok sprzętowy: **FPU** (Floating Point Unit, koprocesor); arytmetyka/logika całkowitoliczbowa — **ALU**, wynik trafia do **akumulatora**.
 
 ### Rozbiór: liczba 6 w single
@@ -274,7 +260,7 @@ FPU (koprocesor).
 
 ## Jednostki informacji
 
-**Prostymi słowami.** Bit to jedna „lampka” (0 lub 1), bajt to 8 lampek. Zamieszanie jest z przedrostkami: w sklepie „kilo” = 1000, a w pamięci komputera wygodniejsze jest 1024 = 2^10. Dlatego są dwa systemy przedrostków: kB (1000) i KiB (1024).
+**Prostymi słowami.** Bit to 0/1, bajt to 8 bitów; kB znaczy 1000 B, KiB — 1024 B.
 
 ### Bity, bajty, przedrostki
 
@@ -297,8 +283,6 @@ FPU (koprocesor).
 - Klaster (jednostka alokacji): plik zajmuje **całkowitą liczbę klastrów**; miejsce = ⌈rozmiar / klaster⌉ · klaster.
   - Plik 2570 B, opcje 2048 / 3072 / 4096 / 8192: 2048 → 2 kl. = 4096 B; **3072 → 1 kl. = 3072 B** (minimum); 4096 → 4096; 8192 → 8192.
   - Każdy plik, nawet 1 B, zajmuje minimum 1 klaster — sumuj klastry po każdym pliku osobno.
-
-Analogia: klaster to pudełko o stałym rozmiarze. Nawet jedna drobnostka zajmuje całe pudełko, a nie „pół pudełka”.
 
 Rozbiór dla klastra 2048 B:
 
@@ -340,7 +324,7 @@ zaokrąglamy w górę → 2 klastry
 
 ## Bramki logiczne
 
-**Prostymi słowami.** Bramka to mały „decydent” z regułą. AND — drzwi z dwoma zamkami: otworzą się tylko wtedy, gdy otwarte są oba. OR — drzwi z dwoma wejściami: wystarczy dowolne. NOT — odwraca odpowiedź. Z takich elementów zbudowany jest każdy procesor.
+**Prostymi słowami.** Bramka logiczna oblicza regułę na zerach i jedynkach.
 
 | Bramka | Nazwa | Funkcja | Wyjście = 1, gdy |
 |---|---|---|---|
@@ -351,8 +335,6 @@ zaokrąglamy w górę → 2 klastry
 | **NOR** | **alternatywa z negacją** | Y = ¬(A+B) | oba 0 |
 | **XOR** | **różnica symetryczna** (suma modulo 2) | Y = A⊕B | wejścia **różne** |
 | XNOR | równoważność | Y = ¬(A⊕B) | wejścia równe |
-
-Jak zapamiętać nazwy: „iloczyn” = mnożenie (AND to mnożenie 0 i 1), „suma” = dodawanie (OR), „z negacją” = „z przeciwieństwem” (litera N na początku: NAND, NOR).
 
 ### Tablice prawdy
 
@@ -379,14 +361,12 @@ Tablica prawdy:
 | 1 | 0 | 1 | 0 |
 | 1 | 1 | 0 | 1 |
 
-Zauważ: kolumna NAND to odwrócony AND, NOR — odwrócony OR, XNOR — odwrócony XOR.
-
 ### Symbole i schematy
 
 - Symbole: AND — kształt „D” (ANSI) lub `&` (IEC); OR — wygięty lub `≥1`; XOR — `=1`; kółko na wyjściu = negacja.
 - `≥1` przy OR znaczy „co najmniej jedna jedynka”, `=1` przy XOR — „dokładnie jedna jedynka”.
 - Półsumator: suma S = A XOR B, przeniesienie C = A AND B → przy A=1, B=1: **S(W)=0, C=1**.
-- **Rejestry** — zestaw przerzutników typu D do przechowywania danych; liczniki — też na przerzutnikach. Przerzutnik „zapamiętuje” jeden bit.
+- **Rejestry** — zestaw przerzutników typu D; liczniki — też na przerzutnikach. Przerzutnik zapamiętuje jeden bit.
 
 Rozbiór półsumatora przy A=1, B=1:
 
@@ -427,7 +407,7 @@ Bramkę OR w notacji IEC.
 
 ## Algebra Boole’a
 
-**Prostymi słowami.** Algebra Boole’a to reguły „upraszczania” wyrażeń logicznych, tak jak w zwykłej algebrze skraca się ułamki. Tu „·” znaczy AND, „+” znaczy OR, a „¬” — NOT. Reguły można sprawdzić prostym podstawieniem 0 i 1.
+**Prostymi słowami.** Algebra Boole’a upraszcza wyrażenia logiczne: „·” = AND, „+” = OR, „¬” = NOT.
 
 ### Podstawowe prawa
 
@@ -436,10 +416,6 @@ Bramkę OR w notacji IEC.
 - Pochłanianie: **A + A·B = A**; A·(A + B) = A.
 - Prawa de Morgana: ¬(A·B) = ¬A + ¬B; ¬(A + B) = ¬A · ¬B.
 - Rozdzielność: A·(B + C) = A·B + A·C; A + B·C = (A + B)(A + C).
-
-Dlaczego A + 1 = 1: OR z jedynką zawsze daje 1 („co najmniej jedno wejście 1”). Dlaczego A · 0 = 0: AND z zerem zawsze 0.
-
-De Morgan słowami: „nie (A i B)” = „nie A lub nie B”. Negacja przechodzi na każdą literę, a znak zmienia się na przeciwny.
 
 ### Rozbiór
 
@@ -475,7 +451,7 @@ A (pochłanianie).
 
 ## Elektryczność: wielkości i jednostki (SI)
 
-**Prostymi słowami.** Elektryczność wygodnie wyobrazić sobie jako wodę w rurach. Napięcie — ciśnienie wody, prąd — ile wody przepływa na sekundę, rezystancja — jak wąska jest rura. Moc — ile pracy wykonuje strumień na sekundę.
+**Prostymi słowami.** Napięcie wywołuje prąd, rezystancja mu przeszkadza, a moc pokazuje pracę na sekundę.
 
 | Wielkość | Nazwa | Symbol | Jednostka |
 |---|---|---|---|
@@ -499,7 +475,7 @@ Uwaga: litera C to i symbol pojemności, i jednostka ładunku (kulomb). W to i s
 - **Pojemność** C = Q / U — stosunek zgromadzonego ładunku do potencjału przewodnika.
 - **Indukcyjność** — zdolność obwodu z prądem do wytwarzania strumienia magnetycznego.
 - Szeregowo: R = R1 + R2; równolegle: 1/R = 1/R1 + 1/R2.
-- Szeregowo — rura dłuższa, rezystancja rośnie. Równolegle — rur więcej, wypadkowa rezystancja mniejsza od najmniejszej.
+- Szeregowo — rezystancje się sumują; równolegle — wypadkowa mniejsza od najmniejszej.
 
 Rozbiór: moc zasilacza.
 
@@ -521,16 +497,14 @@ równolegle: 1/R = 1/100 + 1/100
 
 - Elementy bierne: **rezystor, kondensator, cewka**; czynne: **tranzystor**, układy scalone.
 - Jak odróżnić: element czynny potrafi wzmacniać albo przełączać sygnał; bierny tylko pobiera, gromadzi lub ogranicza energię.
-- Transformator — przekazuje energię między uzwojeniami przez **indukcję elektromagnetyczną**, zmienia poziom napięcia (zasilacz transformatorowy).
-- Prąd przemienny (AC) w sieci: 230 V, 50 Hz; DC — prąd stały. Zasilacz komputera zamienia 230 V AC na niskie napięcia stałe.
+- Transformator — **indukcja elektromagnetyczna** między uzwojeniami, zmienia poziom napięcia.
+- AC (prąd przemienny) w sieci: 230 V, 50 Hz; DC — prąd stały. Zasilacz PC zamienia 230 V AC na niskie napięcia stałe.
 
 ### Przyrządy pomiarowe
 - **Woltomierz** — napięcie (równolegle), amperomierz — prąd (szeregowo), omomierz — rezystancję, **multimetr** — wszystko razem.
-- Dlaczego tak podłączamy: napięcie to różnica między dwoma punktami, dlatego woltomierz stawiamy „obok”. Prąd trzeba „przepuścić przez przyrząd”, dlatego amperomierz — w przerwę obwodu.
-- **Watomierz** — **moc czynna**.
-- Oscyloskop — przebieg sygnału; **sonda logiczna** — stan wyjścia układu cyfrowego; **impulsator** — podaje wysoki poziom/impuls na wejście; karta POST — kody POST.
-- Sonda „słucha” wyjście, impulsator „podaje” sygnał na wejście — to para do sprawdzania układów cyfrowych.
-- Napięcia komputera: DDR4 — **1,2 V**, DDR3 — 1,5 V, **DDR3L — 1,35 V**; złącze PCI-E 6-pin — **+12 V na 3 liniach**.
+- - **Watomierz** — **moc czynna**.
+- Oscyloskop — przebieg sygnału; **sonda logiczna** — stan wyjścia układu cyfrowego; **impulsator** — podaje impuls na wejście; karta POST — kody POST.
+- - Napięcia komputera: DDR4 — **1,2 V**, DDR3 — 1,5 V, **DDR3L — 1,35 V**; złącze PCI-E 6-pin — **+12 V na 3 liniach**.
 - L w DDR3L — „low voltage”: napięcie niższe niż w zwykłej DDR3.
 
 **Pułapki na egzaminie**
@@ -565,7 +539,7 @@ Watomierzem.
 
 ## Transmisja danych
 
-**Prostymi słowami.** Bity można przesyłać „kolumną” — po wielu przewodach naraz (równolegle) albo „gęsiego” — po jednym przewodzie jeden za drugim (szeregowo). Wydaje się, że kolumną szybciej, ale przy wysokich częstotliwościach przewody przeszkadzają sobie. Dlatego współczesne interfejsy są szeregowe.
+**Prostymi słowami.** Transmisja równoległa idzie po kilku liniach, szeregowa — bit za bitem; współczesne szybkie interfejsy są zwykle szeregowe.
 
 - Równoległa synchroniczna: dane po kilku liniach jednocześnie, taktowane sygnałem **CLK**.
 - CLK (clock) — „metronom”: na jego sygnał odbiornik odczytuje wszystkie linie jednocześnie.
@@ -601,7 +575,7 @@ Szeregowy.
 
 ## Częste pułapki na egzaminie
 
-**Prostymi słowami.** Większość błędów w tym temacie wynika z podobnych słów i liter: b i B, kB i KiB, NAND i NOR. Przed odpowiedzią przełóż pytanie na „prosty język” i sprawdź jednostki.
+**Prostymi słowami.** Sprawdzaj podobne oznaczenia i jednostki: b/B, kB/KiB, NAND/NOR.
 
 - Każda cyfra hex = 4 bity, ósemkowa = 3 bity — przeliczaj oct↔hex **przez dwójkowy**.
 - U2: najstarszy bit — **ujemna waga** (−128); 11110101 = −11. ZM: −12 = 10001100.

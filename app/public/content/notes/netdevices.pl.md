@@ -1,27 +1,16 @@
 # Urządzenia sieciowe, topologie i Wi‑Fi
 
-Ten konspekt wyjaśnia, z jakich „pudełek” składa się sieć, jak są one
-połączone i jak działa sieć bezprzewodowa. Prawie każde pytanie
-egzaminacyjne z tego tematu sprowadza się do jednego z trzech pytań:
-„na której warstwie OSI działa urządzenie”, „co ono dzieli — domeny
-kolizji czy broadcast” oraz „jaki standard pasuje”.
-
 ## Urządzenia według warstw OSI
 
-**Prostymi słowami.** Wyobraź sobie pocztę. Repeater to głośnik: tylko
-wzmacnia dźwięk i nie rozumie słów. Switch to listonosz w jednym domu:
-czyta numer mieszkania (adres MAC) i zanosi list tylko tam. Ruter to
-sortownia między miastami: patrzy na adres miasta (adres IP) i wybiera
-kierunek. Im „mądrzejsze” urządzenie, tym wyższa warstwa OSI.
+**Prostymi słowami.** Im „mądrzejsze” urządzenie, tym wyższa warstwa OSI:
+warstwa 1 — sygnał, 2 — adres MAC, 3 — adres IP.
 
 ### Dwa pojęcia potrzebne do zrozumienia tabeli
 
 - **Domena kolizyjna** — część sieci, w której dwa urządzenia mówiące
-  jednocześnie „przekrzykują” się (kolizja). Im mniej urządzeń w jednej
-  domenie, tym mniej kolizji.
+  jednocześnie „przekrzykują” się (kolizja).
 - **Domena broadcast** — część sieci, do której dociera ramka
-  rozgłoszeniowa („do wszystkich”). Zatrzymuje ją tylko urządzenie
-  warstwy 3 (ruter) albo podział na VLAN.
+  rozgłoszeniowa. Zatrzymuje ją tylko ruter (warstwa 3) albo podział na VLAN.
 
 ### Tabela urządzeń
 
@@ -42,76 +31,65 @@ kierunek. Im „mądrzejsze” urządzenie, tym wyższa warstwa OSI.
 
 ### Co robi każde urządzenie i dlaczego na tej warstwie
 
-Warstwa 1 to „przewód i sygnał”: urządzenie nie czyta adresów.
+Warstwa 1 — „przewód i sygnał”: nie czyta adresów.
 
-- **Repeater** — wzmacnia/odtwarza sygnał. Nie widzi adresów, więc **nie
-  dzieli** domen.
-- **Koncentrator (hub)** — rozsyła sygnał na **wszystkie** porty. Wszystkie
-  porty to **1 domena kolizji** → **więcej kolizji**. To jak wspólna
-  rozmowa w jednym pokoju: im więcej osób, tym częściej sobie przerywają.
-- **Modem** — analog ↔ cyfra (linia telefoniczna, ADSL, kabel). Tylko
-  przekształca sygnał, dlatego działa w warstwie 1.
-- **Konwerter mediów** — światłowód ↔ miedziana skrętka (RJ45). Zmienia
-  rodzaj sygnału (światło ↔ elektryczność), nie czyta adresów.
-- **Inżektor PoE** — zasilanie po skrętce (802.3af/at/bt). Dodaje do kabla
-  prąd, ale nie zmienia danych.
-- **Karta sieciowa (NIC)** — przekształca ramki w sygnały i ma adres MAC.
-  Praca z sygnałem — warstwa 1, adres MAC — warstwa 2, stąd „1–2”.
+- **Repeater** — wzmacnia/odtwarza sygnał; **nie dzieli** domen.
+- **Koncentrator (hub)** — rozsyła sygnał na **wszystkie** porty; wszystkie
+  porty to **1 domena kolizji** → **więcej kolizji**.
+- **Modem** — analog ↔ cyfra (linia telefoniczna, ADSL, kabel).
+- **Konwerter mediów** — światłowód ↔ miedziana skrętka (RJ45).
+- **Inżektor PoE** — zasilanie po skrętce (802.3af/at/bt).
+- **Karta sieciowa (NIC)** — ramki ↔ sygnały, ma adres MAC (1 — sygnał,
+  2 — MAC).
 
-Warstwa 2 — urządzenie czyta **adres MAC** w ramce.
+Warstwa 2 — urządzenie czyta **adres MAC**.
 
 - **Most (bridge)** — analizuje **MAC**, przepuszcza/blokuje ramkę między
-  segmentami. Działa w trybie **store and forward** („zachowaj i przekaż”:
-  najpierw odbiera całą ramkę). Może łączyć segmenty z różnymi protokołami
-  warstwy łącza. Każdy segment to osobna domena kolizji.
+  segmentami; tryb **store and forward**; może łączyć segmenty z różnymi
+  protokołami warstwy łącza; każdy segment to osobna domena kolizji.
 - **Przełącznik (switch)** — przekazuje ramkę **tylko do portu odbiorcy**
-  według tabeli MAC (CAM). Dlatego **każdy port to osobna domena kolizji**,
-  ale cały switch to 1 domena broadcast (bez VLAN): ramkę „do wszystkich”
-  nadal rozsyła na wszystkie porty.
-- **Punkt dostępu (AP)** — łączy klientów bezprzewodowych z **przewodową
-  siecią LAN**. To właściwie „most” między radiem i kablem, dlatego warstwa 2.
+  według tabeli MAC (CAM): **każdy port to osobna domena kolizji**, ale
+  cały switch to 1 domena broadcast (bez VLAN).
+- **Punkt dostępu (AP)** — „most” między radiem a **przewodową siecią
+  LAN** → warstwa 2.
 
-Warstwa 3 — urządzenie czyta **adres IP** w pakiecie.
+Warstwa 3 — urządzenie czyta **adres IP**.
 
 - **Ruter** — przesyła **pakiety między sieciami** według IP, zmniejsza
-  TTL. To **granica domeny broadcast**: rozgłoszenie nie przechodzi przez ruter.
-- **Przełącznik L3** — przełączanie + routing między VLAN. Jedna obudowa
-  potrafi robić jedno i drugie.
-- **Zapora sieciowa (firewall)** — filtruje ruch i chroni przed atakami
-  z zewnątrz. Prosty filtr patrzy na IP i porty (3–4), zaawansowany na
-  zawartość (do 7), dlatego „3–7”.
+  TTL; **granica domeny broadcast**.
+- **Przełącznik L3** — przełączanie + routing między VLAN.
+- **Zapora sieciowa (firewall)** — filtruje ruch: prosta patrzy na IP i
+  porty (3–4), zaawansowana na zawartość (do 7) → „3–7”.
 
 ### Liczenie domen i inne fakty
 
-- Serwer **nie zmienia** liczby domen kolizji. Hub nie ogranicza domeny kolizji.
-- Przykład: każdy port switcha i rutera = 1 domena kolizji; każdy
-  interfejs rutera = 1 domena broadcast.
-- Elementy bierne: **panel krosowy**, kable, gniazda, szafa. Aktywne:
-  switch, ruter, AP. Zasada: jeśli potrzebne jest zasilanie i jest
-  „elektronika” — element jest aktywny.
+- Serwer **nie zmienia** liczby domen kolizji; hub nie ogranicza domeny
+  kolizji.
+- Każdy port switcha i rutera = 1 domena kolizji; każdy interfejs rutera =
+  1 domena broadcast.
+- Elementy bierne: **panel krosowy**, kable, gniazda, szafa. Aktywne — to,
+  co wymaga zasilania i „elektroniki”: switch, ruter, AP.
 - Inne: adaptery **PowerLine** (sieć po instalacji elektrycznej), serwer
   wydruku (USB + RJ45), bramka VoIP, ochrona przeciwprzepięciowa
   (NetProtector).
 - Przycisk **Reset** na ruterze — **przywrócenie ustawień fabrycznych**.
-  Pierwsze działanie ochronne na ruterze — **zmiana loginu i hasła
-  administratora** (fabryczne hasło zna każdy, kto przeczytał instrukcję).
+  Pierwsza czynność ochronna — **zmiana loginu i hasła administratora**.
 
 ### Przykład: liczymy domeny
 
-Schemat: ruter z 2 interfejsami. Do pierwszego podłączono switch z 3
-komputerami, do drugiego — hub z 3 komputerami.
+Ruter z 2 interfejsami; do pierwszego switch z 3 komputerami, do drugiego —
+hub z 3 komputerami.
 
-1. Domeny broadcast: ruter ma 2 interfejsy → **2 domeny broadcast**.
-2. Domeny kolizji za switchem: każdy port osobno. 3 porty do komputerów
-   + 1 port do rutera → **4**.
+1. Broadcast: 2 interfejsy rutera → **2 domeny**.
+2. Kolizji za switchem: 3 porty do komputerów + 1 do rutera → **4**.
 3. Za hubem wszystkie porty to jedna domena → **1**.
-4. Razem kolizji: 4 + 1 = **5**, broadcast: **2**.
+4. Razem: kolizji **5**, broadcast **2**.
 
 **Pułapki na egzaminie**
 
 - „Hub dzieli domeny kolizji” — nieprawda, hub tworzy jedną wspólną domenę.
 - „Switch dzieli domeny broadcast” — nieprawda (bez VLAN). Dzieli je **ruter**.
-- „Punkt dostępu — warstwa 3” — nie, to warstwa 2: nie routuje.
+- „Punkt dostępu — warstwa 3” — nie, warstwa 2: nie routuje.
 - „Modem — warstwa 3” — nie, tylko przekształca sygnał.
 
 **Sprawdź się**
@@ -125,16 +103,14 @@ komputerami, do drugiego — hub z 3 komputerami.
 
 ## Topologie
 
-**Prostymi słowami.** Topologia to „kształt” sieci. Topologia fizyczna to
-rzeczywisty przebieg kabli (to, co widać na zdjęciu). Logiczna — sposób,
-w jaki poruszają się dane. To jak drogi i zasady ruchu: droga może być
-okręgiem, a zasada — „jechać tylko z żetonem”.
+**Prostymi słowami.** Topologia fizyczna to rzeczywisty przebieg kabli,
+logiczna — sposób, w jaki poruszają się dane.
 
 ### Fizyczne
 
 | Topologia | Nazwa polska | Cechy |
 |---|---|---|
-| Magistrala | **magistrala** (bus) | jeden wspólny kabel (koncentryk), **terminatory** na końcach; przerwa kabla → awaria sieci |
+| Magistrala | **magistrala** (bus) | jeden wspólny kabel (koncentryk), **terminatory** na końcach; przerwa → awaria sieci |
 | Gwiazda | **gwiazda** (star) | wszystkie do urządzenia **centralnego** (switch); sterowanie centralne |
 | Rozszerzona gwiazda | **rozszerzona gwiazda** | kilka gwiazd połączonych switchami |
 | Hierarchiczna / drzewo | **hierarchiczna** (drzewo) | poziomy switchy |
@@ -144,51 +120,42 @@ okręgiem, a zasada — „jechać tylko z żetonem”.
 | Częściowa siatka | siatka częściowa | część połączeń |
 | Ad-hoc / IBSS | ad-hoc | bezprzewodowa zdecentralizowana, **siatka** bez AP |
 
-Jak rozpoznać na rysunku:
+Na rysunku:
 
-- **Magistrala** — jedna prosta linia, od niej odchodzą „gałęzie” do
-  komputerów, na końcach zaślepki (terminatory). Terminator wygasza sygnał,
-  aby nie odbił się z powrotem. Jedna przerwa psuje całą linię.
-- **Gwiazda** — wszystkie linie zbiegają się w jednym punkcie (switch).
-  Uszkodzony jeden kabel odłącza tylko jeden komputer; awaria centrum — całą sieć.
-- **Rozszerzona gwiazda** — kilka takich „słońc”, których centra są ze sobą
-  połączone. Tak działa prawie każda szkoła.
-- **Drzewo (hierarchiczna)** — to samo, ale narysowane poziomami z góry na dół.
-- **Pierścień** — zamknięty krąg bez centrum.
-- **Pełna siatka** — od każdego węzła linia do każdego. Dla n węzłów potrzeba
-  n·(n−1)/2 kabli, za to jest bardzo niezawodna.
+- **Magistrala** — jedna prosta z „gałęziami”; zaślepki (terminatory) na
+  końcach wygaszają sygnał przed odbiciem; jedna przerwa psuje całą linię.
+- **Gwiazda** — wszystkie linie w jednym punkcie; uszkodzony kabel
+  odłącza jeden komputer, awaria centrum — całą sieć.
+- **Drzewo (hierarchiczna)** — gwiazdy narysowane poziomami z góry na dół.
+- **Pełna siatka** — dla n węzłów n·(n−1)/2 kabli; bardzo niezawodna.
 
 ### Logiczne
 
-- **Rozgłoszeniowa (broadcast)** — Ethernet: wszyscy otrzymują ramkę.
-  Każda karta sama decyduje, czy jest ona dla niej.
-- **Przekazywanie żetonu** — Token Ring (fizycznie pierścień), FDDI. Mówić
-  może tylko ten, kto ma aktualnie „żeton” — jak mikrofon przekazywany w kręgu.
+- **Rozgłoszeniowa (broadcast)** — Ethernet: ramkę otrzymują wszyscy,
+  każda karta sama decyduje, czy jest dla niej.
+- **Przekazywanie żetonu** — Token Ring (fizycznie pierścień), FDDI:
+  mówi tylko posiadacz żetonu.
 
 ### Metoda dostępu do medium
 
-To zasada „kto i kiedy może mówić” we wspólnym medium.
+- **CSMA/CD** (Ethernet, IEEE 802.3): słuchać medium → zajęte — czekać →
+  kolizja: sygnał jam i losowe opóźnienie. CD = Collision Detection — po
+  przewodzie kolizję można usłyszeć.
+- **CSMA/CA** (Wi‑Fi, **IEEE 802.11**): Collision Avoidance — w radiu nie
+  można jednocześnie nadawać i słuchać, kolizji unika się wcześniej.
+- **Half duplex (półdupleks)** — dwukierunkowo, ale na zmianę (jak przez
+  krótkofalówkę); **full duplex** — jednocześnie w obie strony (NIC działa
+  w asynchronicznym full duplex).
 
-- **CSMA/CD** (Ethernet, IEEE 802.3): słuchać medium → jeśli zajęte,
-  czekać → przy kolizji sygnał jam i losowe opóźnienie. CD = Collision
-  Detection, „wykrywanie” kolizji: po przewodzie można usłyszeć kolizję.
-- **CSMA/CA** (Wi‑Fi, **IEEE 802.11**): unikanie kolizji. CA = Collision
-  Avoidance. W radiu nie można jednocześnie nadawać i słuchać, dlatego
-  próbuje się zapobiec kolizji wcześniej.
-- Half duplex (półdupleks) — **dwukierunkowo, ale na zmianę**, jak przez
-  krótkofalówkę. Full duplex — jednocześnie w obie strony, jak telefon
-  (NIC działa w asynchronicznym full duplex).
-
-**Przykład.** Pytanie: „Wszystkie węzły połączone ze wszystkimi”. Szukamy
-topologii, w której każdy ma linię do każdego → **pełna siatka**. Pytanie:
-„metoda dostępu w sieci 802.11” → Wi‑Fi → **CSMA/CA**.
+**Przykład.** „Wszystkie węzły połączone ze wszystkimi” → **pełna
+siatka**. „Metoda dostępu w sieci 802.11” → **CSMA/CA**.
 
 **Pułapki na egzaminie**
 
 - Przekazywanie żetonu to nie „gwiazda”, lecz **pierścień** (Token Ring).
 - Ad-hoc to nie „gwiazda”: nie ma centrum (AP), jest **siatka**.
-- CSMA/CD i CSMA/CA łatwo pomylić: D (detection) — przewód, Ethernet;
-  A (avoidance) — powietrze, Wi‑Fi.
+- CSMA/CD i CSMA/CA: D (detection) — przewód, Ethernet; A (avoidance) —
+  powietrze, Wi‑Fi.
 
 **Sprawdź się**
 
@@ -201,17 +168,13 @@ topologii, w której każdy ma linię do każdego → **pełna siatka**. Pytanie
 
 ## Typy sieci według zasięgu
 
-**Prostymi słowami.** Sieci rozróżnia się po rozmiarze, jak teren:
-pokój, budynek, miasto, cały świat.
-
-- **PAN** — personalna (Bluetooth): słuchawki, telefon, zegarek wokół ciebie.
+- **PAN** — personalna (Bluetooth): słuchawki, telefon, zegarek.
 - **LAN** — lokalna: klasa, biuro, dom.
 - **MAN** — miejska: na przykład sieć uniwersytetów jednego miasta.
 - **WAN** — rozległa: między miastami i krajami, Internet.
-- **Intranet** — wewnętrzna sieć jednej organizacji (WWW, poczta dla swoich).
-  Działa jak Internet, ale tylko dla pracowników.
-- Extranet — dostęp partnerów: część intranetu jest otwarta dla „swoich
-  obcych” (dostawcy, klienci).
+- **Intranet** — wewnętrzna sieć organizacji (WWW, poczta dla swoich);
+  działa jak Internet, ale tylko dla pracowników.
+- **Extranet** — część intranetu otwarta dla partnerów (dostawcy, klienci).
 - Skalowalność — możliwość rozszerzenia sieci bez przebudowy.
 
 **Pułapki na egzaminie**
@@ -228,22 +191,17 @@ pokój, budynek, miasto, cały świat.
 
 ## VLAN i 802.1Q
 
-**Prostymi słowami.** VLAN-y to przegrody wewnątrz jednego switcha.
-Fizycznie wszyscy są podłączeni do jednego „pudełka”, ale switch udaje,
-że jest kilkoma osobnymi switchami. Księgowość i uczniowie się nie widzą,
-choć kable prowadzą do tego samego urządzenia.
+**Prostymi słowami.** VLAN-y to przegrody wewnątrz jednego switcha: jedno
+„pudełko” działa jak kilka osobnych.
 
 - **VLAN** (Virtual LAN, wirtualna sieć lokalna) — logiczny podział sieci
   na switchu; osobne domeny broadcast. Komputery w **różnych VLAN-ach**
-  nie komunikują się bez rutera (nawet z jedną siecią IP). Ramka z VLAN 10
-  nie zostanie wypuszczona przez switch do portu VLAN 20.
+  nie komunikują się bez rutera, nawet z jedną siecią IP.
 - Standard **IEEE 802.1Q** — tagowanie ramek (4 bajty, VLAN ID 12 bitów:
-  1–4094). Tag to „naklejka” z numerem VLAN wstawiana do ramki.
-- Port **access** (untagged) — jeden VLAN; podłącza się do niego zwykły
-  komputer, który nic nie wie o VLAN-ach.
-- Port **trunk** (tagged) — **ramki wielu VLAN-ów jednym łączem**. Łączy
-  switche ze sobą albo switch z ruterem. Po tagu drugi switch wie, do kogo
-  należy ramka. Native VLAN — bez taga.
+  1–4094).
+- Port **access** (untagged) — jeden VLAN; podłącza się zwykły komputer.
+- Port **trunk** (tagged) — **ramki wielu VLAN-ów jednym łączem** między
+  switchami albo switch–ruter. Native VLAN — bez taga.
 - Routing między VLAN-ami: ruter (router-on-a-stick) albo switch L3.
 
 Cisco CLI:
@@ -260,20 +218,19 @@ show vlan
 show mac address-table
 ```
 
-`configure terminal` — wejście do trybu konfiguracji;
-**`show mac address-table`** pokazuje, jaki MAC jest za którym portem.
+`configure terminal` — tryb konfiguracji; **`show mac address-table`** —
+jaki MAC jest za którym portem.
 
-Linux: VLAN tworzy się przez **`ip link`**:
+Linux — przez **`ip link`**:
 
 ```
 ip link add link eth0 name eth0.10 \
   type vlan id 10
 ```
 
-**Przykład.** W szkole VLAN 10 — uczniowie, VLAN 20 — nauczyciele,
-switche w dwóch budynkach połączone jednym kablem. Jaki tryb ma ten
-kabel? Idą nim ramki dwóch VLAN-ów → **trunk** (802.1Q). Porty do
-komputerów — **access**.
+**Przykład.** VLAN 10 — uczniowie, VLAN 20 — nauczyciele, switche w dwóch
+budynkach połączone jednym kablem → idą nim ramki dwóch VLAN-ów →
+**trunk** (802.1Q); porty do komputerów — **access**.
 
 **Pułapki na egzaminie**
 
@@ -293,34 +250,30 @@ komputerów — **access**.
 
 ## STP i funkcje zarządzalnego switcha
 
-**Prostymi słowami.** Dla niezawodności switche często łączy się „w koło”,
-aby był zapasowy tor. Jednak ramka broadcast w takim kole biegłaby
-wiecznie i powielała się — sieć „udusiłaby się” (broadcast storm). STP
-czasowo „zamyka” zbędną trasę, a gdy główna się urwie — otwiera zapasową.
+**Prostymi słowami.** Zapasowy krąg łączy daje pętlę: ramka broadcast
+kręci się wiecznie i „dławi” sieć (broadcast storm). STP zamyka zbędną
+trasę i otwiera ją, gdy główna się urwie.
 
 - **STP** (Spanning Tree Protocol, IEEE 802.1D) — usuwa **pętle** i
-  **broadcast storm**, blokując porty zapasowe. Switche wybierają most
-  główny (root bridge) i wymieniają ramki BPDU, hello = 2 s.
-- **RSTP** (802.1w) — szybka wersja (przełączenie w sekundy, a nie
-  dziesiątki sekund); MSTP (802.1s) — według grup VLAN.
+  **broadcast storm**, blokując porty zapasowe. Wybierany jest most
+  główny (root bridge), wymiana ramek BPDU, hello = 2 s.
+- **RSTP** (802.1w) — szybka wersja (sekundy zamiast dziesiątek sekund);
+  MSTP (802.1s) — według grup VLAN.
 
-Inne funkcje zarządzalnego switcha:
+Funkcje zarządzalnego switcha:
 
-- **Agregacja łączy (link aggregation, LACP 802.3ad)** — kilka fizycznych
-  łączy = jedno logiczne, większa przepustowość. Dwa kable po 1 Gb/s
-  działają jak 2 Gb/s.
-- **Port mirroring** — kopia ruchu portu do analizatora (np. komputera z
+- **Agregacja łączy (link aggregation, LACP 802.3ad)** — kilka łączy =
+  jedno logiczne: 2×1 Gb/s działają jak 2 Gb/s.
+- **Port mirroring** — kopia ruchu portu do analizatora (komputer z
   Wiresharkiem).
-- **QoS** — priorytet ruchu (VoIP): głos przechodzi pierwszy, aby nie „jąkał się”.
-- **RMON** (Remote Network Monitoring) — rozszerzone monitorowanie i raporty.
-- **Port security / filtrowanie MAC**, 802.1X — kontrola dostępu: obcy
-  komputer w gnieździe nie dostanie sieci.
-- Diagnostyka kabla w switchu (cable diagnostics) — stan linii i
-  **odległość do uszkodzenia**.
+- **QoS** — priorytet ruchu (VoIP pierwszy).
+- **RMON** (Remote Network Monitoring) — monitoring i raporty.
+- **Port security / filtrowanie MAC**, 802.1X — kontrola dostępu do portu.
+- Diagnostyka kabla (cable diagnostics) — stan linii i **odległość do
+  uszkodzenia**.
 
-**Przykład.** „Administrator chce zwiększyć przepustowość między dwoma
-przełącznikami, używając kilku kabli” → **agregacja łączy (LACP)**.
-„Chce wyeliminować pętle” → **STP**.
+**Przykład.** „Zwiększyć przepustowość między przełącznikami kilkoma
+kablami” → **agregacja łączy (LACP)**. „Wyeliminować pętle” → **STP**.
 
 **Pułapki na egzaminie**
 
@@ -336,20 +289,15 @@ przełącznikami, używając kilku kabli” → **agregacja łączy (LACP)**.
 
 ## Metody przełączania
 
-**Prostymi słowami.** Switch otrzymuje ramkę i musi zdecydować, kiedy
-zacząć ją przekazywać: po odczytaniu całości (pewnie, ale wolniej) albo
-zaraz po zobaczeniu adresu (szybko, ale bez sprawdzenia błędów).
-
 | Metoda | Istota |
 |---|---|
 | **Store-and-forward** | odebrać całą ramkę, sprawdzić **CRC**, potem przekazać (tak działa też most) |
 | **Cut-through** | przekazywanie po odczytaniu MAC odbiorcy (minimalne opóźnienie, bez sprawdzania) |
 | **Fragment-free** | odczytuje pierwsze **64 bajty** (odrzuca fragmenty kolizji) |
 
-Dlaczego 64 bajty: to minimalny rozmiar ramki Ethernet. Odłamki po
-kolizji są krótsze, więc po odczytaniu 64 bajtów switch wie, że to nie
-„śmieci”. CRC to suma kontrolna na końcu ramki; można ją sprawdzić dopiero
-po odebraniu całej ramki.
+64 bajty — minimalny rozmiar ramki Ethernet; odłamki po kolizji są
+krótsze. CRC — suma kontrolna na końcu ramki, sprawdzana dopiero po
+odebraniu całości.
 
 **Pułapki na egzaminie**
 
@@ -365,10 +313,9 @@ po odebraniu całej ramki.
 
 ## Standardy Wi‑Fi (IEEE 802.11)
 
-**Prostymi słowami.** Każda nowa litera standardu Wi‑Fi to nowe
-„pokolenie”: szybciej i często w nowych częstotliwościach. 2,4 GHz ma
-większy zasięg przez ściany, ale jest tłoczno i wolniej; 5 GHz jest
-szybsze, lecz słabiej przechodzi przez ściany.
+**Prostymi słowami.** 2,4 GHz ma większy zasięg przez ściany, ale jest
+tłoczno i wolniej; 5 GHz jest szybsze, lecz słabiej przechodzi przez
+ściany.
 
 | Standard | Nazwa | Pasmo | Maks. szybkość |
 |---|---|---|---|
@@ -381,27 +328,23 @@ szybsze, lecz słabiej przechodzi przez ściany.
 | **802.11ax** | Wi‑Fi 6 / 6E | 2,4 / 5 / (6) GHz | ~9,6 Gb/s |
 | 802.11be | Wi‑Fi 7 | 2,4/5/6 GHz | ~46 Gb/s |
 
-Jak zapamiętać: b → g → n pod względem szybkości 11 → 54 → 600. „a”,
-choć pierwsze alfabetycznie, działa na 5 GHz. MIMO to kilka anten
-jednocześnie, stąd duży skok szybkości w 802.11n.
+Zapamiętać: b → g → n = 11 → 54 → 600; „a” działa na 5 GHz. MIMO —
+kilka anten jednocześnie.
 
 - „Wi‑Fi” to znak towarowy certyfikowanych urządzeń 802.11.
-- W Polsce w paśmie 2,4 GHz są **13 kanałów**. Kanały nachodzą na siebie,
-  niepokrywające się to 1, 6, 11 → sąsiednie sieci rozdzielaj o **5 kanałów**
-  (np. 1 i 6).
-- Karta sieciowa 54 Mb/s = 802.11g (albo a).
+- W Polsce w paśmie 2,4 GHz jest **13 kanałów**; niepokrywające się —
+  **1, 6, 11**; sąsiednie sieci rozdzielaj o **5 kanałów** (1 i 6).
+- Karta 54 Mb/s = 802.11g (albo a).
 - Tryby: **infrastrukturalny** (BSS/ESS, przez AP) i **ad-hoc (IBSS)** —
-  bez AP, urządzenia łączą się bezpośrednio.
-- Repeater/wzmacniacz sygnału — zwiększa obszar zasięgu.
-- Słaby sygnał → przerwy w połączeniu.
-- Antena o największym zysku i zasięgu — **paraboliczna** („talerz”, skupia
-  sygnał w wąskiej wiązce).
-- Bluetooth — **2,4 GHz ISM**, PAN; IrDA — kanał **podczerwieni** (potrzebna
-  widoczność, jak w pilocie telewizora).
+  bez AP, bezpośrednio.
+- Repeater/wzmacniacz sygnału — zwiększa obszar zasięgu; słaby sygnał →
+  przerwy w połączeniu.
+- Największy zysk i zasięg — antena **paraboliczna** („talerz”).
+- Bluetooth — **2,4 GHz ISM**, PAN; IrDA — kanał **podczerwieni**
+  (widoczność bezpośrednia).
 
-**Przykład.** „Karta obsługuje 2,4 i 5 GHz. Który standard?” Z wariantów
-b, g, a, n obie częstotliwości ma tylko **802.11n**. „Sąsiednia sieć
-jest na kanale 3, jaki kanał wybrać?” → rozdzielić o 5: kanał **8** lub wyższy.
+**Przykład.** „Karta obsługuje 2,4 i 5 GHz” → **802.11n**. „Sąsiednia
+sieć jest na kanale 3” → rozdzielić o 5: kanał **8** lub wyższy.
 
 **Pułapki na egzaminie**
 
@@ -420,10 +363,6 @@ jest na kanale 3, jaki kanał wybrać?” → rozdzielić o 5: kanał **8** lub 
 
 ## Bezpieczeństwo Wi‑Fi
 
-**Prostymi słowami.** Fale radiowe słyszy każdy sąsiad. Dlatego wszystko,
-co jest przesyłane przez Wi‑Fi, szyfruje się. Im nowszy standard, tym
-pewniejszy zamek: WEP to zamek z kartonu, WPA3 — współczesny sejf.
-
 | Standard | Szyfrowanie | Ocena |
 |---|---|---|
 | **WEP** | RC4, klucz statyczny | złamany, nie używać |
@@ -431,18 +370,18 @@ pewniejszy zamek: WEP to zamek z kartonu, WPA3 — współczesny sejf.
 | **WPA2** | **AES-CCMP** | zalecany (w starszych pytaniach — „najlepszy”) |
 | **WPA3** | AES, SAE | **najnowszy** |
 
-- **Personal (PSK)** — wspólne hasło dla wszystkich (dom: WPA-PSK/WPA2-PSK).
-- **Enterprise** — 802.1X + **RADIUS**: każdy loguje się własnym loginem,
-  a sprawdza go serwer RADIUS. Tak działają sieci firm i szkół.
+- **Personal (PSK)** — wspólne hasło dla wszystkich (WPA-PSK/WPA2-PSK).
+- **Enterprise** — 802.1X + **RADIUS**: każdy ma swój login, sprawdza go
+  serwer RADIUS.
 - **SSID** — nazwa sieci, musi być taka sama w urządzeniach.
-- **Ukrywanie SSID** i **filtrowanie MAC** — dodatkowe (słabe) środki:
-  nazwę i MAC łatwo podejrzeć snifferem.
-- Wyłącz WPS: krótki PIN WPS można odgadnąć metodą brute force.
+- **Ukrywanie SSID** i **filtrowanie MAC** — słabe środki: nazwę i MAC
+  widać snifferem.
+- Wyłącz WPS: krótki PIN można odgadnąć metodą brute force.
 
 **Pułapki na egzaminie**
 
-- Jeśli wśród odpowiedzi jest WPA3, „najnowszy” — WPA3. W starszych
-  pytaniach bez WPA3 „najwyższy poziom” — WPA2.
+- Jeśli jest wariant WPA3, „najnowszy” — WPA3; bez niego „najwyższy
+  poziom” — WPA2.
 - Ukrywanie SSID nie jest szyfrowaniem.
 
 **Sprawdź się**
@@ -454,15 +393,10 @@ pewniejszy zamek: WEP to zamek z kartonu, WPA3 — współczesny sejf.
 
 ## Narzędzia analizy sieci
 
-**Prostymi słowami.** To „stetoskopy” administratora: jedne nasłuchują
-każdego pakietu, inne szukają, kto w ogóle jest w sieci, a kolejne rysują
-wykresy obciążenia.
-
 - **Sniffer** — przechwytywanie i analiza pakietów: **Wireshark**,
-  CommView, tcpdump. Widzi zawartość ruchu.
-- **nmap** — skanowanie sieci/portów (Linux): które hosty działają, które
-  porty są otwarte.
-- Advanced IP Scanner — lista aktywnych urządzeń LAN (Windows, z oknem graficznym).
+  CommView, tcpdump; widzi zawartość ruchu.
+- **nmap** — skanowanie sieci/portów (Linux).
+- Advanced IP Scanner — lista aktywnych urządzeń LAN (Windows, GUI).
 - **MRTG** — wykresy ruchu interfejsów (SNMP).
 - Nagios, ntop — monitoring.
 - Acrylic Wi‑Fi — analiza sieci bezprzewodowych (kanały, siła sygnału).
@@ -481,10 +415,6 @@ wykresy obciążenia.
 
 ## Polecenia diagnostyczne
 
-**Prostymi słowami.** Gdy „Internet nie działa”, idziemy krokami: czy
-karta ma adres (`ipconfig`), czy odpowiada sąsiedni węzeł (`ping`), gdzie
-urwie się trasa (`tracert`), czy działają nazwy (`nslookup`).
-
 | Polecenie | Zastosowanie |
 |---|---|
 | `ping` | sprawdzenie połączenia (echo **ICMP**); `-t` bez końca, `-n 5` liczba, **`-l 1000` rozmiar pakietu**, `-a` nazwa hosta; Linux `-c` |
@@ -499,15 +429,12 @@ urwie się trasa (`tracert`), czy działają nazwy (`nslookup`).
 | `getmac` | adresy MAC kart; `netsh` — konfiguracja sieci z CLI |
 | Linux | `ip a`, `ifconfig`, `ip route`, `mtr`, `ifup/ifdown`, `ss`/`netstat` |
 
-Pierwszy krok przy utracie połączenia — **sprawdzenie IP przydzielonego
-karcie sieciowej** (`ipconfig`). Jeśli adres ma postać 169.254.x.x — DHCP
-nie odpowiedział.
+Pierwszy krok przy utracie połączenia — **sprawdzenie IP karty
+sieciowej** (`ipconfig`); adres 169.254.x.x — DHCP nie odpowiedział.
+TTL: każdy ruter −1; wysłano 128, odebrano 125 → 3 rutery; `tracert`
+wysyła TTL 1, 2, 3… i patrzy, kto „odmówił”.
 
-Dlaczego TTL jest przydatny: każdy ruter zmniejsza go o 1. Jeśli komputer
-wysłał 128, a otrzymał 125, pakiet przeszedł przez 3 rutery. Tak działa
-też `tracert`: wysyła pakiety z TTL 1, 2, 3… i patrzy, który ruter „odmówił”.
-
-**Przykład.** Sprawdzenie połączenia z serwerem 5 razy pakietem 1000 bajtów:
+**Przykład.** Połączenie z serwerem 5 razy pakietem 1000 bajtów:
 
 ```
 ping -n 5 -l 1000 192.168.1.10
@@ -530,27 +457,20 @@ ping -n 5 -l 1000 192.168.1.10
 
 ## Cisco CLI: tryby i przydatne polecenia
 
-**Prostymi słowami.** Wiersz poleceń Cisco to „piętra”. Z pierwszego
-można tylko patrzeć, na drugim można wszystko oglądać i zapisywać, na
-trzecim zmieniać konfigurację urządzenia, a na czwartym konfigurację
-jednego portu. Po znaku zachęty (znak po nazwie) widać, gdzie jesteś.
-
 | Tryb | Znak zachęty | Wejście |
 |---|---|---|
-| Użytkownika (EXEC) | `Switch>` | po zalogowaniu; dostępne `ping`, podstawowe `show` (np. ARP) |
+| Użytkownika (EXEC) | `Switch>` | po zalogowaniu; `ping`, podstawowe `show` (np. ARP) |
 | Uprzywilejowany | `Switch#` | `enable` |
 | Konfiguracji globalnej | `Switch(config)#` | `configure terminal` |
 | Konfiguracji interfejsu | `Switch(config-if)#` | `interface g0/1` |
 
-Przydatne polecenia wyświetlania i zapisu:
-
-- `show running-config` — bieżąca konfiguracja (w pamięci RAM).
-- `show ip interface brief` — krótka lista interfejsów z IP i statusem.
+- `show running-config` — bieżąca konfiguracja (RAM).
+- `show ip interface brief` — interfejsy z IP i statusem.
 - `show vlan`, `show mac address-table`.
 - `copy running-config startup-config` — zapis, inaczej po restarcie
   ustawienia znikną.
 
-Podstawowe zabezpieczenie i dostęp zdalny (Telnet/SSH):
+Zabezpieczenie i dostęp zdalny (Telnet/SSH):
 
 ```
 hostname S1
@@ -563,7 +483,8 @@ line vty 0 4
 **Pułapki na egzaminie**
 
 - `>` — tryb użytkownika, `#` — uprzywilejowany. Nie odwrotnie.
-- Bez `copy running-config startup-config` konfiguracja nie przetrwa restartu.
+- Bez `copy running-config startup-config` konfiguracja nie przetrwa
+  restartu.
 
 **Sprawdź się**
 
@@ -574,18 +495,14 @@ line vty 0 4
 
 ## Symbole na schematach
 
-**Prostymi słowami.** Na schematach w pytaniach urządzenia rysuje się
-symbolami. Symbol podpowiada, co robi urządzenie: ruter „rozprowadza” ruch
-we wszystkich kierunkach, switch przenosi ramki tam i z powrotem, a mur chroni.
-
 - **Ruter** — koło z czterema strzałkami (krzyż).
 - **Switch** — prostokąt/kwadrat ze strzałkami w obie strony.
 - **Koncentrator** — prostokąt ze strzałkami w jednej linii.
 - **Most** — prostokąt z zakrzywioną strzałką.
 - **Zapora sieciowa** — mur z cegieł.
 - **Punkt dostępu** — prostokąt z anteną/falami.
-- Przerywana linia/błyskawica między urządzeniami — łącze szeregowe
-  (WAN); linia łamana — kabel skrosowany (w Packet Tracerze).
+- Przerywana linia/błyskawica — łącze szeregowe (WAN); linia łamana —
+  kabel skrosowany (w Packet Tracerze).
 
 **Pułapki na egzaminie**
 
@@ -600,24 +517,21 @@ we wszystkich kierunkach, switch przenosi ramki tam i z powrotem, a mur chroni.
 
 ## Częste pułapki na egzaminie
 
-**Prostymi słowami.** To skrócona wyciągawka z całego konspektu. Jeśli
-jakiś punkt jest niejasny — wróć do wyższej sekcji.
-
 - Hub **zwiększa** kolizje; switch dzieli domeny **kolizji**; ruter dzieli
-domeny **broadcast**.
-- Most — warstwa 2, działa w trybie **store and forward**, analizuje MAC.
+  domeny **broadcast**.
+- Most — warstwa 2, **store and forward**, analizuje MAC.
 - Trunk = ramki **wielu VLAN-ów** jednym łączem (802.1Q).
 - Przeciw broadcast storm/pętlom — **STP/RSTP**, nie VLAN i nie QoS.
-- 5 GHz: 802.11**a**, n, ac; tylko 2,4 GHz: b, g. 2,4 + 5 GHz z wariantów
-zwykle **802.11n**.
+- 5 GHz: 802.11**a**, n, ac; tylko 2,4 GHz: b, g; 2,4 + 5 GHz z wariantów
+  zwykle **802.11n**.
 - CSMA/CD — Ethernet; CSMA/CA — Wi‑Fi 802.11.
-- Token passing → topologia **pierścienia**; wszyscy połączeni ze wszystkimi
-  → **pełna siatka**.
+- Token passing → topologia **pierścienia**; wszyscy ze wszystkimi →
+  **pełna siatka**.
 - Najnowszy standard ochrony — **WPA3**; WEP — najsłabszy.
 - `netstat -e` — statystyka interfejsu; `tracert` — trasa; `ping -l` —
   rozmiar pakietu.
-- AP — łączy klientów bezprzewodowych z siecią przewodową; modem — analog ↔
-  cyfra.
+- AP — łączy klientów bezprzewodowych z siecią przewodową; modem —
+  analog ↔ cyfra.
 
 **Sprawdź się**
 

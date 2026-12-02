@@ -1,18 +1,10 @@
 # Bezpieczeństwo systemów komputerowych
 
-Ten skrypt jest o tym, co zagraża komputerowi i danym, oraz czym się przed
-tym bronić. Pytania egzaminacyjne zwykle dają opis („program sam się
-rozprzestrzenia przez sieć…”) i proszą nazwać zagrożenie lub środek
-ochrony. Dlatego ucz się nie tylko nazw, ale i **cechy**, po której je
-rozpoznasz.
-
 ## Złośliwe oprogramowanie (malware)
 
-**Prostymi słowami.** Malware to wspólne słowo na każdy „szkodliwy”
-program. Rodzaje różnią się tym, **jak się dostają** do ciebie i **co
-robią**. Wirus — jak prawdziwy wirus: żyje wewnątrz „żywiciela” (pliku) i
-czeka, aż go uruchomisz. Robak — sam pełza po sieci. Koń trojański — jak
-drewniany koń z legendy: wygląda jak prezent, a w środku wróg.
+**Prostymi słowami.** Rodzaje różnią się tym, **jak się dostają** do
+ciebie i **co robią**: wirus żyje wewnątrz pliku i czeka na uruchomienie,
+robak sam pełza po sieci, koń trojański udaje użyteczny program.
 
 | Typ | Polski | Istota |
 |---|---|---|
@@ -25,41 +17,34 @@ drewniany koń z legendy: wygląda jak prezent, a w środku wróg.
 | Spyware | **spyware** | bez wiedzy użytkownika zbiera i wysyła dane (karty, hasła) → **antyspyware** (Spybot Search & Destroy) |
 | Adware | adware | pokazuje reklamy |
 | Ransomware | **ransomware** | **szyfruje dane i żąda okupu** |
-| **Wabbit** | | **rezydentny**, wykonuje operację, **rozmnaża się lokalnie, nie przez sieć** (fork bomb) |
+| **Wabbit** | | **rezydentny**, **rozmnaża się lokalnie, nie przez sieć** (fork bomb) |
 | Bot / zombie | botnet | zainfekowane urządzenia pod zdalnym sterowaniem (DDoS) |
 | Dialer, scareware, hoax | | dialer, straszenie, fałszywy alarm |
 | Exploit | | wykorzystuje **lukę** w oprogramowaniu |
 
 ### Jak odróżnić podobne rodzaje
 
-- **Wirus czy robak?** Wirusowi potrzebny jest nośnik (plik) i
-  uruchomienie przez człowieka. Robakowi nie trzeba niczego: sam szuka w
-  sieci podatnych komputerów.
-- **Robak czy wabbit?** Oba rozmnażają się same. Ale wabbit — tylko
-  **wewnątrz jednego komputera** (fork bomb: proces bez końca tworzy
-  kopie siebie), a robak — **przez sieć**.
-- **Trojan czy backdoor?** Trojan — to „opakowanie” (udaje użyteczny
-  program), backdoor — to, co często zostawia: otwarty port, ukryte
-  wejście dla atakującego.
+- **Wirus czy robak?** Wirusowi potrzebny nośnik (plik) i uruchomienie
+  przez człowieka; robak sam szuka w sieci podatnych komputerów.
+- **Robak czy wabbit?** Oba rozmnażają się same, ale wabbit — tylko
+  **wewnątrz jednego komputera** (fork bomb), robak — **przez sieć**.
+- **Trojan czy backdoor?** Trojan — „opakowanie” (udaje użyteczny
+  program), backdoor — to, co zostawia: otwarty port, ukryte wejście.
 - **Spyware czy keylogger?** Keylogger — wąski rodzaj spyware: zapisuje
-  właśnie naciśnięcia klawiszy. Spyware — każde zbieranie danych bez
-  wiedzy użytkownika.
-- **Rootkit** nie tyle szkodzi, ile **ukrywa** inne szkodliwe programy,
-  działając głęboko w jądrze systemu.
-- Bot/zombie — zainfekowane urządzenie sterowane zdalnie; wiele takich
-  urządzeń razem (botnet) przeprowadza DDoS.
-- Exploit — program lub kod, który wykorzystuje **lukę** (podatność,
-  „dziurę”) w oprogramowaniu, by uzyskać dostęp.
-
-Jeszcze dwa fakty:
-
-- **Nie** malware: CAM (computer aided manufacturing) i inne legalne
-  programy. CAM to programy do sterowania maszynami w fabryce.
+  naciśnięcia klawiszy; spyware — każde zbieranie danych.
+- **Rootkit** — nie tyle szkodzi, ile **ukrywa** inne programy, działając
+  w jądrze.
+- Bot/zombie — urządzenie sterowane zdalnie; wiele takich (botnet)
+  przeprowadza DDoS.
+- Exploit — kod wykorzystujący **lukę** (podatność, „dziurę”) w
+  oprogramowaniu.
+- **Nie** malware: CAM (computer aided manufacturing — sterowanie
+  maszynami w fabryce).
 - Niepohamowane zapełnianie dysku — cecha **wirusa**.
 
-**Przykład.** „Program rozprzestrzenia się samodzielnie przez sieć, nie
-potrzebuje nośnika” → „sam” + „przez sieć” → **robak**. „Rezydentny,
-powiela się lokalnie, nie przez sieć” → **wabbit**.
+**Przykład.** „Program rozprzestrzenia się samodzielnie przez sieć” →
+**robak**. „Rezydentny, powiela się lokalnie, nie przez sieć” →
+**wabbit**.
 
 **Pułapki na egzaminie**
 
@@ -80,14 +65,14 @@ powiela się lokalnie, nie przez sieć” → **wabbit**.
 
 ## Ataki
 
-**Prostymi słowami.** Atak to działanie przestępcy. Prawie wszystkie
-ataki mieszczą się w kilku ideach: **zawalić** serwer żądaniami (DoS),
-**podszyć się** pod kogoś (spoofing), **podsłuchać** (sniffing),
-**oszukać człowieka** (phishing) albo **zgadnąć hasło** (brute force).
+**Prostymi słowami.** Prawie wszystkie ataki: **zawalić** serwer
+żądaniami (DoS), **podszyć się** pod kogoś (spoofing), **podsłuchać**
+(sniffing), **oszukać człowieka** (phishing), **zgadnąć hasło**
+(brute force).
 
 | Atak | Istota / ochrona |
 |---|---|
-| **DoS / DDoS** | przeciążenie serwera/aplikacji żądaniami; DDoS — **z wielu adresów** (botnet IoT: kamery, czujniki — atak na DNS Dyn; tysiące zapytań DNS na sekundę) |
+| **DoS / DDoS** | przeciążenie serwera żądaniami; DDoS — **z wielu adresów** (botnet IoT: kamery, czujniki — atak na DNS Dyn; tysiące zapytań DNS na sekundę) |
 | **Smurf** | ICMP echo na broadcast ze sfałszowanym adresem ofiary → **zapora sieciowa (firewall)** |
 | SYN flood, ping of death, flood ping | przepełnienie zasobów |
 | **Spoofing** | **podszywanie się** pod IP, MAC, ARP, DNS |
@@ -101,33 +86,25 @@ ataki mieszczą się w kilku ideach: **zawalić** serwer żądaniami (DoS),
 | Session hijacking | kradzież sesji |
 | Zero-day | nieznana podatność |
 
-Wyjaśnienia najczęstszych:
-
-- **DoS vs DDoS.** DoS — jedno źródło zawala serwer żądaniami. DDoS
-  (D = distributed, rozproszony) — tysiące źródeł naraz. Znany przykład —
-  atak na dostawcę DNS Dyn botnetem z „inteligentnych” kamer i czujników.
-- **Smurf.** Atakujący wysyła ICMP echo (ping) na adres broadcast,
-  podstawiając adres ofiary jako nadawcy. Wszystkie węzły sieci
-  odpowiadają ofierze — i ta „tonie”. Ochrona — firewall, który nie
-  przepuszcza takich pakietów.
-- **Spoofing** = fałszerstwo „adresu zwrotnego”: cudzy IP, MAC, odpowiedź
-  ARP lub DNS.
-- **Sniffing** = podsłuchiwanie: program łapie pakiety idące przez sieć.
-- **Phishing vs pharming.** Phishing — oszustwem każą ci kliknąć link z
-  wiadomości. Pharming — podmieniony DNS, i nawet poprawnie wpisany
-  adres prowadzi na fałszywą stronę.
-- **Brute force** — zgadywanie wszystkich wariantów; **słownikowy** —
-  zgadywanie słów ze słownika. Pomagają blokada konta po kilku błędach i
-  złożone hasła.
+- **DoS vs DDoS.** DoS — jedno źródło; DDoS (distributed) — tysiące.
+  Przykład: atak na dostawcę DNS Dyn botnetem z kamer i czujników IoT.
+- **Smurf.** ICMP echo (ping) na adres broadcast z adresem ofiary jako
+  nadawcy → wszystkie węzły odpowiadają ofierze. Ochrona — firewall.
+- **Spoofing** = fałszerstwo „adresu zwrotnego”: cudzy IP, MAC,
+  odpowiedź ARP lub DNS.
+- **Sniffing** = podsłuchiwanie pakietów w sieci.
+- **Phishing vs pharming.** Phishing — każą kliknąć link z wiadomości;
+  pharming — podmieniony DNS, i poprawny adres prowadzi na podróbkę.
+- **Brute force** — wszystkie warianty; **słownikowy** — słowa ze
+  słownika. Pomagają blokada po kilku błędach i złożone hasła.
 
 ### Inżynieria społeczna (socjotechnika)
 
-**Prostymi słowami.** Tu włamuje się nie do komputera, a do człowieka:
-naciska się na zaufanie, pośpiech lub ciekawość.
+Tu włamuje się nie do komputera, a do człowieka.
 
 - Wykorzystanie zaufania/nieuwagi:
   - pretexting (wymyślony pretekst: „jestem z działu IT, podaj hasło”);
-  - baiting (pendrive-przynęta, „zapomniany” na korytarzu);
+  - baiting (pendrive-przynęta na korytarzu);
   - tailgating (wejście za pracownikiem przez drzwi na kartę);
   - **shoulder surfing** (podglądanie przez ramię).
 - Ochrona: szkolenie użytkowników, procedury, nie podawać haseł,
@@ -135,9 +112,9 @@ naciska się na zaufanie, pośpiech lub ciekawość.
   przestarzałych przeglądarek**.
 
 **Przykład.** „Atakujący podszywa się pod adres IP innego komputera” →
-podszywanie się → **spoofing**. „Przechwytywanie pakietów w sieci” →
-**sniffing (nasłuchiwanie)**. „E-mail rzekomo z banku z prośbą o hasło”
-→ **phishing**.
+**spoofing**. „Przechwytywanie pakietów w sieci” → **sniffing
+(nasłuchiwanie)**. „E-mail rzekomo z banku z prośbą o hasło” →
+**phishing**.
 
 **Pułapki na egzaminie**
 
@@ -157,35 +134,30 @@ podszywanie się → **spoofing**. „Przechwytywanie pakietów w sieci” →
 
 ## Zapora sieciowa (firewall)
 
-**Prostymi słowami.** Firewall — strażnik na wejściu do sieci. Ma listę
-reguł: jakich „gości” (adresy IP), do jakich „drzwi” (porty) i w jakim
-„języku” (protokół) przepuszczać. Wszystko, co niedozwolone — nie
-przechodzi.
+**Prostymi słowami.** Firewall — strażnik z listą reguł: jakich „gości”
+(IP), do jakich „drzwi” (porty), w jakim „języku” (protokół)
+przepuszczać. Niedozwolone — nie przechodzi.
 
-- **Podstawowa ochrona sieci przed atakami z zewnątrz**, blokuje
-  nieuprawniony dostęp do LAN; filtruje po IP, portach, protokołach.
+- **Podstawowa ochrona sieci przed atakami z zewnątrz**; filtruje po IP,
+  portach, protokołach.
 - Rodzaje:
-  - filtr pakietów — patrzy na każdy pakiet osobno;
-  - **stateful inspection** — pamięta połączenia i przepuszcza odpowiedzi
+  - filtr pakietów — każdy pakiet osobno;
+  - **stateful inspection** — pamięta połączenia, przepuszcza odpowiedzi
     na „swoje” zapytania;
-  - proxy/aplikacyjny — rozumie zawartość (np. HTTP);
+  - proxy/aplikacyjny — rozumie zawartość (HTTP);
   - NGFW/**UTM** — „wszystko w jednym”.
-- **Programowa** (Zapora Windows, `wf.msc`, iptables/ufw) — program na
-  komputerze. **Sprzętowa** — osobne urządzenie; dodatkowe funkcje —
-  szyfrowanie VPN, autoaktualizacje.
+- **Programowa** (Zapora Windows, `wf.msc`, iptables/ufw) — program.
+  **Sprzętowa** — osobne urządzenie; dodatkowe funkcje: szyfrowanie VPN,
+  autoaktualizacje.
 - **Pakiety Internet Security** = antywirus **+ zapora sieciowa** (+
   antyspam, kontrola rodzicielska).
-- **DMZ** — strefa dla serwerów publicznych (WWW, poczta): są dostępne z
-  Internetu, ale oddzielone od sieci wewnętrznej.
-- **NAT** — translacja adresów (ukrywa sieć wewnętrzną za jednym
-  publicznym adresem).
-- **IDS/IPS** — wykrywanie/zapobieganie włamaniom: IDS tylko sygnalizuje,
-  IPS też blokuje.
+- **DMZ** — strefa serwerów publicznych (WWW, poczta): dostępne z
+  Internetu, oddzielone od sieci wewnętrznej.
+- **NAT** — translacja adresów (ukrywa sieć wewnętrzną).
+- **IDS/IPS** — wykrywanie/zapobieganie włamaniom: IDS sygnalizuje, IPS
+  blokuje.
 
 ### Porty, które się blokuje/otwiera
-
-Port — „numer drzwi” usługi na serwerze. Żeby zablokować usługę, w
-firewallu zamyka się jej port.
 
 | Port | Usługa |
 |---|---|
@@ -202,8 +174,8 @@ firewallu zamyka się jej port.
 | 445 | SMB |
 | **3389** | **RDP** |
 
-**Przykład.** „Zablokuj FTP na zaporze” → zamknąć **20 i 21**. FTP używa
-dwóch portów: 21 — polecenia (sterowanie), 20 — przesyłanie danych.
+**Przykład.** „Zablokuj FTP na zaporze” → zamknąć **20 i 21** (21 —
+polecenia, 20 — dane).
 
 **Pułapki na egzaminie**
 
@@ -223,39 +195,33 @@ dwóch portów: 21 — polecenia (sterowanie), 20 — przesyłanie danych.
 
 ## Szyfrowanie
 
-**Prostymi słowami.** Szyfrowanie symetryczne — jeden klucz, jak w zwykłym
-zamku: kto zamknął, ten sam klucz otwiera. Asymetryczne — para kluczy,
-jak skrzynka pocztowa: wrzucić list (zaszyfrować kluczem publicznym) może
-każdy, a wyjąć (odszyfrować kluczem prywatnym) — tylko właściciel. Skrót
-(hash) to „odcisk palca” danych: po nim nie da się odtworzyć danych, ale
-łatwo zauważyć podmianę.
+**Prostymi słowami.** Symetryczne — jeden klucz do zamknięcia i
+otwarcia. Asymetryczne — para kluczy: zaszyfrować publicznym może każdy,
+odszyfrować prywatnym — tylko właściciel. Skrót — „odcisk” danych:
+odtworzyć nie można, podmianę widać.
 
 | Rodzaj | Algorytmy | Cecha |
 |---|---|---|
-| **Symetryczne** | **AES**, DES, 3DES, Blowfish, RC4 | jeden klucz do szyfrowania i deszyfrowania; szybkie |
+| **Symetryczne** | **AES**, DES, 3DES, Blowfish, RC4 | jeden klucz; szybkie |
 | Asymetryczne | **RSA**, ECC, Diffie-Hellman | klucz publiczny + prywatny; podpis, wymiana kluczy |
 | Skrót | MD5, SHA-1, **SHA-256** | integralność, przechowywanie haseł (nieodwracalny) |
 
-- **Podpis cyfrowy** potwierdza autora i integralność. **Certyfikat**
-  wiąże klucz publiczny z właścicielem; wydaje go urząd certyfikacji
+- **Podpis cyfrowy** — potwierdza autora i integralność. **Certyfikat**
+  wiąże klucz publiczny z właścicielem; wydaje urząd certyfikacji
   (PKI, CA).
 - Komunikat przeglądarki o niebezpiecznym połączeniu → **problem
-  weryfikacji certyfikatu** (przeterminowany, wydany nie tej stronie,
-  nieznany CA).
-- Protokoły z szyfrowaniem: **SSH** (szyfrowany terminal), **HTTPS**
-  (TLS, 443), **SFTP**, **FTPS** („S” = szyfrowanie SSL/TLS), IMAPS,
-  SMTPS.
-- Bez szyfrowania: **Telnet**, HTTP, FTP — hasło idzie jawnym tekstem i
-  widać je snifferem.
+  weryfikacji certyfikatu** (przeterminowany, nie ta strona, nieznany CA).
+- Protokoły z szyfrowaniem: **SSH**, **HTTPS** (TLS, 443), **SFTP**,
+  **FTPS** („S” = szyfrowanie SSL/TLS), IMAPS, SMTPS.
+- Bez szyfrowania: **Telnet**, HTTP, FTP — hasło idzie jawnym tekstem.
 - **VPN** — **tunelowanie**: szyfrowane połączenie przez Internet (PPTP,
-  L2TP/IPsec, SSTP, OpenVPN, IKEv2); site-to-site (oddział ↔ centrala) /
-  remote access (pracownik z domu ↔ firma).
-- Windows: **EFS** (szyfrowanie plików na NTFS, polecenie **`cipher`**),
+  L2TP/IPsec, SSTP, OpenVPN, IKEv2); site-to-site / remote access.
+- Windows: **EFS** (pliki na NTFS, polecenie **`cipher`**),
   **BitLocker** (cały dysk, TPM), BitLocker To Go (pendrive'y).
 
-**Przykład.** „Bezpieczny zdalny dostęp do konsoli serwera” → **SSH** (nie
-Telnet). „Zaszyfrować pojedynczy folder na NTFS” → **EFS** (`cipher`).
-„Zaszyfrować cały dysk laptopa” → **BitLocker**.
+**Przykład.** „Bezpieczny zdalny dostęp do konsoli serwera” → **SSH**.
+„Zaszyfrować pojedynczy folder na NTFS” → **EFS** (`cipher`).
+„Zaszyfrować cały dysk” → **BitLocker**.
 
 **Pułapki na egzaminie**
 
@@ -274,11 +240,6 @@ Telnet). „Zaszyfrować pojedynczy folder na NTFS” → **EFS** (`cipher`).
 
 ## Sieci bezprzewodowe (Wi-Fi)
 
-**Prostymi słowami.** Wi‑Fi słyszą wszyscy wokół, dlatego ochrona trzyma
-się na szyfrowaniu. Pozostałe środki (ukrycie nazwy sieci, filtrowanie
-MAC) to jak tabliczka „wstęp wzbroniony”: uczciwych zatrzyma, włamywacza
-— nie.
-
 | Standard | Szyfrowanie | Ocena |
 |---|---|---|
 | **WEP** | RC4 | **najsłabszy**, łatwo złamać |
@@ -286,15 +247,12 @@ MAC) to jak tabliczka „wstęp wzbroniony”: uczciwych zatrzyma, włamywacza
 | **WPA2** | **AES-CCMP** | niezawodny (do 2018 najlepszy) |
 | **WPA3** | SAE | **najnowszy** |
 
-- Personal (**PSK**, wspólne hasło — w domu) vs **Enterprise** (802.1X +
-  **RADIUS** — zdalne uwierzytelnianie użytkowników: każdy ma własny
-  login).
-- Środki dodatkowe:
-  - **filtrowanie adresów MAC** (tylko wybrane urządzenia);
-  - **wyłączenie rozgłaszania SSID** (sieci nie widać na liście);
-  - zmiana loginu/hasła administratora rutera (**w pierwszej
-    kolejności**);
-  - wyłączenie WPS, aktualizacja oprogramowania, zmniejszenie mocy.
+- Personal (**PSK**, wspólne hasło) vs **Enterprise** (802.1X +
+  **RADIUS** — własny login każdego).
+- Środki dodatkowe: **filtrowanie adresów MAC**, **wyłączenie
+  rozgłaszania SSID**, zmiana loginu/hasła administratora (**w pierwszej
+  kolejności**), wyłączenie WPS, aktualizacja oprogramowania,
+  zmniejszenie mocy.
 - Sieć bez szyfrowania widać w skanerze (Acrylic Wi-Fi) jako „Open”.
 
 **Pułapki na egzaminie**
@@ -311,29 +269,25 @@ MAC) to jak tabliczka „wstęp wzbroniony”: uczciwych zatrzyma, włamywacza
 
 ## Uwierzytelnianie
 
-**Prostymi słowami.** Uwierzytelnianie — dowód „to ja”. Udowodnić można
-na trzy sposoby: tym, co **wiesz**, tym, co **masz**, i tym, kim
-**jesteś**. Dwa różne sposoby razem — jak klucz i kod od klatki: ukraść
-oba naraz trudniej.
+**Prostymi słowami.** Udowodnić „to ja” można tym, co **wiesz**, tym, co
+**masz**, i tym, kim **jesteś**. Dwa różne sposoby razem — 2FA.
 
 - Czynniki:
   - **co wiesz** (hasło, PIN);
   - **co masz** (token, karta, telefon);
   - **kim jesteś** (biometria: odcisk palca, tęczówka, rysy twarzy).
-- **MFA / 2FA** — minimum dwa **różne** czynniki. Hasło + PIN — to nadal
+- **MFA / 2FA** — minimum dwa **różne** czynniki. Hasło + PIN — nadal
   jeden czynnik („wiem”).
 - Protokoły/usługi: **Kerberos** (AD), NTLM, **RADIUS**, TACACS+, LDAP.
 - Dobre hasła: długość ≥ 12, różne klasy znaków, bez słów ze słownika,
   bez ponownego użycia; menedżer haseł.
 - Polityki Windows: `net accounts`, GPO (złożoność — min. 6 znaków,
   historia, blokada). Linux: `passwd`, `usermod -L`, `chage`.
-- **UAC**, zasada minimalnych uprawnień (pracować na koncie z
-  ograniczeniami): nawet jeśli wirus się uruchomi, będzie miał mało
-  uprawnień.
+- **UAC**, zasada minimalnych uprawnień (konto z ograniczeniami): wirus
+  będzie miał mało uprawnień.
 
-**Przykład.** Logowanie: hasło + kod z SMS na telefon. Czynniki „wiem” +
-„mam” → to **2FA**. Logowanie: hasło + pytanie pomocnicze → oba „wiem” →
-nie 2FA.
+**Przykład.** Hasło + kod z SMS → „wiem” + „mam” → **2FA**. Hasło +
+pytanie pomocnicze → oba „wiem” → nie 2FA.
 
 **Pułapki na egzaminie**
 
@@ -349,11 +303,9 @@ nie 2FA.
 
 ## Tworzenie kopii zapasowych
 
-**Prostymi słowami.** Kopia pełna — sfotografować wszystko. Potem można
-codziennie fotografować tylko to, co zmieniło się **od wczorajszej
-fotografii** (przyrostowa), albo to, co zmieniło się **od ostatniej
-pełnej** (różnicowa). Różnicę widać po „bicie archiwalnym” — znaczniku
-pliku „zmieniono mnie, skopiuj mnie”.
+**Prostymi słowami.** „Bit archiwalny” — znacznik pliku „zmieniono
+mnie”. Przyrostowa kopiuje zmiany **od ostatniej dowolnej kopii**,
+różnicowa — **od ostatniej pełnej**.
 
 | Typ | Co kopiuje | Bit archiwalny | Odtwarzanie |
 |---|---|---|---|
@@ -362,10 +314,9 @@ pliku „zmieniono mnie, skopiuj mnie”.
 | **Różnicowa (differential)** | zmiany **od ostatniej pełnej** | **nie zeruje** | pełna + **ostatnia** różnicowa |
 | Kopiująca (copy) | wszystko, jak pełna | nie zeruje | |
 
-Dlaczego tak: przyrostowa zeruje znacznik, więc jutro skopiuje tylko
-nowe z doby. Różnicowa znacznika nie rusza, więc codziennie kopiuje
-wszystko nagromadzone od kopii pełnej — kopie rosną, za to do
-odtworzenia wystarczy jedna ostatnia.
+Przyrostowa zeruje znacznik → jutro tylko nowe z doby. Różnicowa nie
+rusza → codziennie wszystko od kopii pełnej: kopie rosną, za to
+odtworzenie jedną ostatnią.
 
 Przykład (pełna w pon., zmiany po 10 GB dziennie, awaria w czw. przed
 kopią):
@@ -376,23 +327,19 @@ kopią):
 
 ### Schematy rotacji
 
-Rotacja — kolejność, w jakiej nośniki są używane ponownie, by były i
-świeże, i stare kopie.
-
 - **Dziadek–Ojciec–Syn (GFS)**: Syn — codziennie, Ojciec — co tydzień,
-  **Dziadek — na koniec miesiąca**. Jak pokolenia: dziadek —
-  naj„starszy”, raz w miesiącu.
-- **Wieża Hanoi** — rotacja nośników według schematu łamigłówki (nośnik A
-  co 2 dni, B co 4, C co 8…).
-- **3-2-1**: 3 kopie, 2 różne nośniki, 1 poza firmą (na wypadek pożaru).
+  **Dziadek — na koniec miesiąca**.
+- **Wieża Hanoi** — rotacja nośników według schematu łamigłówki (A co
+  2 dni, B co 4, C co 8…).
+- **3-2-1**: 3 kopie, 2 różne nośniki, 1 poza firmą.
 - Oddziały w odległych miastach → **kopia w chmurze firmowej**.
-- Nośniki: dyski, taśmy (LTO), NAS, chmura; **DVD-ROM nie można**
-  (tylko odczyt — niczego na nim nie zapiszesz).
-- **RAID — to nie kopia zapasowa**: po skasowaniu plik znika od razu na
-  wszystkich dyskach macierzy. Obraz dysku (Acronis True Image, `dd`) —
-  ochrona przed poważną awarią.
-- Usunięcie danych bezpowrotnie — **zerowanie / nadpisywanie**;
-  szybkie formatowanie — dane można odzyskać.
+- Nośniki: dyski, taśmy (LTO), NAS, chmura; **DVD-ROM nie można** (tylko
+  odczyt).
+- **RAID — to nie kopia zapasowa**: skasowany plik znika od razu na
+  wszystkich dyskach. Obraz dysku (Acronis True Image, `dd`) — ochrona
+  przed poważną awarią.
+- Usunięcie danych bezpowrotnie — **zerowanie / nadpisywanie**; szybkie
+  formatowanie — dane można odzyskać.
 
 **Pułapki na egzaminie**
 
@@ -412,16 +359,13 @@ Rotacja — kolejność, w jakiej nośniki są używane ponownie, by były i
 
 ## Ochrona zasilania
 
-**Prostymi słowami.** Prąd może zniknąć (potrzebny UPS — akumulator) albo
-„uderzyć” skokiem, np. przy burzy (potrzebna ochrona przeciwprzepięciowa).
-
 - **UPS** — praca przy zaniku zasilania; offline / line-interactive /
-  **online (VFI)** dla serwerów. Online stale zasila odbiorniki z
-  falownika, więc przełączania nie ma w ogóle.
+  **online (VFI)** dla serwerów (stale z falownika → przełączania nie
+  ma).
 - **Listwa / ochronnik przeciwprzepięciowy** — ochrona przed
   przepięciami (burza); dla LAN — ochronnik na linię sieciową.
-- Znak **CE** — wyrób zgodny z wymaganiami UE dotyczącymi
-  bezpieczeństwa, zdrowia, środowiska (obowiązkowy w Polsce/UE).
+- Znak **CE** — zgodność z wymaganiami UE dotyczącymi bezpieczeństwa,
+  zdrowia, środowiska (obowiązkowy w Polsce/UE).
 
 **Pułapki na egzaminie**
 
@@ -438,27 +382,20 @@ Rotacja — kolejność, w jakiej nośniki są używane ponownie, by były i
 
 ## Antywirus i aktualizacje
 
-**Prostymi słowami.** Antywirus rozpoznaje szkodliwe programy po
-„portretach pamięciowych” (sygnaturach). Nowe wirusy pojawiają się
-codziennie, dlatego „portrety” trzeba stale aktualizować. Aktualizacje
-systemu zamykają „dziury”, przez które wirusy w ogóle się dostają.
-
 - Instalować **od razu po instalacji systemu**, potem **regularnie
   aktualizować program i bazy sygnatur** oraz **skanować system**.
-- Metody: sygnatury, heurystyka (szukanie podejrzanego zachowania),
-  piaskownica; **skanowanie w czasie rzeczywistym (rezydentne)**,
-  kwarantanna (izolacja podejrzanego pliku).
+- Metody: sygnatury, heurystyka (podejrzane zachowanie), piaskownica;
+  **skanowanie w czasie rzeczywistym (rezydentne)**, kwarantanna.
 - Kolejność ochrony komputera podłączonego do Internetu: **antywirus +
   aktualizacja baz + firewall + aktualizacja systemu**.
-- **Ochrona przed ransomware** — ochrona przed zagrożeniami,
-  **szyfrującymi dane i żądającymi okupu** (foldery chronione,
-  Kontrolowany dostęp do folderów).
+- **Ochrona przed ransomware** — przed zagrożeniami, **szyfrującymi
+  dane i żądającymi okupu** (foldery chronione, Kontrolowany dostęp do
+  folderów).
 - Windows: **Windows Defender**, **SmartScreen** (nieznane aplikacje z
   sieci), Zapora, Windows Update.
 - **Aktualizacje systemu** — przede wszystkim **łatają luki
-  (podatności)**, zwiększające ryzyko; ważne aktualizacje:
-  bezpieczeństwo, prywatność, niezawodność.
-- Dobrze: wykryto spyware → po oczyszczeniu zainstalować **antyspyware**.
+  (podatności)**.
+- Wykryto spyware → po oczyszczeniu zainstalować **antyspyware**.
 - Fragmentacja dysku — **nie** jest mechanizmem bezpieczeństwa
   (defragmentacja tylko przyspiesza dysk).
 
@@ -478,10 +415,6 @@ systemu zamykają „dziury”, przez które wirusy w ogóle się dostają.
 
 ## Sieciowe urządzenia bezpieczeństwa
 
-**Prostymi słowami.** Bezpieczeństwo sieci trzyma się też na sprzęcie:
-osobna sprzętowa zapora, przełączniki dzielące sieć i narzędzia
-monitorowania.
-
 - **Firewall sprzętowy/UTM** — ochrona przed atakami + VPN, filtrowanie
   treści.
 - Mostek (bridge, L2) — segmentacja i filtrowanie ramek; przełącznik —
@@ -499,9 +432,6 @@ monitorowania.
    <details><summary>Odpowiedź</summary>UTM (sprzętowy firewall).</details>
 
 ## Częste pułapki na egzaminie
-
-**Prostymi słowami.** Krótkie streszczenie. Jeśli punkt jest
-niezrozumiały — wróć do sekcji wyżej.
 
 - **Robak** rozprzestrzenia się przez sieć sam; **trojan** otwiera port;
   **wabbit** rozmnaża się lokalnie, nie przez sieć.

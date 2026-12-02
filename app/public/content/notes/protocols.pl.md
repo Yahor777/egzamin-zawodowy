@@ -2,7 +2,7 @@
 
 ## Model OSI (model ISO/OSI)
 
-**Prostymi słowami.** Wysłanie danych w sieci przypomina wysyłkę paczki: ktoś pisze list, ktoś wkłada go do koperty, ktoś zapisuje adres, ktoś go wiezie. Model OSI dzieli tę pracę na 7 „pięter” (warstw). Każde piętro wykonuje swoje zadanie i nie myśli o innych. Tak łatwiej znaleźć awarię: „kabel” — piętro 1, „zły adres IP” — piętro 3.
+**Prostymi słowami.** Model OSI dzieli przesyłanie danych na 7 warstw; każda robi swoje, więc łatwiej zlokalizować awarię.
 
 Została opracowana przez **ISO** (International Organization for Standardization); 7 warstw. Protokół to zbiór zasad przesyłania informacji.
 
@@ -18,24 +18,23 @@ Została opracowana przez **ISO** (International Organization for Standardizatio
 | 2 | Łącza danych | **ramka** | **przełącznik**, **most**, karta sieciowa, AP |
 | 1 | Fizyczna | **bit** | **koncentrator (hub)**, repeater (wzmacniak/regenerator), kable, modem |
 
-PDU to „jak nazywa się porcja danych” na danej warstwie. Urządzenie przypisuje się do warstwy, do której „czyta” dane: hub widzi tylko sygnały (1), switch czyta MAC (2), ruter — IP (3).
+PDU to nazwa porcji danych na warstwie. Urządzenie → warstwa, do której „czyta” dane: hub — sygnały (1), switch — MAC (2), ruter — IP (3).
 
 ### Protokoły i przykłady według warstw
 
 - **7 Aplikacji:** HTTP(S), FTP, SMTP, POP3, IMAP, DNS, DHCP, SNMP, SSH, Telnet, RDP. To jest to, z czym pracuje program użytkownika.
-- **6 Prezentacji:** kodowanie, szyfrowanie, kompresja (JPEG, ASCII, częściowo TLS). Odpowiada za to, „w jakiej postaci” są dane.
-- **5 Sesji:** zarządzanie sesją (NetBIOS, RPC). Otwiera i zamyka „rozmowę”.
-- **4 Transportowa:** **TCP, UDP**. Dostarczanie między programami (porty), dzielenie na segmenty.
-- **3 Sieciowa:** **IP**, ICMP, IGMP, ARP*, IPsec, RIP/OSPF. Trasa między sieciami, adresy IP.
-- **2 Łącza danych:** Ethernet 802.3, Wi‑Fi 802.11, PPP; adres **MAC**; podwarstwy **LLC** i **MAC**. Dostarczanie wewnątrz jednej sieci.
-- **1 Fizyczna:** sygnały, złącza, kodowanie linii. Elektryczność, światło, fale radiowe.
+- **6 Prezentacji:** kodowanie, szyfrowanie, kompresja (JPEG, ASCII, częściowo TLS).
+- **5 Sesji:** zarządzanie sesją (NetBIOS, RPC).
+- **4 Transportowa:** **TCP, UDP**; porty, segmenty.
+- **3 Sieciowa:** **IP**, ICMP, IGMP, ARP*, IPsec, RIP/OSPF; trasa między sieciami.
+- **2 Łącza danych:** Ethernet 802.3, Wi‑Fi 802.11, PPP; **MAC**, podwarstwy **LLC** i **MAC**; dostarczanie wewnątrz jednej sieci.
+- **1 Fizyczna:** sygnały, złącza, kodowanie linii.
 
 \* ARP wiąże warstwy 3 i 2 (mapuje IP → MAC).
 
 ### Enkapsulacja
 
 - **Enkapsulacja** — dodawanie nagłówków każdej warstwy do danych podczas ruchu w dół; dekapsulacja — zdejmowanie ich przy odbiorze.
-- Jak matrioszka: dane są wkładane do segmentu (nagłówek TCP), segment — do pakietu (nagłówek IP), pakiet — do ramki (nagłówek MAC).
 - Nagłówek ramki 802.3 zawiera **adresy MAC**; kontrola błędów ramki — **CRC** (pole FCS).
 - Mnemotechnika od dołu do góry: „Please Do Not Throw Sausage Pizza Away”.
 - Pierwsze litery: Physical, Data link, Network, Transport, Session, Presentation, Application.
@@ -85,7 +84,7 @@ Dodawanie nagłówka każdej warstwy do danych przy przekazywaniu w dół warstw
 
 ## Model TCP/IP (DoD)
 
-**Prostymi słowami.** OSI to „szkolny” model z 7 warstwami. TCP/IP to ten, po którym naprawdę działa Internet; powstał na zamówienie Departamentu Obrony USA (DoD). Ma 4 warstwy: trzy górne warstwy OSI sklejono w jedną „aplikacji”, a dwie dolne — w „dostępu do sieci”.
+**Prostymi słowami.** TCP/IP to roboczy model Internetu (DoD) z 4 warstwami: trzy górne OSI sklejono w „aplikacji”, dwie dolne — w „dostępu do sieci”.
 
 | TCP/IP | Odpowiada OSI | Protokoły |
 |---|---|---|
@@ -95,8 +94,6 @@ Dodawanie nagłówka każdej warstwy do danych przy przekazywaniu w dół warstw
 | Dostępu do sieci | 1–2 | Ethernet, Wi‑Fi, ARP |
 
 Pary z pytań: „DNS – warstwa aplikacji”, „ICMP – warstwa Internetu”, „IGMP – warstwa Internetu”, „RIP – warstwa internetu”. Zestaw przy otwieraniu strony: **HTTP, TCP, IP**.
-
-Dlaczego właśnie HTTP, TCP, IP: przeglądarka mówi po HTTP (aplikacji), HTTP jest przesyłany przez TCP (transportowa), a segmenty TCP jadą w pakietach IP (Internetu).
 
 ### Rozbiór: do której warstwy TCP/IP należy protokół
 
@@ -134,7 +131,7 @@ HTTP, TCP, IP.
 
 ## TCP vs UDP
 
-**Prostymi słowami.** TCP to list polecony z potwierdzeniem: najpierw się umawiamy, potem każdą część się potwierdza, a utraconą wysyłamy jeszcze raz. UDP to pocztówka: wrzucasz do skrzynki i zapominasz, ale jest szybka. Dla plików i stron ważna jest dokładność — TCP. Dla głosu i wideo ważna jest szybkość, utrata kawałka nie szkodzi — UDP.
+**Prostymi słowami.** TCP gwarantuje dostarczenie z potwierdzeniami; UDP jest szybszy, ale bez gwarancji.
 
 | | TCP (Transmission Control Protocol) | UDP (User Datagram Protocol) |
 |---|---|---|
@@ -147,11 +144,8 @@ HTTP, TCP, IP.
 ### Jak TCP zapewnia niezawodność
 
 - Trójstronne uzgadnianie (three-way handshake): **SYN → SYN-ACK → ACK**.
-- To jak telefon: „Słyszysz mnie?” (SYN) — „Słyszę, a ty mnie?” (SYN-ACK) — „Słyszę” (ACK). Dopiero potem idą dane.
-- Sequence number — numer „strony”, aby złożyć dane we właściwej kolejności. Acknowledgment number — „odebrałem wszystko do tej strony”.
-- Flaga **ACK** — potwierdzenie odbioru danych. Segmentacja danych — warstwa transportowa.
-- Nagłówek UDP: port źródłowy, port docelowy, długość, **suma kontrolna**.
-- Suma kontrolna w UDP tylko wykrywa uszkodzone dane; nikt ich ponownie nie prześle.
+- Sequence number — kolejność składania danych; acknowledgment number — „odebrałem wszystko do tego numeru”. Flaga **ACK** — potwierdzenie. Segmentacja danych — warstwa transportowa.
+- Nagłówek UDP: port źródłowy, port docelowy, długość, **suma kontrolna** — tylko wykrywa uszkodzenie, powtóru nie będzie.
 
 ### Rozbiór: TCP czy UDP
 
@@ -195,7 +189,7 @@ SYN-ACK.
 
 ## Porty dobrze znane (0–1023)
 
-**Prostymi słowami.** Adres IP to adres budynku, a port to numer pokoju. Na jednym serwerze może działać i strona, i poczta, i FTP — pakiet trafia do właściwego programu po numerze portu. Popularne usługi mają standardowe numery i o nie pytają na egzaminie.
+**Prostymi słowami.** Port wybiera program na serwerze; standardowe usługi mają stałe porty.
 
 | Port | Protokół | Transport | Przeznaczenie |
 |---|---|---|---|
@@ -225,14 +219,13 @@ SYN-ACK.
 | 5900 | VNC | TCP | zdalny ekran |
 | 8080 | HTTP-alt | TCP | proxy/alternatywne WWW |
 
-Jak zapamiętywać: ucz się najpierw wytłuszczonych wierszy. Podpowiedzi: 20/21/22/23 idą pod rząd (FTP, SSH, Telnet); „S” na końcu nazwy często znaczy „wersja szyfrowana” i inny port (HTTP 80 → HTTPS 443, POP3 110 → POP3S 995, IMAP 143 → IMAPS 993).
+Podpowiedź: „S” w nazwie często znaczy wersję szyfrowaną i inny port (HTTP 80 → HTTPS 443, POP3 110 → POP3S 995, IMAP 143 → IMAPS 993).
 
 ### Port w adresie i w ustawieniach
 
 - Port w URL: `http://www.adres_serwera.pl:22` — **port inny niż standardowy** dla usługi.
-- Jeśli port nie jest podany, przeglądarka podstawia standardowy (80 dla http, 443 dla https). Numer po dwukropku pisze się tylko wtedy, gdy jest inny.
-- Apache `Listen 8012` → otwórz `http://localhost:8012`.
-- Aby zablokować/przepuścić FTP — porty **20 i 21**.
+- Bez portu w URL przeglądarka podstawia standardowy (80 http, 443 https); po dwukropku pisze się tylko niestandardowy. Apache `Listen 8012` → `http://localhost:8012`.
+- Blokować/przepuszczać FTP — porty **20 i 21**.
 
 ### Rozbiór: jaki port otworzyć
 
@@ -280,7 +273,7 @@ UDP 161 (zapytania) i 162 (trap).
 
 ## DNS (Domain Name System)
 
-**Prostymi słowami.** DNS to książka telefoniczna Internetu. Ludziom łatwo zapamiętać nazwę `zse.rzeszow.pl`, a komputerowi potrzebny jest IP. Serwer DNS odpowiada na pytanie „jaki IP ma ta nazwa?”. Bez DNS strony otwierają się tylko po IP.
+**Prostymi słowami.** DNS tłumaczy nazwy na adresy IP.
 
 ### Co robi DNS
 
@@ -295,16 +288,12 @@ UDP 161 (zapytania) i 162 (trap).
   - **NS** — serwer nazw; tworzony **automatycznie** przy tworzeniu strefy wyszukiwania do przodu (Windows Server) razem z SOA.
   - **PTR** — IP → nazwa (strefa wyszukiwania wstecznego).
   - **SOA** — początek uprawnień strefy; SRV — usługi (AD).
-- Dlaczego AAAA ma cztery litery: adres IPv6 (128 bitów) jest 4 razy dłuższy niż IPv4 (32 bity).
-- CNAME — „druga nazwa”: `www.firma.pl` może być aliasem dla `serwer1.firma.pl`.
-- MX — Mail eXchanger: gdzie dostarczać listy dla `@firma.pl`.
 
 ### Strefy i Active Directory
 
 - Strefa wyszukiwania do przodu: nazwa → IP; `nslookup host.domena.com` sprawdza ją.
 - Strefa wsteczna odpowiada na odwrotne pytanie: „czyj to IP?” (rekordy PTR).
 - Active Directory **wymaga DNS**. Klient do zalogowania się do domeny musi mieć DNS = IP kontrolera domeny.
-- Dlaczego: komputer szuka kontrolera domeny przez rekordy SRV w DNS. Jeśli DNS wskazuje na ruter lub 8.8.8.8, tych rekordów tam nie ma.
 
 ### Polecenia Windows
 
@@ -358,11 +347,10 @@ NS (razem z SOA).
 
 ## DHCP (Dynamic Host Configuration Protocol)
 
-**Prostymi słowami.** DHCP to usługa, która sama wydaje komputerom ustawienia sieciowe. Nowy komputer nie zna ani swojego adresu, ani adresu serwera, dlatego woła „do wszystkich”: „Jest tu DHCP?”. Serwer proponuje adres, klient się zgadza, serwer potwierdza.
+**Prostymi słowami.** DHCP automatycznie wydaje komputerom ustawienia sieciowe.
 
 - Porty UDP 67 (serwer) / 68 (klient). Wydaje IP, maskę, bramę, DNS, czas dzierżawy.
 - Proces **DORA**: **D**iscover (klient, broadcast) → **O**ffer (serwer) → **R**equest (klient) → **A**cknowledge (serwer, DHCPACK).
-- Dlaczego Discover to broadcast: klient nie ma jeszcze IP i nie zna adresu serwera.
 - Pojęcia: zakres (scope), wykluczenia, **rezerwacja po MAC (zastrzeżenie)**, dzierżawa, opcje (brama, DNS).
 
 ### Windows Server i Linux
@@ -404,7 +392,7 @@ UDP 67 (serwer) i 68 (klient).
 
 ## HTTP / HTTPS
 
-**Prostymi słowami.** HTTP to język, w którym przeglądarka prosi serwer o stronę, a serwer odpowiada. HTTPS to ta sama rozmowa, ale w „zaklejonej kopercie” (TLS): osoba postronna nie przeczyta hasła ani numeru karty.
+**Prostymi słowami.** HTTP przesyła strony; HTTPS to ten sam HTTP w zaszyfrowanym TLS.
 
 - HTTP (Hypertext Transfer Protocol) — przesyłanie hipertekstu, port 80; serwer WWW (Apache, IIS, nginx).
 - HTTPS — HTTP przez **TLS/SSL**, port **443**, szyfrowanie (bank, prywatność).
@@ -445,10 +433,10 @@ się zepsuł           → 500
 
 ## FTP, TFTP, FTPS, SFTP
 
-**Prostymi słowami.** FTP to stary protokół do przesyłania plików. Używa dwóch „kanałów”: jednym idą polecenia („daj plik”), drugim — sam plik. Stąd dwa porty. Podobne nazwy (TFTP, FTPS, SFTP) to uproszczony albo szyfrowany FTP.
+**Prostymi słowami.** FTP przesyła pliki dwoma kanałami: polecenia (21) i dane (20).
 
 - FTP (File Transfer Protocol) — przesyłanie plików klient-serwer, porty **21 (polecenia)** i **20 (dane)**; tryby **aktywny i pasywny**. Adres: `ftp://ftp.nazwa.pl/`.
-- Tryby różnią się tym, kto otwiera kanał danych: w aktywnym — serwer, w pasywnym — klient (łatwiej wtedy przejść przez NAT i firewall).
+- Tryby różnią się tym, kto otwiera kanał danych: aktywny — serwer, pasywny — klient.
 - Wejście anonimowe nie działa, a z loginem działa → **wyłączono uwierzytelnianie anonimowe**.
 - Windows Server: FTP należy do roli **Serwer sieci Web (IIS)**.
 - **TFTP** — bez połączenia (UDP 69), bez uwierzytelniania. Potrzebny np. do załadowania firmware'u na switch.
@@ -487,12 +475,11 @@ SFTP.
 
 ## Poczta: SMTP, POP3, IMAP
 
-**Prostymi słowami.** Poczta działa jak zwykła: SMTP to listonosz, który **znosi** listy (od ciebie na serwer i między serwerami). POP3 i IMAP to sposoby **odebrania** listów ze skrzynki. POP3 zabiera listy do domu, IMAP zostawia je na serwerze i pokazuje ci.
+**Prostymi słowami.** SMTP wysyła pocztę; POP3 i IMAP — jej odbiór (IMAP zostawia listy na serwerze).
 
 - **SMTP** (Simple Mail Transfer Protocol, 25) — **wysyłanie** i przekazywanie poczty między serwerami.
 - **POP3** (Post Office Protocol, 110) — **odbieranie**: pobiera listy na komputer (zwykle kasuje je z serwera).
 - **IMAP** (143) — odbieranie z synchronizacją; najpierw pobiera **tylko nagłówki**, treść i załączniki — po otwarciu listu.
-- Dlatego IMAP jest wygodny na kilku urządzeniach: przeczytałeś na telefonie — na komputerze list też jest oznaczony jako przeczytany.
 
 ### Rozbiór: który protokół
 
@@ -528,7 +515,7 @@ SMTP (port 25).
 
 ## Dostęp zdalny: SSH, Telnet, RDP, VNC
 
-**Prostymi słowami.** Czasem trzeba zarządzać komputerem, nie siedząc przy nim. SSH i Telnet dają zdalną „konsolę”, RDP i VNC — zdalny „pulpit” z myszką i oknami. Główna różnica SSH od Telnetu: SSH szyfruje wszystko, łącznie z hasłem.
+**Prostymi słowami.** SSH/Telnet — zdalny terminal, RDP/VNC — zdalny pulpit; SSH szyfruje, Telnet nie.
 
 - **SSH** (Secure Shell, 22) — **szyfrowany** terminal, bezpieczna praca zdalna; rodzina ze wspólnym szyfrowaniem (SSH, SCP, SFTP).
 - **Telnet** (23) — zdalny terminal, **bez szyfrowania**, tylko tekst. Hasło idzie otwartym tekstem — można je przechwycić.
@@ -568,35 +555,30 @@ Adres IP komputera (i port, zwykle 5900).
 
 ## Protokoły usługowe
 
-**Prostymi słowami.** To „niewidzialni pomocnicy” sieci. Użytkownik ich nie uruchamia, ale bez nich nic nie działa: ARP znajduje MAC sąsiada, ICMP zgłasza błędy, NTP wyrównuje zegary, SNMP czuwa nad urządzeniami.
+**Prostymi słowami.** Protokoły usługowe podtrzymują sieć: ARP, ICMP, NTP, SNMP.
 
 ### ARP, ICMP, IGMP
 
 - **ARP** (Address Resolution Protocol) — **IP → MAC** (48 bitów); `arp -a` — tabela ARP. **RARP** — MAC → IP.
-- Po co ARP: IP wie „gdzie w sieci”, ale ramka na kablu dociera po MAC. ARP pyta całą sieć: „kto ma IP 192.168.1.1? Podaj MAC”.
-- **ICMP** (Internet Control Message Protocol) — kontrola i komunikaty o błędach IP, używany przez **ping** i tracert. TTL = 0 → ruter odrzuca pakiet i wysyła ICMP Time Exceeded.
-- TTL to „czas życia” pakietu: każdy ruter zmniejsza go o 1. Chroni przed nieskończonymi pętlami. tracert wykorzystuje to, aby poznać każdy ruter po drodze.
+- **ICMP** (Internet Control Message Protocol) — kontrola i błędy IP, używany przez **ping** i tracert. TTL to „czas życia” pakietu, ruter zmniejsza o 1; TTL = 0 → odrzucić pakiet i wysłać ICMP Time Exceeded (tak działa tracert).
 - **IGMP** — hosty zgłaszają ruterowi dołączenie do/wyjście z **grupy multicast**.
 
 ### Zarządzanie i czas
 
-- **SNMP** (Simple Network Management Protocol, UDP 161/162) — monitoring i konfiguracja urządzeń sieciowych; menedżer ↔ agent, baza **MIB**; **trap** — agent sam zgłasza menedżerowi zdarzenie. SNMPv3 — z szyfrowaniem. MRTG — wykresy ruchu po SNMP.
-- Zwykle menedżer sam odpytuje agenta. Trap — odwrotnie: agent sam „dzwoni” do menedżera, gdy coś się stało.
+- **SNMP** (Simple Network Management Protocol, UDP 161/162) — monitoring i konfiguracja urządzeń; menedżer ↔ agent, baza **MIB**; **trap** — agent sam zgłasza zdarzenie. SNMPv3 — z szyfrowaniem. MRTG — wykresy ruchu po SNMP.
 - **NTP** (123) — **synchronizacja czasu**. Dokładny czas jest ważny dla logów i logowania do domeny.
 
 ### Katalogi i uwierzytelnianie
 
-- **LDAP** (389) — dostęp do usług katalogowych (AD, OpenLDAP). Atrybuty: `cn` — nazwa pospolita, **`sn` — nazwisko**, `givenName` — imię, `ou` — jednostka organizacyjna, `dc` — składnik domeny, `uid`.
-- `sn` — od „surname” (nazwisko). `givenName` — „dane imię”.
-- **RADIUS** — scentralizowane uwierzytelnianie (Wi‑Fi WPA2-Enterprise, 802.1X). Każdy użytkownik loguje się do Wi‑Fi własnym loginem, a nie wspólnym hasłem.
+- **LDAP** (389) — dostęp do usług katalogowych (AD, OpenLDAP). Atrybuty: `cn`, **`sn` — nazwisko**, `givenName` — imię, `ou`, `dc` — składnik domeny, `uid`.
+- **RADIUS** — scentralizowane uwierzytelnianie (Wi‑Fi WPA2-Enterprise, 802.1X): każdy loguje się własnym loginem, a nie wspólnym hasłem.
 
 ### Pliki, głos i inne
 
-- **SMB** (Server Message Block, IBM/Microsoft) — udostępnianie plików/drukarek; w Linuksie — **Samba** (smbd, smb.conf). NFS — Unix. **NetBEUI** — tylko w sieciach Microsoft.
+- **SMB** (Server Message Block) — udostępnianie plików/drukarek; w Linuksie — **Samba** (smbd, smb.conf). NFS — Unix. **NetBEUI** — tylko sieci Microsoft.
 - **SIP** (Session Initiation Protocol) — sygnalizacja/nawiązywanie sesji **VoIP**; RTP — strumień głosowy. Telefon PSTN → **bramka VoIP**.
-- SIP — „wybierz numer i odłóż słuchawkę”, RTP — sam głos.
 - **QoS** (Quality of Service) — priorytetyzacja ruchu (VoIP wyżej).
-- Inne: IRC — czat tekstowy; BitTorrent — rozproszone przesyłanie plików P2P; X.25 — stara sieć pakietowa ≤ 2 Mb/s; **IETF** publikuje dokumenty **RFC**.
+- Inne: IRC — czat; BitTorrent — przesyłanie plików P2P; X.25 — stara sieć pakietowa ≤ 2 Mb/s; **IETF** publikuje **RFC**.
 
 ### Rozbiór: który protokół
 
@@ -642,10 +624,9 @@ MIB.
 
 ## VPN (Virtual Private Network)
 
-**Prostymi słowami.** VPN to „chroniony tunel” przez wspólny Internet. Pracownik w domu łączy się z siecią firmy tak, jakby siedział w biurze. Pakiety po drodze przechodzą przez cudze rutery, ale nie da się ich przeczytać — są zaszyfrowane wewnątrz tunelu.
+**Prostymi słowami.** VPN — szyfrowany tunel przez sieć publiczną.
 
 - Chroniony **tunel (tunelowanie)** przez sieć publiczną; węzły sieci są dla pakietów przezroczyste.
-- „Przezroczyste” znaczy: rutery po drodze widzą tylko zewnętrzny pakiet tunelu i nie wiedzą, co jest w środku.
 - Rodzaje: **site-to-site** (sieć–sieć), **remote access / client-to-site** (klient–sieć).
 - Protokoły: **PPTP** (uwierzytelnianie po niezabezpieczonym kanale, potem szyfrowanie; enkapsulacja IP), L2TP/IPsec, SSTP, IKEv2, OpenVPN, WireGuard. **SNMP — nie jest protokołem VPN**.
 
@@ -682,12 +663,10 @@ SNMP.
 
 ## Routing (trasowanie)
 
-**Prostymi słowami.** Routing to praca nawigatora: ruter patrzy na adres docelowy i wybiera, na który interfejs wysłać pakiet. Trasy można wpisać ręcznie (statyczne) albo dać ruterom samodzielną wymianę „map” (protokoły dynamiczne).
+**Prostymi słowami.** Routing wybiera trasę pakietu; trasy są statyczne albo dynamiczne.
 
-- Routing to wybór optymalnej trasy. Statyczna (ręczne trasy) vs dynamiczna (protokoły).
-- Statyczna — prostsza i bezpieczniejsza w małej sieci. Dynamiczna sama przebudowuje trasy przy awarii łącza.
-- IGP — wewnątrz systemu autonomicznego; EGP — między AS.
-- System autonomiczny (AS) — sieć pod jednym zarządem, np. sieć jednego dostawcy.
+- Statyczna (ręczne trasy) — prostsza i bezpieczniejsza w małej sieci; dynamiczna (protokoły) sama przebudowuje trasy przy awarii.
+- IGP — wewnątrz systemu autonomicznego; EGP — między AS. AS — sieć pod jednym zarządem (sieć dostawcy).
 
 | Protokół | Typ | Metryka | Uwaga |
 |---|---|---|---|
@@ -695,8 +674,6 @@ SNMP.
 | **OSPF** (Open Shortest Path First) | IGP, **stan łącza (link-state)** | koszt (cost) | algorytm Dijkstry, obszary (area 0) |
 | **EIGRP** | IGP, hybrydowy (Cisco) | przepustowość+opóźnienie | szybka zbieżność |
 | **BGP** (Border Gateway Protocol) | **EGP**, wektor ścieżek | atrybuty ścieżki | łączy **dostawców/systemy autonomiczne** w Internecie |
-
-Różnica po ludzku. Wektor odległości (RIP): „sąsiedzi opowiadają, jak daleko do celu” — jak pytanie przechodniów o drogę. Stan łącza (OSPF): każdy ruter zna całą mapę sieci i sam liczy najkrótszą trasę.
 
 - Kody w tabeli routingu Cisco: **C** — connected, **S** — static, **R — RIP**, **O — OSPF**, **D — EIGRP**, **B — BGP**.
 
@@ -742,7 +719,7 @@ Trasa uzyskana przez OSPF.
 
 ## Obliczenia transmisji
 
-**Prostymi słowami.** Szybkość sieci mierzy się w **bitach** na sekundę, a pliki — w **bajtach**. Dlatego prawie każde zadanie zaczyna się od przeliczenia: bajty × 8 = bity. Dalej zwykły wzór „droga = szybkość × czas”.
+**Prostymi słowami.** Szybkość — w bitach, pliki — w bajtach: bajty × 8 = bity.
 
 - 1 bajt = 8 bitów. Czas = rozmiar (w bitach) / szybkość.
 - 2 MB przy 4 Mb/s: 2·8 = 16 Mb → 16/4 = **4 s**.
@@ -785,7 +762,7 @@ Dane: 8 Mb/s, 6 s
 
 ## Częste pułapki na egzaminie
 
-**Prostymi słowami.** Tu są pary, które najczęściej się mylą. Prawie zawsze pomaga pytanie „po co ten protokół jest potrzebny?”: wysłać czy odebrać, szyfruje czy nie, wewnątrz sieci czy między sieciami.
+**Prostymi słowami.** Pary, które mylą się najczęściej.
 
 - FTP: **21 = polecenia**, **20 = dane**; blokować trzeba oba.
 - POP3 i IMAP — **odbiór**; SMTP — **wysyłka**. „Najpierw nagłówki” = **IMAP**.

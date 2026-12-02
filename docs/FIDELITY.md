@@ -119,6 +119,25 @@
 | **IIS: Dodaj publikację FTP…** | на существующем сайте (2 страницы мастера), привязка ftp + раздел FTP (Uwierzytelnianie FTP / Reguły autoryzacji FTP) на странице сайта |
 | Служба ролей в мастере Add Roles | «Dostęp zdalny → Routing», IIS «Przekierowanie HTTP», «Autoryzacja adresów URL» — **требуются** для соответствующих функций |
 
+## Pack U2 — консоли Windows Server 2022 (сверка 2026-12-02)
+
+| Экран | Различие по ZSE / Microsoft Learn pl-pl | Статус |
+|---|---|---|
+| ADUC: дерево i zapytania | «Zapisane kwerendy» вместо «Zapisane zapytania»; описания контейнеров отличались языком | Исправлено |
+| ADUC: Nowy użytkownik | Неполная подпись старого имени входа | Исправлено |
+| ADUC: Właściwości użytkownika | Не было реальных вкладок, полей Ogólne, Konto, Członek grup, кнопки Zastosuj/Pomoc | Исправлено |
+| ADUC: Konto → Godziny logowania | Не было таблицы 7×24 и сохранения ограничения | Исправлено |
+| ADUC: Konto → Zaloguj do | Не было диалога «Logowanie na stacjach roboczych» | Исправлено |
+| DHCP: menu zakresu | Неполный набор команд контекстного меню | Частично: меню требует расширения |
+| DHCP: Zastrzeżenia | Отсутствовал выбор «Obsługiwane typy» DHCP/BOOTP/Oba | Не исправлено |
+| DNS: rekordy i strefy | Неточные подписи MX/SOA, динамических обновлений, времени «statyczna» | Частично: подписи диалогов ещё требуют сверки |
+| GPO: drzewo ADMX | Укороченная подпись ADMX и отличающееся «Przekierowanie folderu» | Частично: подпись ADMX исправлена |
+| IIS: strona główna i płytki | «Strona główna», «Błędy», «Przekierowanie HTTP» и неполный набор FTP | Исправлено |
+| IIS: publikacja FTP | Неточные заголовок, WHO, кнопки и подписи виртуального hosta | Частично: основные строки исправлены |
+| Zarządzanie drukowaniem | «Drukarki nie gotowe» вместо «Drukarki niegotowe» | Не исправлено |
+| RRAS | Названия страниц мастера совпадают; различия только в описаниях | Не требует изменения |
+| FSRM | Дерево, przydziały и osłanianie требуют полной сверки диалогов | Не исправлено |
+
 ## Что осталось
 
 1. Роутер: скриншотное сравнение при реальных данных школы (какой именно WR840N — V4/V5/V6/V7 — и какой DrayTek).
@@ -146,3 +165,34 @@
 | `ssh` после логина | печатает короткое приветствие и возвращается в локальный shell — интерактивной удалённой сессии нет | оставлено: localhost — та же машина; удалённые команды `ssh host cmd` работают |
 | `netplan set` | выдаёт подсказку «edytuj plik» вместо записи в YAML | оставлено: в листах конфигурация идёт через nano; текст помечен как подсказка симулятора |
 | `ip route add` / `del` без аргументов (del) | текст `…"Nexthop" is a garbage.` — принят как для add | оставлено: краевой случай |
+||||||| eff4cbc
+
+## Пакет U1 (2026-12-02): базовая оболочка Windows Server 2022 (PL)
+
+Аудит экранов `app/src/sim/pc/{PcSim,apps-server,apps-net,apps-sys,apps-files,settings,shell*,ui}.tsx`
+по Microsoft Learn pl-pl и урокам ZSE Rzeszów.
+
+| Экран | Разница | Статус |
+|---|---|---|
+| Kreator dodawania ról i funkcji — левая навигация | «Wybieranie serwera» | **«Wybór serwera» — исправлено** |
+| Pulpit nawigacyjny — плитки SZYBKI START | «1 Konfiguruj ten serwer lokalny» | **«Skonfiguruj ten serwer lokalny» — исправлено** |
+| Server Manager: меню Narzędzia | не хватало инструментов | **добавлены: Monitor zasobów, Menedżer funkcji Hyper-V, Menedżer klastra trybu failover, Menedżer równoważenia obciążenia sieciowego, Serwer zasad sieciowych, Usługi wdrażania systemu Windows, Kopia zapasowa systemu Windows Server, Windows PowerShell (x86)** — видны по установленным ролям/функциям, как в реальном |
+| Диалоги «Dodaj funkcje» | «(jeśli ma zastosowanie)» | **«(jeśli dotyczy)» — исправлено** |
+| ncpa.cpl — контекстное меню адаптера | порядок «Wyłącz, Stan, …» | **«Stan, Wyłącz/Włącz, Diagnozuj, Połączenia mostkowe, Utwórz skrót, Usuń, Zmień nazwę, Właściwości» — исправлено** |
+| ncpa.cpl — панель команд | лишняя кнопка «Organizuj» (Windows 7) | **убрана — исправлено** |
+| Właściwości: TCP/IPv4 | «Sprawdź przy zakończeniu poprawność ustawień» | **«Sprawdź poprawność ustawień przy zakończeniu» — исправлено** |
+| Zaawansowane TCP/IP — заголовок | «Zaawansowane ustawienia TCP/IP» | **«Zaawansowane ustawienia protokołu TCP/IP» — исправлено** |
+| Właściwości zapory (профили) | «Włączony/Wyłączony (zalecane)» | **«Włączone (zalecane)» / «Wyłączone» — исправлено** |
+| Win+X | «Menedżer urządzeń» открывал Zarządzanie komputerem | **открывает devmgmt.msc — исправлено** |
+| cmd на сервере | баннер клиента «Version 10.0.22631» | **«Microsoft Windows [Version 10.0.20348.2227]» — исправлено** |
+| Ekran blokady / logowanie | Ctrl+Alt+Del, «Hasło egzaminacyjne jest już wpisane — naciśnij →», «Niepoprawna nazwa użytkownika lub hasło…» | ok |
+| Zarządzaj | Dodaj role i funkcje / Usuń role i funkcje / Dodaj serwery / Utwórz grupę serwerów / Właściwości Menedżera serwera | ok |
+| Страницы мастера | Zanim rozpoczniesz → Typ instalacji → Wybór serwera → Role → (Usługi ról) → Funkcje → Potwierdzenie → Wyniki, «Dalej/Wstecz/Zainstaluj/Anuluj», «Automatycznie uruchom ponownie serwer docelowy…» | ok |
+| Serwer lokalny — Właściwości | все ссылки (Nazwa komputera, Grupa robocza/Domena, Zapora, Zdalne zarządzanie, Pulpit zdalny, NIC Teaming, Ethernet, Wersja, Sprzęt, Aktualizacje, Defender AV, IE ESC, Strefa czasowa, RAM, Dysk, Zainstalowane role) | ok |
+| Karta «Stan» адаптера | Połączenie/Aktywność, Właściwości/Wyłącz/Diagnozuj/Zamknij, «Szczegóły…» | ok |
+| Zarządzanie komputerem | дерево Narzędzia systemowe (Podgląd zdarzeń, Foldery udostępnione, Użytkownicy i grupy lokalne, Menedżer urządzeń) + Zarządzanie dyskami + Usługi i aplikacje; вкладки пользователя Ogólne/Członek grupy/Profil | ok; **Zarządzanie dyskami и Usługi — заглушки «Ta przystawka nie jest dostępna» — НЕ сделано** |
+| Zapora z zabezpieczeniami zaawansowanymi | Reguły przychodzące/wychodzące/zabezpieczeń połączeń/Monitorowanie, мастер Nowa reguła (Typ reguły → Protokół i porty → Akcja → Profil → Nazwa), обзор профилей | ok |
+| Panel sterowania / Ustawienia / Eksplorator | вид категорий, Udostępnianie/Zabezpieczenia во Właściwości папки, меню Plik/Akcja/Widok/Pomoc в MMC | ok |
+| PowerShell | баннер «Windows PowerShell / Copyright (C)… / Zainstaluj najnowszą wersję… aka.ms/PSWindows» | ok |
+
+Не сделано: содержимое приставок «Zarządzanie dyskami» и «Usługi» в Zarządzanie komputerem.

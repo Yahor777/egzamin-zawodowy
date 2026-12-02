@@ -14,7 +14,7 @@ const SCOPES: [string, string][] = [
   ['domain', 'Do wszystkich serwerów DNS działających na kontrolerach domeny w tej domenie'],
   ['all', 'Do wszystkich kontrolerów domeny w tej domenie (dla zgodności z systemem Windows 2000)'],
 ]
-const DYN = { none: 'Nie zezwalaj na aktualizacje dynamiczne', nonsecure: 'Zezwalaj na zarówno niezabezpieczone, jak i zabezpieczone aktualizacje dynamiczne', secure: 'Zezwalaj tylko na aktualizacje dynamiczne zabezpieczone (zalecane dla usługi Active Directory)' } as const
+const DYN = { none: 'Nie zezwalaj na aktualizacje dynamiczne', nonsecure: 'Zezwalaj na zabezpieczone oraz niezabezpieczone aktualizacje dynamiczne', secure: 'Zezwalaj tylko na zabezpieczone aktualizacje dynamiczne (zalecane dla Active Directory)' } as const
 const zoneType = (z: DnsZone) => (z.ad ? 'Zintegrowana z usługą Active Directory' : 'Podstawowa')
 
 export function DnsManager(_p: WinProps) {
@@ -126,14 +126,14 @@ export function DnsManager(_p: WinProps) {
         <ListView cols={['Nazwa', 'Typ', 'Stan', 'Stan DNSSEC']} rows={folderRows(node === 'fwd' ? fwd : rev)} sel={sel} onSel={setSel} onOpen={(k) => setNode(k)} onBlankMenu={[{ label: 'Nowa strefa...', onClick: () => setDlg({ k: 'zone', reverse: node === 'rev' }) }]} />
       )}
       {(node === 'trust' || node === 'cond') && <p className="mmc-empty">{node === 'trust' ? 'Brak punktów zaufania.' : 'Brak skonfigurowanych usług przesyłania dalej warunkowego.'}</p>}
-      {zone && zsub === '_tcp' && <ListView cols={['Nazwa', 'Typ', 'Dane', 'Sygnatura czasowa']} rows={['_gc', '_kerberos', '_kpasswd', '_ldap'].map((n) => ({ key: n, icon: <IcFolder size={16} />, cells: [n, 'Lokalizator usługi (SRV)', `[0][100][${n === '_gc' ? 3268 : n === '_ldap' ? 389 : n === '_kerberos' ? 88 : 464}] ${serverFqdn(st)}.`, 'statyczny'], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={[]} />}
+      {zone && zsub === '_tcp' && <ListView cols={['Nazwa', 'Typ', 'Dane', 'Sygnatura czasowa']} rows={['_gc', '_kerberos', '_kpasswd', '_ldap'].map((n) => ({ key: n, icon: <IcFolder size={16} />, cells: [n, 'Lokalizator usługi (SRV)', `[0][100][${n === '_gc' ? 3268 : n === '_ldap' ? 389 : n === '_kerberos' ? 88 : 464}] ${serverFqdn(st)}.`, 'statyczna'], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={[]} />}
       {zone && zsub && zsub !== '_tcp' && <p className="mmc-empty">Brak rekordów w tym folderze.</p>}
       {inZone && (
         <ListView
           cols={['Nazwa', 'Typ', 'Dane', 'Sygnatura czasowa']}
           rows={[
             ...(zone.name === domZone ? ['_msdcs', '_sites', '_tcp', '_udp'].map((n) => ({ key: `f:${n}`, icon: <IcFolder size={16} />, cells: [n, '', '', ''], menu: [] as MenuItem[] })) : []),
-            ...zone.records.map((r, i) => ({ key: `r:${i}`, icon: <IcMgmt size={16} />, cells: [r.name === '@' ? '(taki sam jak folder nadrzędny)' : r.name, TYPE_LABEL[r.type], recData(r), r.ts ?? 'statyczny'], menu: r.type === 'SOA' ? [] : [{ label: 'Usuń', onClick: () => void delRec(i) }] })),
+            ...zone.records.map((r, i) => ({ key: `r:${i}`, icon: <IcMgmt size={16} />, cells: [r.name === '@' ? '(taki sam jak folder nadrzędny)' : r.name, TYPE_LABEL[r.type], recData(r), r.ts ?? 'statyczna'], menu: r.type === 'SOA' ? [] : [{ label: 'Usuń', onClick: () => void delRec(i) }] })),
           ]}
           sel={sel}
           onSel={setSel}
@@ -346,7 +346,7 @@ function HostDlg({ zone, zones, onClose, onAdd, show }: { zone: DnsZone; zones: 
     const rel = name.trim() || '@'
     const type = v6 ? 'AAAA' : 'A'
     if (dup(zone, rel, type, ip.trim())) return void show('Nowy host', 'Rekord zasobu już istnieje.', 'error')
-    let zs = zones.map((z) => (z === zone ? { ...z, records: [...z.records, { name: rel, type: type as DnsRecord['type'], data: ip.trim(), ts: 'statyczny' }] } : z))
+    let zs = zones.map((z) => (z === zone ? { ...z, records: [...z.records, { name: rel, type: type as DnsRecord['type'], data: ip.trim(), ts: 'statyczna' }] } : z))
     let note = ''
     if (ptr && !v6) {
       const r = addPtr(zs, fqdnOf(zone.name, name), ip.trim())
@@ -366,11 +366,11 @@ function HostDlg({ zone, zones, onClose, onAdd, show }: { zone: DnsZone; zones: 
           <Btn primary onClick={() => void add()}>
             Dodaj hosta
           </Btn>
-          <Btn onClick={onClose}>Gotowe</Btn>
+          <Btn onClick={onClose}>Anuluj</Btn>
         </>
       }
     >
-      <p>Nazwa (jeśli pole puste, używana jest nazwa domeny nadrzędnej):</p>
+      <p>Nazwa (jeżeli pole pozostanie puste, użyta zostanie nazwa domeny nadrzędnej):</p>
       <input id="host-name" className="w-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
       <p>W pełni kwalifikowana nazwa domeny (FQDN):</p>
       <p>
@@ -398,7 +398,7 @@ function CnameDlg({ zone, onClose, onOk }: { zone: DnsZone; onClose: () => void;
     if (!target.trim()) return setErr('Wprowadź w pełni kwalifikowaną nazwę domeny (FQDN) hosta docelowego.')
     if (ipToInt(target.trim()) !== null) return setErr('Alias musi wskazywać nazwę hosta (FQDN), a nie adres IP.')
     if (zone.records.some((r) => r.name.toLowerCase() === rel.toLowerCase())) return setErr('Rekord zasobu o tej nazwie już istnieje.')
-    onOk({ name: rel, type: 'CNAME', data: dotted(target.trim()), ts: 'statyczny' })
+    onOk({ name: rel, type: 'CNAME', data: dotted(target.trim()), ts: 'statyczna' })
     onClose()
   }
   return (
@@ -428,7 +428,7 @@ function MxDlg({ zone, onClose, onOk }: { zone: DnsZone; onClose: () => void; on
   const ok = () => {
     if (!target.trim()) return setErr('Wprowadź w pełni kwalifikowaną nazwę domeny (FQDN) serwera poczty.')
     if (!/^\d{1,5}$/.test(pref)) return setErr('Priorytet serwera poczty musi być liczbą z zakresu od 0 do 65535.')
-    onOk({ name: name.trim() || '@', type: 'MX', data: dotted(target.trim()), pref: Number(pref), ts: 'statyczny' })
+    onOk({ name: name.trim() || '@', type: 'MX', data: dotted(target.trim()), pref: Number(pref), ts: 'statyczna' })
     onClose()
   }
   return (
@@ -457,7 +457,7 @@ function PtrDlg({ zone, onClose, onOk }: { zone: DnsZone; onClose: () => void; o
     const rev = ipToInt(ip.trim()) === null ? '' : `${reverseOf(ip.trim())}.in-addr.arpa`
     if (!rev || !rev.endsWith(`.${zone.name}`)) return setErr(`Adres IP musi należeć do sieci strefy ${zone.name}.`)
     if (!host.trim()) return setErr('Wprowadź nazwę hosta.')
-    onOk({ name: rev.slice(0, rev.length - zone.name.length - 1), type: 'PTR', data: dotted(host.trim()), ts: 'statyczny' })
+    onOk({ name: rev.slice(0, rev.length - zone.name.length - 1), type: 'PTR', data: dotted(host.trim()), ts: 'statyczna' })
     onClose()
   }
   return (

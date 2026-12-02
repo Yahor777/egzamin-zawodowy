@@ -1,36 +1,27 @@
 # Język angielski w IT
 
-Na INF.02 nie ma osobnego egzaminu z angielskiego, ale angielskie słowa
-pojawiają się w pytaniach stale: w skrótach, komunikatach programów i
-nazwach funkcji. Dobra wiadomość: prawie wszystkie terminy są
-„przejrzyste” — jeśli znasz znaczenie części słowa, sens zgadnie się sam.
-
 ## Jak to wygląda na egzaminie
 
-**Prostymi słowami.** Skrót to skompresowany opis tego, co robi
-technologia. Jeśli pamiętasz pełną formę, odpowiedź często jest
-„zapisana” wprost w niej: Dynamic Host Configuration Protocol —
-„protokół dynamicznej konfiguracji hostów” — czyli DHCP przydziela
-ustawienia automatycznie.
+**Prostymi słowami.** Skrót to skompresowany opis technologii: pełna
+forma często sama zawiera odpowiedź (Dynamic Host **Configuration** →
+autokonfiguracja).
 
-- W banku pytań INF.02 angielskie słowa pojawiają się jako **rozwinięcia
-  skrótów** (np. „ARP (Address Resolution Protocol)”), dopiski „(ang. …)”,
-  komunikaty programów i BIOS-u („PAPER JAM”, „403 Forbidden”, „Display
-  switch is set incorrectly”) oraz nazwy funkcji urządzeń.
-- Strategia: znać **pełną formę skrótu** — z niej często można wywnioskować
-  odpowiedź (Dynamic Host **Configuration** → autokonfiguracja; Trivial
-  File **Transfer** → przesyłanie plików).
+- Angielskie słowa w pytaniach INF.02: **rozwinięcia skrótów** (np. „ARP
+  (Address Resolution Protocol)”), dopiski „(ang. …)”, komunikaty
+  programów i BIOS-u („PAPER JAM”, „403 Forbidden”, „Display switch is
+  set incorrectly”), nazwy funkcji urządzeń.
+- Strategia: znać **pełną formę skrótu** — z niej można wywnioskować
+  odpowiedź (Trivial File **Transfer** → przesyłanie plików).
 
-**Przykład.** Pytanie: „Który protokół służy do przesyłania plików?”
-Opcje: SMTP, TFTP, SNMP, ICMP. Rozwijamy: Simple Mail **Transfer** —
-poczta; Trivial **File Transfer** — pliki; Simple **Network
-Management** — zarządzanie; Internet **Control Message** — komunikaty
-kontrolne. Odpowiedź — **TFTP**.
+**Przykład.** „Który protokół służy do przesyłania plików?” Opcje:
+SMTP, TFTP, SNMP, ICMP → Simple Mail **Transfer** — poczta; Trivial
+**File Transfer** — pliki; Simple **Network Management** — zarządzanie;
+Internet **Control Message** — komunikaty. Odpowiedź — **TFTP**.
 
 **Pułapki na egzaminie**
 
-- Słowo „Transfer” występuje w SMTP, FTP i HTTP. Patrz, **co** dokładnie
-  jest przesyłane: Mail, File, Hypertext.
+- „Transfer” występuje w SMTP, FTP i HTTP. Patrz, **co** jest
+  przesyłane: Mail, File, Hypertext.
 - „Simple” w nazwie nie oznacza „niebezpieczny” ani „przestarzały”.
 
 **Sprawdź się**
@@ -42,11 +33,9 @@ kontrolne. Odpowiedź — **TFTP**.
 
 ## Rozwinięcia skrótów
 
-**Prostymi słowami.** Poniżej skróty pogrupowane tematycznie. Czytaj
-angielskie rozwinięcie słowo po słowie — ono tłumaczy sens. Przydatne
-„klocki”: Protocol — protokół, Transfer — przesyłanie, Network — sieć,
-Access — dostęp, Service — usługa, Control — sterowanie/zarządzanie,
-Secure — zabezpieczony.
+**Prostymi słowami.** Przydatne „klocki”: Protocol — protokół,
+Transfer — przesyłanie, Network — sieć, Access — dostęp, Service —
+usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 
 ### Protokoły
 
@@ -67,15 +56,13 @@ Secure — zabezpieczony.
 | SIP / VoIP | Session Initiation Protocol / Voice over IP | telefonia internetowa | rozmowy przez Internet |
 | TCP / UDP | Transmission Control / User Datagram Protocol | protokół sterowania transmisją / datagramów użytkownika | — |
 
-Wyjaśnienia:
-
 - **ARP** — po znanym adresie IP poznaje MAC („Address Resolution” —
   „wyjaśnianie adresu”). RARP (Reverse) — odwrotnie.
-- **TFTP** — „Trivial” = uproszczony: bez haseł, używany do ładowania
-  firmware. FTPS — FTP z szyfrowaniem (Secure).
+- **TFTP** — „Trivial” = uproszczony: bez haseł, do ładowania firmware.
+  FTPS — FTP z szyfrowaniem (Secure).
 - **ICMP** — komunikaty kontrolne sieci; używa go `ping`.
-- **POP3** pobiera pocztę z serwera, **IMAP** pracuje na niej bezpośrednio
-  na serwerze.
+- **POP3** pobiera pocztę z serwera, **IMAP** pracuje na niej na
+  serwerze.
 - **TCP** — z potwierdzeniem dostarczenia, **UDP** — bez („datagram”).
 
 ### Sieci i przełączanie
@@ -96,15 +83,13 @@ Wyjaśnienia:
 | IBSS | Independent Basic Service Set | sieć ad-hoc | sieć bez punktu dostępu |
 | RMON | Remote Network Monitoring | zdalne monitorowanie sieci | monitoring zdalny |
 
-Wyjaśnienia:
-
 - **CSMA/CD**: Carrier Sense — „słucham nośnej”, Multiple Access —
   wspólny dostęp, Collision Detection — wykrywanie kolizji (Ethernet).
   CA — Avoidance, unikanie (Wi‑Fi).
 - **TTL** — „czas życia”: każdy ruter zmniejsza go o 1.
-- **SSID** — nazwa sieci Wi‑Fi widoczna na liście sieci.
-- **MAC** w sieciach — fizyczny adres karty; w rozwinięciu to też
-  podwarstwa „Media Access Control” warstwy łącza danych (razem z LLC).
+- **SSID** — nazwa sieci Wi‑Fi na liście sieci.
+- **MAC** — fizyczny adres karty; w rozwinięciu — podwarstwa „Media
+  Access Control” warstwy łącza danych (razem z LLC).
 
 ### Kable i normy
 
@@ -116,13 +101,11 @@ Wyjaśnienia:
 | ISO / IEEE / IETF / ANSI | International Organization for Standardization / Institute of Electrical and Electronics Engineers / Internet Engineering Task Force / American National Standards Institute | organizacje normalizacyjne | twórcy norm |
 | RFC | Request For Comments | dokumenty standardów Internetu | dokumenty IETF |
 
-Wyjaśnienia:
-
 - **F**loor = kondygnacja, **B**uilding = budynek, **C**ampus = kampus,
   **M**ain = główny.
 - **NEXT**: Near End = bliższy koniec, Crosstalk = przesłuch.
-- **RFC** („prośba o komentarze”) — tak historycznie nazywają się
-  dokumenty standardów Internetu; publikuje je IETF.
+- **RFC** („prośba o komentarze”) — dokumenty standardów Internetu;
+  publikuje IETF.
 
 ### Bezpieczeństwo, licencje, Windows
 
@@ -137,11 +120,10 @@ Wyjaśnienia:
 | WDS | Windows Deployment Services | usługi wdrażania systemu | instalacja przez sieć |
 | SMB / NFS | Server Message Block / Network File System | udostępnianie plików | współdzielenie plików |
 
-Wyjaśnienia:
-
 - **DDoS**: Distributed = rozproszony (z wielu adresów), Denial of
   Service = odmowa usługi.
-- **UNC** — ścieżka postaci `\\serwer\udział` w Eksploratorze lub `net use`.
+- **UNC** — ścieżka postaci `\\serwer\udział` w Eksploratorze lub
+  `net use`.
 - **WDS** — instalacja Windows przez sieć na wielu komputerach.
 
 ### Sprzęt
@@ -154,10 +136,7 @@ Wyjaśnienia:
 | SLI | Scalable Link Interface | łączenie dwóch kart graficznych | dwie karty graficzne |
 | BSOD | Blue Screen of Death | niebieski ekran | błąd krytyczny Windows |
 
-Wyjaśnienia:
-
-- **MTBF** — im większy, tym urządzenie bardziej niezawodne (dłużej działa
-  między awariami).
+- **MTBF** — im większy, tym urządzenie bardziej niezawodne.
 - **UPS**: Uninterruptible = „nieprzerywane” zasilanie.
 
 **Pułapki na egzaminie**
@@ -176,10 +155,6 @@ Wyjaśnienia:
    <details><summary>Odpowiedź</summary>ARP (Address Resolution Protocol).</details>
 
 ## Słowa i zwroty
-
-**Prostymi słowami.** To słowa występujące w pytaniach, w menu urządzeń i
-w komunikatach o błędach. Pod każdą grupą — przykład zdania, w którym
-słowo naprawdę się pojawia.
 
 ### Sieć
 
@@ -204,14 +179,11 @@ słowo naprawdę się pojawia.
 | sniffer | analizator pakietów | podsłuchuje ruch |
 | trap (SNMP) | pułapka, powiadomienie | komunikat agenta do zarządcy |
 
-Przykłady użycia:
-
-- „Configure the **default gateway** on the client.” — skonfiguruj bramę
-  domyślną (adres rutera) na kliencie.
-- „**Bandwidth**” — teoretyczne pasmo łącza, „**throughput**” — rzeczywista
-  przepustowość, jaka wyszła.
-- „**Loopback**” — adres 127.0.0.1, „pętla” z powrotem do własnego
-  komputera.
+- „Configure the **default gateway** on the client.” — brama domyślna
+  (adres rutera).
+- „**Bandwidth**” — teoretyczne pasmo łącza, „**throughput**” —
+  rzeczywista przepustowość.
+- „**Loopback**” — adres 127.0.0.1, „pętla” do własnego komputera.
 - „SNMP **trap**” — komunikat, który agent sam wysyła do zarządcy.
 
 ### Kable i montaż
@@ -229,11 +201,9 @@ Przykłady użycia:
 | straight-through cable | kabel prosty | kabel nieskrosowany |
 | outlet / socket | gniazdo | gniazdo |
 
-Przykłady użycia:
-
 - „Use a **crimping tool** to attach the RJ45 plug.” — zacisnąć wtyk.
-- „Use a **punch-down tool** to terminate wires in the **patch panel**.” —
-  wbić żyły w panel krosowy narzędziem uderzeniowym.
+- „Use a **punch-down tool** to terminate wires in the **patch
+  panel**.” — wbić żyły w panel krosowy narzędziem uderzeniowym.
 
 ### Bezpieczeństwo
 
@@ -248,12 +218,9 @@ Przykłady użycia:
 | permission | uprawnienie | prawo dostępu |
 | Forbidden (403) | zabroniony, brak uprawnień | odmowa dostępu |
 
-Przykłady użycia:
-
-- „**Access denied**: you do not have **permission**.” — brak prawa
-  dostępu.
-- „**403 Forbidden**” w przeglądarce — serwer zrozumiał żądanie, ale
-  dostęp zabroniony.
+- „**Access denied**: you do not have **permission**.” — brak prawa.
+- „**403 Forbidden**” — serwer zrozumiał żądanie, ale dostęp
+  zabroniony.
 
 ### System i usługi
 
@@ -279,14 +246,12 @@ Przykłady użycia:
 | domain controller | kontroler domeny | serwer domeny |
 | group policy | zasady grupy | polityka GPO |
 
-Przykłady użycia:
-
-- „**Update**” — aktualizacja tej samej wersji (poprawki), „**upgrade**” —
-  przejście na nową wersję lub mocniejszy sprzęt.
-- „DHCP **lease**” — adres przydzielany „w dzierżawę” na **lease time**;
+- „**Update**” — poprawki tej samej wersji, „**upgrade**” — przejście na
+  nową wersję lub mocniejszy sprzęt.
+- „DHCP **lease**” — adres „w dzierżawę” na **lease time**;
   „**reservation**” — ten sam adres zawsze dla konkretnego MAC.
-- „Start Windows in **Safe Mode**” — uruchomienie z minimum sterowników,
-  by znaleźć usterkę.
+- „Start Windows in **Safe Mode**” — minimum sterowników dla znalezienia
+  usterki.
 
 ### Sprzęt i drukarki
 
@@ -306,13 +271,11 @@ Przykłady użycia:
 | feed / tray | podajnik / zasobnik | podawanie papieru |
 | paper jam | zacięcie papieru | blokada papieru |
 
-Przykłady użycia:
-
 - „**PAPER JAM** in **tray** 2” — zacięcie papieru w zasobniku 2.
 - „Replace the **toner** cartridge”, „the **drum** is worn” — toner się
-  skończył, bęben jest zużyty (drukarka laserowa).
-- „**Unlocked multiplier**” — procesor można podkręcać (u Intel — modele
-  z literą K).
+  skończył, bęben zużyty (drukarka laserowa).
+- „**Unlocked multiplier**” — procesor można podkręcać (u Intel —
+  modele z literą K).
 
 ### Dokumenty
 
@@ -321,14 +284,13 @@ Przykłady użycia:
 | warranty | gwarancja | ochrona kupującego |
 | license agreement | umowa licencyjna | EULA |
 
-- „By installing, you accept the **license agreement** (EULA).” —
-  instalując, akceptujesz umowę licencyjną.
+- „By installing, you accept the **license agreement** (EULA).”
 
 **Pułapki na egzaminie**
 
 - „Trap” — nie „pułapka-atak”, tylko powiadomienie SNMP.
-- „Share” w Windows — zasób sieciowy (udział), a nie „udostępnij w mediach
-  społecznościowych”.
+- „Share” w Windows — zasób sieciowy (udział), a nie „udostępnij w
+  mediach społecznościowych”.
 - „Token” w sieciach — żeton Token Ring, a nie „token logowania”.
 
 **Sprawdź się**
@@ -342,34 +304,33 @@ Przykłady użycia:
 
 ## 10 przykładowych zdań
 
-**Prostymi słowami.** Typowe zwroty z instrukcji i komunikatów. Przeczytaj
-wersję angielską na głos, potem sprawdź się w tłumaczeniu. Wyróżnione
-słowa pochodzą ze słownika powyżej.
-
 1. **The router forwards packets between different networks.** — Ruter
    przekazuje pakiety między różnymi sieciami.
 2. **A switch creates a separate collision domain on each port.** —
    Przełącznik tworzy osobną domenę kolizyjną na każdym porcie.
-3. **DHCP automatically assigns IP addresses to client computers.** — DHCP
-   automatycznie przydziela adresy IP komputerom klienckim.
+3. **DHCP automatically assigns IP addresses to client computers.** —
+   DHCP automatycznie przydziela adresy IP komputerom klienckim.
 4. **Disable SSID broadcast and enable WPA2 encryption.** — Wyłącz
    rozgłaszanie SSID i włącz szyfrowanie WPA2.
-5. **The user does not have permission to access the requested resource.** —
-   Użytkownik nie ma uprawnień do żądanego zasobu (błąd 403).
-6. **Remove the jammed paper before restarting the printer.** — Usuń zacięty
-   papier przed ponownym uruchomieniem drukarki.
-7. **Wear an antistatic wrist strap when installing memory modules.** — Załóż
-   opaskę antystatyczną podczas montażu modułów pamięci.
+5. **The user does not have permission to access the requested
+   resource.** — Użytkownik nie ma uprawnień do żądanego zasobu (błąd
+   403).
+6. **Remove the jammed paper before restarting the printer.** — Usuń
+   zacięty papier przed ponownym uruchomieniem drukarki.
+7. **Wear an antistatic wrist strap when installing memory modules.** —
+   Załóż opaskę antystatyczną podczas montażu modułów pamięci.
 8. **Back up your data regularly to an external drive or the cloud.** —
-   Regularnie wykonuj kopię zapasową danych na dysk zewnętrzny lub w chmurze.
-9. **Update the device driver to fix the display problem.** — Zaktualizuj
-   sterownik urządzenia, aby usunąć problem z wyświetlaniem.
-10. **The ping command uses ICMP to test connectivity between two hosts.** —
-    Polecenie ping używa ICMP do testowania łączności między dwoma hostami.
+   Regularnie wykonuj kopię zapasową danych na dysk zewnętrzny lub w
+   chmurze.
+9. **Update the device driver to fix the display problem.** —
+   Zaktualizuj sterownik urządzenia, aby usunąć problem z
+   wyświetlaniem.
+10. **The ping command uses ICMP to test connectivity between two
+    hosts.** — Polecenie ping używa ICMP do testowania łączności między
+    dwoma hostami.
 
-Zwróć uwagę na gramatykę instrukcji: zaczynają się od czasownika w trybie
-rozkazującym — Disable, Enable, Remove, Wear, Update. To pomaga szybko
-zrozumieć, **co zrobić**.
+Instrukcje zaczynają się od czasownika w trybie rozkazującym — Disable,
+Enable, Remove, Wear, Update.
 
 **Sprawdź się**
 
@@ -380,16 +341,12 @@ zrozumieć, **co zrobić**.
 
 ## Częste pułapki na egzaminie
 
-**Prostymi słowami.** Tu zebrano słowa, które na egzaminie często są
-rozumiane błędnie, bo mają też znaczenie „codzienne”.
-
 - „Store and forward” — tryb pracy **mostu/przełącznika**, a nie
-  koncentratora: urządzenie najpierw przyjmuje ramkę w całości, potem
-  przesyła.
+  koncentratora: przyjąć ramkę w całości, potem przesłać.
 - „Trap” w SNMP — **powiadomienie agenta do zarządcy**, a nie atak.
 - „Forbidden 403” — brak uprawnień; „Not Found 404” — nie ma zasobu.
-- „Malware” obejmuje keylogger, exploit, scumware, ale **nie CAM (computer
-  aided manufacturing)**.
+- „Malware” obejmuje keylogger, exploit, scumware, ale **nie CAM
+  (computer aided manufacturing)**.
 - „Plug-ins” — rozszerzenia przeglądarki (np. VPN, obsługa dokumentów
   nie-HTML).
 - „Hot-plug” — urządzenie działa **od razu po podłączeniu, bez

@@ -58,7 +58,7 @@ export function ftpLogin(server: PcState, site: IisSite, user: string, pw: strin
 }
 
 const WHO_ALL = 'wszyscy użytkownicy'
-const WHO_ANON = 'wszyscy użytkownicy anonimowi'
+const WHO_ANON = ['wszyscy użytkownicy anonimowi', 'użytkownicy anonimowi']
 function principalCandidates(token: Token): string[] {
   const out = new Set<string>()
   for (const w of token.who) {
@@ -74,7 +74,7 @@ function ruleMatches(who: string, token: Token, anonymous: boolean): boolean {
   const w = low(who.trim())
   if (!w) return false
   if (w === WHO_ALL) return true
-  if (w === WHO_ANON) return anonymous
+  if (WHO_ANON.includes(w)) return anonymous
   const mine = principalCandidates(token)
   return who
     .split(/[;,]/)

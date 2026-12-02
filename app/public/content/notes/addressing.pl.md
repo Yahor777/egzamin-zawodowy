@@ -2,36 +2,29 @@
 
 ## Podstawy IPv4
 
-**Prostymi słowami.** Adres IP to adres pocztowy komputera w sieci. Jak adres „miasto + ulica + dom”, składa się z dwóch części: wspólnej dla wszystkich sąsiadów (sieć) i własnej (konkretny komputer). Maska podsieci mówi, gdzie kończy się „miasto i ulica” i zaczyna „numer domu”.
+**Prostymi słowami.** Adres IP = część sieci + część hosta; maska pokazuje granicę między nimi.
 
 ### Z czego składa się adres
 
 - Adres IPv4 = **32 bity**, 4 oktety po 8 bitów, zapis dziesiętny kropkowy.
-- Dlaczego oktety? Komputerowi wygodnie pracuje się na bajtach po 8 bitów. Człowiekowi łatwiej czytać 4 liczby 0–255 niż 32 zera i jedynki.
 - Adres = część sieciowa (network ID) + część hosta (host ID).
-- Dwa komputery z tą samą częścią sieciową to „sąsiedzi”: rozmawiają bezpośrednio, bez rutera.
 
 ### Maska i prefiks
 
 - Maska podsieci (subnet mask): jedynki z lewej = sieć, zera = host. Długość prefiksa (/n) = **liczba początkowych jedynek w masce**.
 - Przykład: `255.255.255.0` = 24 jedynki, potem 8 zer → to jest **/24**.
 - Maska musi być ciągła: `255.255.255.192` — poprawna, `255.250.255.0` — **błędna** (jedynki nie pod rząd).
-- Dlaczego? Maska to granica „sieć | host”. Granica jest jedna, więc najpierw są same jedynki, potem same zera. „Dziura” z zer pośrodku jedynek nie ma sensu.
-
-Jak poznać błędną maskę w pytaniu: występuje w niej oktet spoza listy 0, 128, 192, 224, 240, 248, 252, 254, 255, albo po oktecie mniejszym od 255 stoi oktet niezerowy.
+- Jak poznać błędną maskę w pytaniu: występuje w niej oktet spoza listy 0, 128, 192, 224, 240, 248, 252, 254, 255, albo po oktecie mniejszym od 255 stoi oktet niezerowy.
 
 ### Adres sieci, broadcast i liczba hostów
 
 - Adres sieci — wszystkie bity hosta = 0. Adres rozgłoszeniowy (broadcast) — wszystkie bity hosta = **1**.
-- Adres sieci to „nazwa ulicy”, broadcast — „ogłoszenie dla wszystkich mieszkańców ulicy”. Żadnego z nich nie można nadać komputerowi.
 - Liczba hostów = 2^(32−n) − 2 (minus adres sieci i broadcast).
 
 ### Inne liczby z bazy pytań
 
 - Adres MAC (adres fizyczny/sprzętowy) — **48 bitów**, warstwa 2 OSI; pierwsze **24 bity = OUI** (identyfikator producenta). Przykład: `00:16:B9:00:1F:FE` i `00:16:B9:00:2F:FE` — jeden producent.
-- Dlaczego jeden producent: pierwsze trzy pary `00:16:B9` są takie same, a to właśnie OUI. Pozostałe 24 bity — numer seryjny karty.
-- Adres IP można zmienić w ustawieniach, MAC jest „zapisany” w karcie sieciowej. IP — dla trasy przez sieci, MAC — dla dostarczenia wewnątrz jednej sieci.
-- Maksymalny rozmiar datagramu IPv4 razem z nagłówkiem — **64 kB** (65 535 B). Powód: pole długości w nagłówku ma 16 bitów, 2^16 − 1 = 65 535.
+- Maks. rozmiar datagramu IPv4 z nagłówkiem — **64 kB** (65 535 B; pole długości 16 bitów).
 - Gniazdo (socket) = **adres IP + numer portu**. IP znajduje komputer, port — program na nim (np. `192.168.1.10:80` — serwer WWW).
 
 ### Rozbiór: ile hostów w /26
@@ -41,8 +34,6 @@ Jak poznać błędną maskę w pytaniu: występuje w niej oktet spoza listy 0, 1
 2^6 = 64 adresy
 64 − 2 = 62 hosty
 ```
-
-Odejmujemy 2, bo pierwszy adres to adres sieci, ostatni — broadcast.
 
 **Pułapki na egzaminie**
 
@@ -76,7 +67,7 @@ Odejmujemy 2, bo pierwszy adres to adres sieci, ostatni — broadcast.
 
 ## Klasy adresów — adresacja klasowa
 
-**Prostymi słowami.** Dawniej, do 1993 roku, rozmiar sieci wynikał z pierwszych bitów adresu — jak rozmiar paczki z koloru pudełka. To „klasy”. Dziś prawie ich nie używa się (jest CIDR), ale na egzaminie pytają o nie często: po pierwszym oktecie trzeba rozpoznać klasę.
+**Prostymi słowami.** Klasę adresu rozpoznaje się po pierwszych bitach pierwszego oktetu. Do 1993 roku była to jedyna metoda; dziś jest CIDR, ale na egzaminie klasy się pojawiają.
 
 ### Tabela klas
 
@@ -96,20 +87,16 @@ Odejmujemy 2, bo pierwszy adres to adres sieci, ostatni — broadcast.
 | D | — multicast | — |
 | E | — eksperymentalne | — |
 
-Dlaczego granice są akurat takie: jeśli pierwszy bit to 0, oktet nie przekracza 01111111 = 127. Jeśli początek to 10, oktet jest od 10000000 = 128 do 10111111 = 191. Tak samo dla C (110…) i D (1110…).
-
-Dlaczego klasa A „robocza” tylko 1–126: 0 — adres specjalny, 127 — pętla zwrotna (loopback).
-
 ### O co pytają
 
-- Klasa A: **128 adresów sieci** (2^7; odpowiedź z bazy), hostów 2^24−2. Na numer sieci w klasie A zostaje 7 bitów (pierwszy bit zajmuje zero).
+- Klasa A: **128 sieci** (2^7, pierwszy bit = 0; odpowiedź z bazy), hostów 2^24−2.
 - Adres binarny `00101000…` → zaczyna się od 0 → **klasa A**; `010…` → klasa A; `10…` → klasa B.
 - Przykłady z bazy: 74.100.7.8 i 125.11.0.7 → A; 134.192.16.1 → B; 198.26.152.10, 220.191.0.3, 223.0.0.1 → C.
 
 ### CIDR i VLSM
 
-- CIDR (Classless Inter-Domain Routing) — adresacja **bezklasowa** (/n dowolne). Maskę zapisuje się jawnie: 10.0.0.0/22, i klasa przestaje mieć znaczenie.
-- VLSM — maski różnej długości w jednym obszarze adresowym. Np. z jednej /24 zrobić jedną /25 na 100 komputerów i kilka /30 na połączenia ruterów.
+- CIDR (Classless Inter-Domain Routing) — adresacja **bezklasowa**, /n dowolne, maska jawna (10.0.0.0/22); klasa bez znaczenia.
+- VLSM — maski różnej długości w jednym obszarze (z /24 → /25 na 100 komputerów + /30 na połączenia ruterów).
 
 ### Rozbiór: klasa adresu 134.192.16.1
 
@@ -119,8 +106,6 @@ Dlaczego klasa A „robocza” tylko 1–126: 0 — adres specjalny, 127 — pę
 binarnie: 134 = 10000110
 początek «10» → klasa B
 ```
-
-Patrzymy **tylko na pierwszy oktet**. Pozostałe oktety nie wpływają na klasę.
 
 **Pułapki na egzaminie**
 
@@ -154,7 +139,7 @@ Adresacja bezklasowa: prefiks /n podaje się jawnie, o dowolnej długości.
 
 ## Adresy prywatne (RFC 1918)
 
-**Prostymi słowami.** Adresy prywatne to jak numery telefonów wewnętrznych w biurze: „wewnętrzny 105” jest w każdej firmie i nikomu to nie przeszkadza. Z miasta na taki numer nie zadzwonisz. Tak samo prywatny IP działa tylko wewnątrz swojej sieci, a do Internetu wychodzi przez NAT.
+**Prostymi słowami.** Adresy prywatne działają tylko wewnątrz sieci; do Internetu wychodzą przez NAT.
 
 | Zakres | Prefiks | Klasa |
 |---|---|---|
@@ -162,8 +147,8 @@ Adresacja bezklasowa: prefiks /n podaje się jawnie, o dowolnej długości.
 | 172.16.0.0 – 172.31.255.255 | 172.16.0.0/12 | B |
 | 192.168.0.0 – 192.168.255.255 | 192.168.0.0/16 | C |
 
-- Adresy prywatne nie są trasowane w Internecie → potrzebny jest NAT. Rutery dostawców po prostu odrzucają takie pakiety: przecież 192.168.1.10 istnieje w milionach domów naraz.
-- Dlaczego 172.16–172.31: prefiks /12 to krok 16 w drugim oktecie. 16 + 16 − 1 = 31.
+- Adresy prywatne nie są trasowane w Internecie → potrzebny jest NAT.
+- Dlaczego 172.16–172.31: /12 to krok 16 w 2. oktecie.
 
 ### Rozbiór: czy 172.168.0.16 jest prywatny
 
@@ -198,7 +183,7 @@ Adresy prywatne nie są trasowane w Internecie; potrzebny jest NAT na ruterze.
 
 ## Adresy specjalne IPv4
 
-**Prostymi słowami.** Niektóre adresy są zarezerwowane pod szczególne role — jak numery 112 czy 999 w telefonii. Po nich od razu widać, co się dzieje: np. 169.254.x.x znaczy „DHCP nie odpowiedział”, 127.0.0.1 — „ja sam”.
+**Prostymi słowami.** Adresy specjalne od razu pokazują sytuację: 169.254 — „DHCP nie odpowiedział”, 127.0.0.1 — „ja sam”.
 
 | Adres | Przeznaczenie |
 |---|---|
@@ -212,13 +197,11 @@ Adresy prywatne nie są trasowane w Internecie; potrzebny jest NAT na ruterze.
 - 0.0.0.0/0 — maska z samych zer, pasuje pod nią **każdy** adres. Dlatego to trasa „do wszystkich pozostałych sieci”.
 - `ping 127.0.0.1` nie wychodzi z komputera. Jeśli działa, stos TCP/IP jest zainstalowany poprawnie, nawet bez kabla.
 - 255.255.255.255 — „wszyscy w moim segmencie”. Ruter takiego pakietu dalej nie przepuszcza, dlatego broadcast jest „ograniczony”.
-- CGNAT — gdy dostawca sam robi NAT dla wielu klientów. Adres 100.64.x.x na WAN rutera znaczy, że nie masz własnego publicznego IP.
+- CGNAT — NAT po stronie dostawcy; adres 100.64.x.x na WAN rutera = brak własnego publicznego IP.
 
 ### Typy transmisji
 
-Typy transmisji: **unicast** (jeden-do-jednego), **broadcast** (do wszystkich w sieci), **multicast** (do grupy; odbiorcy widoczni jako jeden grupowy odbiorca), **anycast** (do najbliższego z grupy, IPv6).
-
-Analogia: unicast — list do jednej osoby; broadcast — ogłoszenie przez megafon w budynku; multicast — wysyłka do subskrybentów; anycast — telefon na infolinię, gdzie odbiera najbliższy wolny konsultant.
+Typy transmisji: **unicast** (jeden-do-jednego), **broadcast** (do wszystkich w sieci), **multicast** (do grupy), **anycast** (do najbliższego z grupy, IPv6).
 
 ### Rozbiór: co znaczy adres 169.254.17.3 na komputerze
 
@@ -262,11 +245,7 @@ Trasa domyślna: gdzie wysyłać pakiety, dla których nie ma dokładniejszej tr
 
 ## Tabela masek /8–/32
 
-**Prostymi słowami.** Ta tabela to „tabliczka mnożenia” dla podsieci. Nie trzeba jej kucia na pamięć w całości: wystarczy pamiętać 8 wartości oktetu maski i regułę kroku. Reszta wyprowadza się w sekundy.
-
-Krok (rozmiar podsieci) = 256 − wartość maski w „interesującym” oktecie.
-
-„Interesujący” oktet to ten, gdzie maska nie jest 255 ani 0. Właśnie w nim przebiega granica „sieć | host”. Krok pokazuje, co ile zaczyna się kolejna podsieć.
+Krok (rozmiar podsieci) = 256 − wartość maski w „interesującym” oktecie (tam, gdzie maska nie jest 255 ani 0).
 
 **„Interesujący” — 1. oktet**
 
@@ -313,11 +292,7 @@ Krok (rozmiar podsieci) = 256 − wartość maski w „interesującym” oktecie
 | /31 | 255.255.255.254 | 2 | 2 (punkt-punkt) |
 | /32 | 255.255.255.255 | 1 | 1 (adres jednego hosta) |
 
-Dla /8, /16 i /24 krok 1 jest zapisany w tym oktecie, w którym kończą się jedynki maski.
-
-Wartości oktetu maski: 128, 192, 224, 240, 248, 252, 254, 255 (zapamiętać!). Dla prefiksa < 8 (np. /6) krok liczy się w 1. oktecie: 2^(8−6) = 4.
-
-Skąd te 8 liczb: za każdym razem dodajemy jedną jedynkę od lewej.
+Wartości oktetu maski: 128, 192, 224, 240, 248, 252, 254, 255. Dla /n < 8 krok liczy się w 1. oktecie.
 
 ```
 10000000 = 128
@@ -329,8 +304,6 @@ Skąd te 8 liczb: za każdym razem dodajemy jedną jedynkę od lewej.
 11111110 = 254 (+2)
 11111111 = 255 (+1)
 ```
-
-Zauważ prawidłowość: prefiks +1 → liczba hostów dzieli się mniej więcej przez 2.
 
 ### Rozbiór: maska i hosty dla /27
 
@@ -373,7 +346,7 @@ hostów 32 − 2 = 30
 
 ## Metoda: adres sieci, broadcast, zakres hostów
 
-**Prostymi słowami.** Podsieci to jak jednakowe pudełka ustawione w rzędzie: 0–31, 32–63, 64–95… Aby znaleźć „swoje pudełko”, szukamy, w który przedział wpada liczba. Początek pudełka to adres sieci, koniec — broadcast, wszystko między nimi — hosty.
+**Prostymi słowami.** Podsieci idą z krokiem; adres sieci — początek, broadcast — koniec, między nimi — hosty.
 
 ### Algorytm
 
@@ -382,8 +355,6 @@ hostów 32 − 2 = 30
 3. Adres sieci = największa wielokrotność kroku ≤ wartości oktetu; oktety po prawej = 0.
 4. Broadcast = adres sieci + krok − 1 w tym oktecie; oktety po prawej = 255.
 5. Pierwszy host = sieć + 1, ostatni host = broadcast − 1.
-
-Dlaczego to działa: w adresie sieci wszystkie bity hosta to zera, więc jest wielokrotnością kroku. Broadcast to ostatni adres przed początkiem następnej podsieci.
 
 ### Rozbiór krok po kroku (przykład 1)
 
@@ -403,17 +374,11 @@ Dane: 172.16.0.123/27
 
 **Przykład 2:** 192.168.160.0/21 → 3. oktet, krok 8 → 160…167 → broadcast **192.168.167.255**. Analogicznie 192.168.0.0/20 → krok 16 → broadcast **192.168.15.255**.
 
-Dlaczego na końcu .255: „interesujący” jest tu 3. oktet, a 4. w całości jest częścią hosta — wszystkie jego bity w broadcast = 1.
-
 **Przykład 3:** 88.89.90.91/6 → 1. oktet, krok 4 → 88…91 → broadcast **91.255.255.255**.
-
-88 jest wielokrotnością 4, więc sieć zaczyna się od 88.0.0.0, a następna — od 92. Ostatni adres przed 92.0.0.0 to 91.255.255.255.
 
 **Przykład 4:** 176.16.50.10/26 → krok 64 → sieć .0, broadcast **176.16.50.63**, **62 hosty**.
 
 **Przykład 5:** czy 10.160.255.255 należy do sieci 10.128.0.0/10? 2. oktet, krok 64 → 128…191 → broadcast 10.191.255.255 → tak, to **adres hosta**.
-
-Pułapka przykładu 5: adres kończy się na .255, ale to nie broadcast. Broadcast tej sieci to 10.191.255.255.
 
 **Przykład 6:** 192.168.5.12/25, .50/25, .200/25, 192.**158**.5.250/25 → .0–.127 (dwie), .128–.255 (jedna), plus inna sieć 192.158 → **3 podsieci**.
 
@@ -451,15 +416,13 @@ Krok 4 w 3. oktecie: 8…11 → broadcast 192.168.11.255 → ostatni host 192.16
 
 ## Podział na N podsieci
 
-**Prostymi słowami.** Dzielenie sieci to jak krojenie pizzy: każde przecięcie na pół podwaja liczbę kawałków, ale kawałki robią się mniejsze. Każdy bit „pożyczony” od hosta to jedno cięcie: 1 bit = 2 podsieci, 2 bity = 4, 3 bity = 8.
+**Prostymi słowami.** Każdy pożyczony bit podwaja liczbę podsieci: 1 bit = 2, 2 bity = 4, 3 bity = 8.
 
 ### Algorytm
 
 1. Pożyczonych bitów b: 2^b ≥ N (dokładnie N, gdy N jest potęgą dwójki).
 2. Nowy prefiks = stary + b.
 3. Hostów w podsieci = 2^(32 − nowy) − 2.
-
-Dlaczego „≥”: podsieci zawsze wychodzi potęga dwójki. Jeśli potrzeba 24 — bierzemy 32 (5 bitów), nadmiarowe zostaną na zapas.
 
 ### Rozbiór: 192.168.2.0/24 na 8 podsieci
 
@@ -488,7 +451,7 @@ Dlaczego „≥”: podsieci zawsze wychodzi potęga dwójki. Jeśli potrzeba 24
 | Podsieci po 510 hostów | 2^9−2=510 → /23 → **255.255.254.0** |
 | 192.168.100.50/28 → 4 podsieci | sieć .48/28 → /30: **.48, .52, .56, .60** |
 
-Wyjaśnienie ostatniego wiersza: najpierw znajdujemy sieć adresu .50/28 (krok 16 → .48). Dzielimy ją na 4 → +2 bity → /30, krok 4: .48, .52, .56, .60.
+Ostatni wiersz: sieć adresu .50/28 (krok 16 → .48), dzielimy na 4 → +2 bity → /30, krok 4: .48, .52, .56, .60.
 
 ### Od liczby hostów do maski
 
@@ -532,7 +495,7 @@ b = 2 → /18 → 255.255.192.0.
 
 ## Supersieci i sumaryzacja tras (supernetting, trasa sumaryczna)
 
-**Prostymi słowami.** To zadanie odwrotne: nie ciąć sieci, tylko skleić kilka sąsiednich sieci w jeden wpis. Zamiast „ulica 1, ulica 2, ulica 3…” ruter pisze „cała dzielnica”. Tabela routingu robi się krótsza.
+**Prostymi słowami.** Sumaryzacja skleja sąsiednie sieci w jeden wpis trasy.
 
 Metoda: zapisać zmieniający się oktet binarnie, znaleźć wspólne starsze bity.
 
@@ -548,8 +511,6 @@ Metoda: zapisać zmieniający się oktet binarnie, znaleźć wspólne starsze bi
       ^^^^^ wspólne 5 bitów
 prefiks: 8 + 8 + 5 = 21
 ```
-
-Dlaczego 16 + 5: pierwsze dwa oktety (10.10) pokrywają się w całości — to 16 bitów. W trzecim pokrywa się jeszcze 5.
 
 **Pułapki na egzaminie**
 
@@ -574,7 +535,7 @@ Dlaczego 16 + 5: pierwsze dwa oktety (10.10) pokrywają się w całości — to 
 
 ## Zapis binarny adresu
 
-**Prostymi słowami.** Każdy oktet to 8 „lampki” ze swoimi wagami. Włączona lampka (1) dodaje swoją wagę, wyłączona (0) — nic. Suma wag włączonych lampek to wartość oktetu.
+**Prostymi słowami.** Każdy oktet to 8 bitów z wagami 128…1; suma włączonych wag — wartość.
 
 - Wagi bitów: 128 64 32 16 8 4 2 1.
 - 192.168.1.12 = `11000000.10101000.00000001.00001100`.
@@ -623,7 +584,7 @@ dalej zera: 0 0 0
 
 ## Brama, routing, konfiguracja hosta
 
-**Prostymi słowami.** Brama to „drzwi” z twojej sieci na zewnątrz. Jeśli adresat mieszka w twojej sieci, komputer oddaje pakiet bezpośrednio. Jeśli w obcej — niesie go do drzwi, czyli do rutera. Drzwi muszą być w twoim pokoju: brama zawsze jest z twojej podsieci.
+**Prostymi słowami.** Brama to wyjście z własnej sieci; zawsze jest w tej samej podsieci co host.
 
 ### Brama i typowe usterki
 
@@ -631,15 +592,12 @@ dalej zera: 0 0 0
 - Aby dwa hosty rozmawiały w LAN: ta sama sieć/maska, **różne IP** (jednakowe IP → konflikt adresów IP).
 - Jest łączność w LAN, nie ma z Internetem → błędny/brak **adresu bramy (rutera)**.
 
-Dlaczego tak: wewnątrz sieci pakiety idą bezpośrednio, brama nie jest potrzebna. Jest potrzebna tylko dla „obcych” adresów — więc psuje się tylko wyjście na zewnątrz.
-
 ### Trasy i polecenia
 
 - Routing statyczny: sieć docelowa + maska + next hop/interfejs.
 - Windows: `route ADD 192.168.10.0 MASK 255.255.255.0 192.168.10.1 5`, `route print`.
-- W tym poleceniu: sieć docelowa, maska, następny przeskok (next hop), metryka 5. `route print` pokazuje tabelę.
 - Linux: `ip addr add 152.168.1.200/16 dev eth1`; `ifconfig eth0 172.16.31.1 netmask 255.255.0.0`; `route add default gw …`; `ifup eth0` — włączenie interfejsu.
-- Przełącznikowi L2 adres IP nadaje się **do zdalnego zarządzania**. Ramki przekazuje po MAC, IP potrzebuje tylko po to, żeby się z nim połączyć (panel WWW, SSH).
+- Przełącznikowi L2 adres IP nadaje się **do zdalnego zarządzania** (panel WWW/SSH); ramki przekazuje po MAC.
 
 ### Rozbiór: jaką bramę dać hostowi
 
@@ -675,11 +633,11 @@ IP interfejsu G1 — jest w tej samej podsieci co K2.
 
 ## DHCP i APIPA
 
-**Prostymi słowami.** DHCP to „administrator hotelu”: nowy gość (komputer) przychodzi i dostaje klucz do pokoju (IP) na czas (dzierżawa). Jeśli administratora nie ma na miejscu, Windows sam bierze „tymczasowy numer” 169.254.x.x — z nim można rozmawiać tylko z sąsiadami.
+**Prostymi słowami.** DHCP wydaje ustawienia sieciowe automatycznie; przy braku odpowiedzi Windows nadaje APIPA 169.254.x.x.
 
 - DHCP (Dynamic Host Configuration Protocol) wydaje IP, maskę, bramę, DNS. Dzierżawa (lease), zakres (scope), wykluczenia.
 - Zakres to przedział adresów do rozdawania. Wykluczenia to adresy wewnątrz zakresu, których DHCP nie wydaje (np. zajęte przez drukarkę).
-- **Rezerwacja (zastrzeżenie)** — stały IP według **adresu MAC**. Potrzebna dla drukarek i serwerów: adres zawsze ten sam, a wydaje go DHCP.
+- **Rezerwacja (zastrzeżenie)** — stały IP według **MAC** (drukarki, serwery).
 - Brak odpowiedzi DHCP → Windows nadaje **APIPA 169.254.x.x** (łączność tylko w lokalnym segmencie).
 - `ipconfig /release` — zwolnij; `/renew` — odnów dzierżawę; `/all` — pokaż DNS, MAC, DHCP.
 
@@ -718,7 +676,7 @@ Po adresie MAC.
 
 ## NAT (Network Address Translation)
 
-**Prostymi słowami.** NAT to jak sekretariat w biurze: wszystkie listy na zewnątrz wychodzą z jednym adresem firmy, a sekretarz pamięta, kto który list wysłał, i rozdaje odpowiedzi. Tak dziesiątki komputerów z prywatnymi adresami wychodzą do Internetu przez jeden publiczny.
+**Prostymi słowami.** NAT podmienia adresy prywatne na publiczny, żeby wiele hostów wychodziło przez jeden adres.
 
 - Translacja adresów prywatnych LAN na jeden lub kilka **publicznych**; pozwala 18 hostom pracować przez 5 adresów publicznych.
 - PAT/NAPT (maskarada, overload) — wiele hostów za jednym IP przez różne porty. Ruter rozróżnia połączenia po numerze portu.
@@ -763,17 +721,14 @@ Statyczny (1:1).
 
 ## IPv6
 
-**Prostymi słowami.** Adresów IPv4 (około 4 miliardów) dla wszystkich zabrakło. IPv6 to nowy „format numerów” o długości 128 bitów: adresów tyle, że starczy dla każdego ziarenka piasku. Żeby zapis nie był nieskończony, pisze się go szesnastkowo i wolno skracać zera.
+**Prostymi słowami.** IPv6 to adresy po 128 bitów w zapisie szesnastkowym; zera wolno skracać.
 
 ### Format
 
 - **128 bitów**, 8 bloków (hextetów) po **16 bitów**, każdy — 4 cyfry szesnastkowe, separator „:”.
-- Sprawdzenie: 8 bloków × 16 bitów = 128; jedna cyfra hex = 4 bity, 4 cyfry = 16 bitów.
 - Typowy podział: **64 bity prefiks sieci / 64 bity identyfikator interfejsu** (EUI-64 lub losowy).
 - Globalny unicast: **prefiks globalny (48) → identyfikator podsieci (16) → identyfikator interfejsu (64)**.
-- 48 + 16 + 64 = 128. Dostawca daje firmie /48, firma sama dzieli go na podsieci /64.
 - W IPv6 **nie ma broadcast** — zamiast niego multicast. Autokonfiguracja SLAAC.
-- SLAAC: host sam buduje sobie adres z prefiksu, który ogłasza ruter — nawet bez serwera DHCP.
 
 ### Typy adresów
 
@@ -795,8 +750,6 @@ Jak rozpoznać typ po pierwszych znakach: `2…` lub `3…` — globalny, `fe80`
 2. **Jeden raz** ciąg zerowych bloków zastępuje się `::`.
 3. Dwóch `::` w adresie być nie może; zer wewnątrz bloku (`80ab`) usuwać nie wolno.
 
-Dlaczego `::` tylko raz: przy rozwijaniu liczy się, ile bloków „brakuje” do 8. Gdyby `::` były dwa, nie wiadomo byłoby, jak podzielić brakujące bloki między nimi.
-
 - `2020:0dc8:0000:0001:0000:0000:0000:0001` → **2020:dc8:0:1::1**.
 - Rozwinięcie: `2001:0:db8::1410:80ab` → 2001:0000:0db8:0000:0000:0000:1410:80ab (`::` = 3 bloki, bo widać 5).
 - Poprawny: `1234:9ABC::123:DEF4`. Niepoprawne: dwa `::`, blok > 4 cyfr, znaki spoza 0–F.
@@ -813,8 +766,6 @@ Dlaczego `::` tylko raz: przy rozwijaniu liczy się, ile bloków „brakuje” d
    zer (3 bloki) → ::
 2020:dc8:0:1::1
 ```
-
-Pojedyncze zero po `dc8` zostaje `0`: `::` opłaca się postawić na najdłuższej serii.
 
 **Pułapki na egzaminie**
 
@@ -848,12 +799,10 @@ Nie: `::` występuje dwukrotnie.
 
 ## Częste pułapki na egzaminie
 
-**Prostymi słowami.** Tu są zebrane błędy, na których najczęściej traci się punkty. Prawie wszystkie pochodzą z pośpiechu: zapomniano „−2”, pomylono podobne liczby, nie spojrzano na maskę. Przed odpowiedzią zadaj sobie pytanie: „dlaczego akurat tak?”.
+**Prostymi słowami.** Sprawdzaj „−2”, podobne liczby i maskę.
 
 - Hostów = 2^n − **2**: /22 → **1022**, /27 → 30, /29 → **6**, /24 → 254 (nie 256).
-  Dlaczego: adres sieci i broadcast nie są wydawane hostom.
 - 172.168.x.x i 172.32.x.x — **publiczne**; prywatne są tylko 172.16–172.31.
-  Dlaczego: prefiks 172.16.0.0/12 obejmuje tylko 16 wartości drugiego oktetu.
 - APIPA = **169.254.0.1–169.254.255.254**, a nie 192.168 ani 127.
 - Broadcast — w części hosta **same jedynki**; adres sieci — same zera.
 - Link-local IPv6 = **FE80**, global = **2000::/3**, multicast = **ff00::/8**, loopback = **::1**.

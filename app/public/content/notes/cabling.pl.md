@@ -1,18 +1,10 @@
 # Okablowanie i okablowanie strukturalne
 
-Ten konspekt jest o „przewodach” sieci: jakie są kable, jak prawidłowo
-zarabiać wtyk, ile metrów można pociągnąć i czym to wszystko sprawdzać.
-Wiele pytań dotyczy tu liczb (90 m, 100 m, 13 mm) i kolorów żył, dlatego
-ważne jest zrozumienie, skąd te liczby się biorą.
-
 ## Skrętka: kategorie
 
-**Prostymi słowami.** Skrętka to kabel z 8 miedzianych żył skręconych
-parami (4 pary). Skręcanie tłumi zakłócenia: zakłócenie działa na obie
-żyły pary jednakowo i wzajemnie się odejmuje. Kategoria to „klasa
-jakości” kabla: im wyższa kategoria, tym gęściejsza skrętka, lepsza
-izolacja i wyższa częstotliwość (MHz), którą kabel wytrzymuje. Większa
-częstotliwość → większa szybkość.
+**Prostymi słowami.** Skrętka — 8 miedzianych żył skręconych parami
+(4 pary); skręcanie tłumi zakłócenia. Kategoria — klasa kabla: wyższa
+kategoria → wyższa częstotliwość (MHz) → większa szybkość.
 
 | Kategoria (klasa ISO) | Pasmo | Szybkość | Zastosowanie |
 |---|---|---|---|
@@ -25,31 +17,28 @@ częstotliwość → większa szybkość.
 | Cat 7A (FA) | 1000 MHz | 10+ Gb/s | — |
 | Cat 8 (I/II) | 2000 MHz | 25/40 Gb/s do 30 m | centrum danych |
 
-Nie myl **pasma** (MHz — jaką częstotliwość wytrzymuje kabel) i
-**szybkości** (Mb/s — ile danych jest przesyłanych). Cat 5e przy tym
-samym 100 MHz co Cat 5 daje 1 Gb/s, bo gigabit używa wszystkich 4 par
-naraz, a „e” (enhanced) to zaostrzone wymagania co do zakłóceń.
+**Pasmo** (MHz — jaką częstotliwość wytrzymuje kabel) ≠ **szybkość**
+(Mb/s). Cat 5e przy tym samym 100 MHz daje 1 Gb/s, bo gigabit używa
+wszystkich 4 par, a „e” — zaostrzone wymagania co do zakłóceń.
 
-- Maksymalna długość kanału skrętki (Ethernet) to **100 m**. Dalej sygnał
-  zbyt słabnie.
-- Złącze „RJ45” poprawnie nazywa się **8P8C** (8 Position 8 Contact):
-  8 miejsc i 8 styków. Gniazda dla Cat 6 — 8P8C.
-- Moduł **Keystone** — gniazdo do rozetek/paneli: „zatrzaskuje się” w
-  rozetce albo panelu krosowym, żyły wbija się narzędziem uderzeniowym.
-- Normy parametrów: **TIA/EIA-568-B** (B.1 — ogólne, **B.2 — komponenty
-  kat. 5e**), ISO/IEC 11801, EN 50173.
+- Maks. długość kanału skrętki (Ethernet) — **100 m**.
+- Złącze „RJ45” poprawnie — **8P8C** (8 Position 8 Contact).
+- Moduł **Keystone** — gniazdo do rozetek/paneli krosowych; żyły wbija
+  się narzędziem uderzeniowym.
+- Normy: **TIA/EIA-568-B** (B.1 — ogólne, **B.2 — komponenty kat. 5e**),
+  ISO/IEC 11801, EN 50173.
 
 **Przykład: jaką kategorię wybrać.**
 
-- Potrzebny 1 Gb/s na 80 m → wystarczy **Cat 5e**.
-- Potrzebny 10 Gb/s na 20 m → pasuje **Cat 6** (do ~55 m).
-- Potrzebny 10 Gb/s na 90 m → tylko **Cat 6A** lub wyższa.
+- 1 Gb/s na 80 m → **Cat 5e**.
+- 10 Gb/s na 20 m → **Cat 6** (do ~55 m).
+- 10 Gb/s na 90 m → tylko **Cat 6A** lub wyższa.
 
 **Pułapki na egzaminie**
 
 - „Cat 5e — 1 Gb/s i 250 MHz” — nieprawda: 250 MHz ma Cat 6, Cat 5e ma 100 MHz.
 - „Cat 6 nie obsługuje 10 Gb/s” — obsługuje, ale tylko na krótkim odcinku (~55 m).
-- Nazwa „RJ45” w pytaniu o dokładną nazwę złącza — poprawna odpowiedź to 8P8C.
+- Dokładna nazwa złącza „RJ45” — 8P8C.
 
 **Sprawdź się**
 
@@ -62,13 +51,9 @@ naraz, a „e” (enhanced) to zaostrzone wymagania co do zakłóceń.
 
 ## Oznaczenia ekranowania (ISO/IEC 11801: X/YTP)
 
-**Prostymi słowami.** Ekran to metaliczna „odzież” kabla, która nie
-wpuszcza zewnętrznych zakłóceń. Oznaczenie czyta się jako „co jest na
-całym kablu / co jest na każdej parze + TP (twisted pair)”. Cała trudność
-to po prostu przeczytać dwie litery przed i po ukośniku.
-
-X — ekran wspólny całego kabla, Y — ekran każdej pary; U = brak
-(unshielded), F = folia, S = oplot (siatka), SF = oplot + folia.
+Czyta się jako „ekran całego kabla / ekran każdej pary + TP”. X — ekran
+wspólny, Y — ekran każdej pary; U = brak (unshielded), F = folia,
+S = oplot (siatka), SF = oplot + folia.
 
 | Oznaczenie | Ekran wspólny | Ekran par |
 |---|---|---|
@@ -80,20 +65,18 @@ X — ekran wspólny całego kabla, Y — ekran każdej pary; U = brak
 | SF/UTP | oplot + folia | brak |
 | S/UTP | oplot | brak |
 
-- Podwójne ekranowanie w starych oznaczeniach to **S-STP**.
+- Podwójne ekranowanie w starych oznaczeniach — **S-STP**.
 - Przy silnych zakłóceniach elektromagnetycznych — kabel ekranowany
-  (FTP Cat 5e i wyżej), a najlepiej **światłowód** (niewrażliwy na
-  zakłócenia elektromagnetyczne: płynie w nim światło, nie prąd).
+  (FTP Cat 5e i wyżej), najlepiej **światłowód** (płynie światło, nie
+  prąd → niewrażliwy na zakłócenia).
 
-**Przykład: czytamy S/FTP.** Przed ukośnikiem „S” — oplot na całym
-kable, po ukośniku „FTP” — każda para w folii. Razem: oplot + folia na
-parach. U/FTP: przed ukośnikiem „U” — ekranu wspólnego brak, na parach
-folia.
+**Przykład: czytamy S/FTP.** S — oplot na całym kablu, FTP — folia na
+każdej parze. U/FTP: ekranu wspólnego brak, na parach folia.
 
 **Pułapki na egzaminie**
 
-- U/FTP ≠ F/UTP: litery te same, ale w pierwszym folia jest na parach,
-  w drugim — na całym kablu.
+- U/FTP ≠ F/UTP: litery te same, ale w pierwszym folia na parach, w
+  drugim — na całym kablu.
 - S to oplot (siatka), a nie „single” ani „shielded foil”.
 
 **Sprawdź się**
@@ -107,11 +90,9 @@ folia.
 
 ## Sekwencja T568A i T568B
 
-**Prostymi słowami.** We wtyku jest 8 styków i każda żyła musi trafić na
-„swój”. Standard to po prostu kolejność kolorów od lewej do prawej (wtyk
-zatrzaskiem w dół, stykami w górę, kabel do siebie — pin 1 po lewej).
-Najważniejsze, żeby pary nie były rozrywane: żyły 3 i 6 to jedna para,
-dlatego para niebieska stoi w centrum.
+Standard — kolejność kolorów od lewej do prawej (wtyk zatrzaskiem w dół,
+stykami w górę, pin 1 po lewej). Pary nie są rozrywane: żyły 3 i 6 to
+jedna para, dlatego para niebieska stoi w centrum.
 
 | Pin | T568A | T568B |
 |---|---|---|
@@ -124,26 +105,19 @@ dlatego para niebieska stoi w centrum.
 | 7 | biało-brązowy | biało-brązowy |
 | 8 | brązowy | brązowy |
 
-Jak zapamiętać T568B: „biało-pomarańczowy, pomarańczowy, biało-zielony,
-niebieski, biało-niebieski, zielony, biało-brązowy, brązowy”. Żyła biała
-zawsze stoi przed swoją kolorową, oprócz pary niebieskiej (tam najpierw
-niebieski).
-
-- W 10/100BASE-T: piny **1,2 — nadawanie (TX)**, **3,6 — odbiór (RX)**.
-  W T568B para odbioru to **zielona i biało-zielona**. 1000BASE-T używa
-  wszystkich 4 par.
+- W 10/100BASE-T: piny **1,2 — nadawanie (TX)**, **3,6 — odbiór (RX)**;
+  w T568B para odbioru — **zielona i biało-zielona**. 1000BASE-T —
+  wszystkie 4 pary.
 - T568A i T568B różnią się **zamianą par pomarańczowej i zielonej**
-  (2 i 3). Para niebieska i brązowa stoją tak samo.
+  (2 i 3); niebieska i brązowa — tak samo.
 
-**Przykład.** Na zdjęciu wtyku od lewej do prawej: biało-zielony,
-zielony, biało-pomarańczowy, niebieski… Pierwszy pin biało-zielony → to
-**T568A**.
+**Przykład.** Na wtyku od lewej: biało-zielony, zielony,
+biało-pomarańczowy, niebieski… Pierwszy pin biało-zielony → **T568A**.
 
 **Pułapki na egzaminie**
 
 - W T568A pin 1 — **biało-zielony**; w T568B — biało-pomarańczowy.
-- Niebieski na pinie 4, biało-niebieski na pinie 5 — w obu standardach
-  (nie odwrotnie).
+- Niebieski na pinie 4, biało-niebieski na pinie 5 — w obu standardach.
 
 **Sprawdź się**
 
@@ -156,11 +130,9 @@ zielony, biało-pomarańczowy, niebieski… Pierwszy pin biało-zielony → to
 
 ## Typy krosówek (patchcordów)
 
-**Prostymi słowami.** Jeśli na obu końcach kolejność żył jest taka sama —
-kabel prosty. Jeśli na jednym końcu T568A, a na drugim T568B — kabel
-skrosowany: „nadawanie” jednego końca trafia na „odbiór” drugiego. To
-potrzebne, gdy łączymy dwa jednakowe urządzenia (komputer z komputerem):
-oba nadają na 1,2 i bez przeplotu „krzyczałyby” sobie w usta.
+**Prostymi słowami.** Ta sama kolejność żył na końcach — kabel prosty; A
+na jednym i B na drugim — skrosowany: „nadawanie” jednego końca trafia
+na „odbiór” drugiego (potrzebne dla dwóch jednakowych urządzeń).
 
 | Typ | Nazwa | Końce | Zastosowanie |
 |---|---|---|---|
@@ -168,15 +140,15 @@ oba nadają na 1,2 i bez przeplotu „krzyczałyby” sobie w usta.
 | Skrosowany | **skrosowany, z przeplotem (crossover)** | **A–B**: zamieniają się pary **biało-pomarańczowa/pomarańczowa ↔ biało-zielona/zielona** | komputer ↔ komputer, switch ↔ switch, komputer ↔ ruter (bez Auto-MDI/X) |
 | Konsolowy | rollover | 1↔8, 2↔7… | konsola Cisco |
 
-- **Auto-MDI/MDIX** — port sam dopasowuje się do typu kabla. Dlatego w
+- **Auto-MDI/MDIX** — port sam dopasowuje się do typu kabla → w
   nowoczesnych sieciach prawie wszystko działa kablem prostym.
 
-**Przykład: jaki kabel.** Reguła: różne „grupy” urządzeń — prosty,
-jednakowe — skrosowany. Grupa 1: komputer, ruter. Grupa 2: switch, hub.
+**Przykład: jaki kabel.** Różne „grupy” — prosty, jednakowe —
+skrosowany. Grupa 1: komputer, ruter. Grupa 2: switch, hub.
 
-- Komputer ↔ switch — różne grupy → prosty.
-- Switch ↔ switch — jedna grupa → skrosowany.
-- Komputer ↔ ruter — jedna grupa → skrosowany (bez Auto-MDI/X).
+- Komputer ↔ switch → prosty.
+- Switch ↔ switch → skrosowany.
+- Komputer ↔ ruter → skrosowany (bez Auto-MDI/X).
 
 **Pułapki na egzaminie**
 
@@ -193,14 +165,8 @@ jednakowe — skrosowany. Grupa 1: komputer, ruter. Grupa 2: switch, hub.
 
 ## Standardy Ethernet (IEEE 802.3)
 
-**Prostymi słowami.** Nazwa standardu sama się tłumaczy: liczba —
-szybkość, BASE — sposób transmisji, litera na końcu — medium (miedź lub
-szkło). Naucz się „czytać” nazwę, a tabeli prawie nie trzeba będzie
-uczyć się na pamięć.
-
-Rozszyfrowanie: liczba = szybkość Mb/s, BASE = baseband, T = skrętka,
-F/S/L = światłowód (S short, L long). Przykład: 1000BASE-LX — 1000 Mb/s,
-światłowód, „long” (daleki).
+Liczba = szybkość Mb/s, BASE = baseband, T = skrętka, F/S/L = światłowód
+(S short, L long). 1000BASE-LX — 1000 Mb/s, światłowód, „long”.
 
 | Standard | Medium | Szybkość | Długość |
 |---|---|---|---|
@@ -217,23 +183,23 @@ F/S/L = światłowód (S short, L long). Przykład: 1000BASE-LX — 1000 Mb/s,
 | **10GBASE-SR** | MMF | 10 Gb/s | **do 400 m** (OM4) |
 | 10GBASE-LR / ER | SMF | 10 Gb/s | 10 km / 40 km |
 
-- 802.3z — Gigabit Ethernet po światłowodzie (1 Gb). 802.3ab — gigabit po miedzi.
-- **PoE** (Power over Ethernet): **802.3af** (15,4 W), 802.3at PoE+ (30 W),
-  802.3bt (60/90 W). Zasilanie idzie tym samym kablem co dane: tak
-  zasila się kamery i punkty dostępu pod sufitem.
+- 802.3z — Gigabit Ethernet po światłowodzie (1 Gb); 802.3ab — po miedzi.
+- **PoE** (Power over Ethernet): **802.3af** (15,4 W), 802.3at PoE+
+  (30 W), 802.3bt (60/90 W). Zasilanie tym samym kablem co dane —
+  kamery i punkty dostępu pod sufitem.
 
 **Przykład: wybieramy standard po odległości.**
 
-- Dwa budynki w odległości 1 km, potrzebny 1 Gb/s. Miedź — maksimum
-  100 m, SX — do 550 m. Zostaje **1000BASE-LX** (SMF do 5 km).
-- 200 m w hali z silnymi zakłóceniami, 100 Mb/s. Miedź nie dosięgnie i
-  łapie zakłócenia → **100BASE-FX** (światłowód).
+- 1 km między budynkami, 1 Gb/s: miedź — maksimum 100 m, SX — 550 m →
+  **1000BASE-LX** (SMF do 5 km).
+- 200 m w hali z silnymi zakłóceniami, 100 Mb/s → **100BASE-FX**
+  (światłowód).
 
 **Pułapki na egzaminie**
 
 - 802.3ab — miedź, 802.3z — światłowód. Nie odwrotnie.
 - 100BASE-TX używa tylko 2 par, 1000BASE-T — wszystkich 4.
-- 10BASE2 — 185 m, a nie 200 m (choć „2” w nazwie sugeruje ~200).
+- 10BASE2 — 185 m, a nie 200 m.
 
 **Sprawdź się**
 
@@ -246,12 +212,10 @@ F/S/L = światłowód (S short, L long). Przykład: 1000BASE-LX — 1000 Mb/s,
 
 ## Światłowód
 
-**Prostymi słowami.** W światłowodzie płynie światło wewnątrz cienkiej
-szklanej nitki. Światło nie boi się zakłóceń elektrycznych i tłumi się
-bardzo wolno, dlatego światłowód bije na kilometry. W włóknie
-jednomodowym rdzeń jest tak cienki, że wiązka idzie prawie prosto —
-osiąga się największy zasięg. W wielomodowym wiązki „skaczą” różnymi
-drogami i dochodzą nierównocześnie — dlatego odległość jest mniejsza.
+**Prostymi słowami.** Światło wewnątrz szklanej nitki: nie boi się
+zakłóceń elektrycznych i tłumi się wolno → bije na kilometry. W
+jednomodzie wiązka idzie prawie prosto (największy zasięg), w
+wielomodzie — różnymi drogami (odległość mniejsza).
 
 | | Jednomodowy (SMF) | Wielomodowy (MMF) |
 |---|---|---|
@@ -260,25 +224,23 @@ drogami i dochodzą nierównocześnie — dlatego odległość jest mniejsza.
 | Zasięg | dziesiątki km | setki m – 2 km |
 | Kolor otoczki | żółty | pomarańczowy (OM1/2), turkusowy (OM3/4) |
 
-- Plusy: **pełna odporność na zakłócenia elektromagnetyczne**, duże
-  odległości i szybkość. Minus: **drogie elementy aktywne** — dlatego
-  rzadko w LAN do stanowisk roboczych.
-- Złącza: **SC** (kwadratowe), **LC** (małe), **ST** (bajonet: włożyć i
-  obrócić), FC, MT-RJ.
-- **Pigtail** — krótki kabel ze złączem, przyspawany do włókna
-  **spawarką światłowodową** łukiem elektrycznym.
-- Przecinarka (cleaver) — **cięcie włókna**: daje idealnie równy czołek
-  przed spawaniem.
+- Plusy: **pełna odporność na zakłócenia elektromagnetyczne**, zasięg i
+  szybkość. Minus: **drogie elementy aktywne** — rzadko w LAN do
+  stanowisk roboczych.
+- Złącza: **SC** (kwadratowe), **LC** (małe), **ST** (bajonet), FC, MT-RJ.
+- **Pigtail** — krótki kabel ze złączem, przyspawany **spawarką
+  światłowodową** łukiem elektrycznym.
+- Przecinarka (cleaver) — **cięcie włókna**: równy czołek przed spawaniem.
 - Testowanie — **reflektometr optyczny (OTDR)**, miernik mocy.
 - Miedź ↔ światłowód: **konwerter mediów** lub moduł SFP.
 
-**Przykład.** Na zdjęciu żółty kabel z małymi zdwojonymi złączami →
-światłowód jednomodowy, złącza LC.
+**Przykład.** Żółty kabel z małymi zdwojonymi złączami → światłowód
+jednomodowy, złącza LC.
 
 **Pułapki na egzaminie**
 
 - 9 µm — jednomodowy, 50/62,5 µm — wielomodowy (cieńszy = dalej).
-- SC — złącze światłowodowe, a nie „złącze do koncentryka” (tam BNC).
+- SC — złącze światłowodowe, a nie koncentryczne (tam BNC).
 
 **Sprawdź się**
 
@@ -291,20 +253,17 @@ drogami i dochodzą nierównocześnie — dlatego odległość jest mniejsza.
 
 ## Kabel koncentryczny
 
-**Prostymi słowami.** Koncentryk — jedna żyła w centrum, wokół izolacja i
-ekran-oplot, jak w kablu antenowym telewizora. Kiedyś budowano nim
-sieci-magistrale, teraz został w TV i telewizyjnym Internecie.
-
-- **RG-58** (50 Ω) — 10BASE2, złącza **BNC**, T-konnektor, **terminator BNC
-  50 Ω** (zaślepka na końcach magistrali). Wyszedł z użycia przez
-  **maks. 10 Mb/s**.
+- **RG-58** (50 Ω) — 10BASE2, złącza **BNC**, T-konnektor, **terminator
+  BNC 50 Ω** na końcach magistrali. Wyszedł z użycia przez **maks.
+  10 Mb/s**.
 - RG-6 (75 Ω) — TV/telewizyjny Internet, złącze F.
 - **HFC** — hybryda światłowodu i koncentryka (telewizja kablowa +
-  Internet): do osiedla idzie światłowód, do mieszkania — koncentryk.
+  Internet): do osiedla światłowód, do mieszkania — koncentryk.
 
 **Pułapki na egzaminie**
 
-- Dlaczego RG-58 nie jest już używany? Nie „przez cenę”, a przez **10 Mb/s**.
+- Dlaczego RG-58 nie jest już używany? Nie „przez cenę”, a przez
+  **10 Mb/s**.
 - 50 Ω — sieć (RG-58), 75 Ω — telewizor (RG-6).
 
 **Sprawdź się**
@@ -316,15 +275,13 @@ sieci-magistrale, teraz został w TV i telewizyjnym Internecie.
 
 ## Okablowanie strukturalne
 
-**Prostymi słowami.** To kable budynku ułożone „po regułach”, jak
-wodociąg: główny pion (magistrala) idzie od głównej szafy do szaf na
-kondygnacjach, a od szafy kondygnacyjnej do każdej rozetki w pokojach
-idzie okablowanie poziome. Normy określają, ile metrów można ciągnąć i
-ile rozetek stawiać, aby sieć działała na pewno.
+**Prostymi słowami.** Magistrala idzie od głównej szafy do szaf
+kondygnacyjnych, od szafy kondygnacyjnej do rozetek — okablowanie
+poziome; normy określają metraże i liczbę rozetek.
 
-Normy: **PN-EN 50173** (projektowanie, reguły budowy, parametry,
-testowanie), **PN-EN 50174** (montaż), PN-EN 50346 (badania),
-**TIA/EIA-568**, ISO/IEC 11801. EN 50167 — kabel **poziomy**.
+Normy: **PN-EN 50173** (projektowanie, parametry, testowanie),
+**PN-EN 50174** (montaż), PN-EN 50346 (badania), **TIA/EIA-568**,
+ISO/IEC 11801. EN 50167 — kabel **poziomy**.
 
 | Element | Nazwa | Opis |
 |---|---|---|
@@ -338,30 +295,27 @@ testowanie), **PN-EN 50174** (montaż), PN-EN 50346 (badania),
 
 - Kabel poziomy (panel ↔ gniazdo) — **maks. 90 m**.
 - Przewody (patchcord przy komputerze + przewód krosowy w szafie, A+C) —
-  **≤ 10 m** łącznie; cały kanał — **100 m**. Logika: 90 + 10 = 100 m —
-  granica Ethernetu.
-- **1 punkt (podwójne gniazdo 2×RJ45) na 10 m²** biura. Przykład:
-  8×5 m = 40 m² → **4 podwójne gniazda**.
+  **≤ 10 m**; cały kanał — **100 m** (90 + 10 — granica Ethernetu).
+- **1 punkt (podwójne gniazdo 2×RJ45) na 10 m²** biura: 8×5 m = 40 m² →
+  **4 podwójne gniazda**.
 - **1 FD na kondygnację** (do ~1000 m²): 3 kondygnacje po 800 m² →
   **3 punkty**.
 - **Rozplot pary ≤ 13 mm** — dalej skręcenie przestaje tłumić zakłócenia
   (rośnie NEXT).
-- Promień zgięcia UTP ≥ 4 średnice (przy montażu 8) — ostry zgień
-  zagniata pary.
+- Promień zgięcia UTP ≥ 4 średnice (przy montażu 8).
 - Szafa 19" (rack), wysokość w **U** (1U = 44,45 mm); panel krosowy 1U,
   **organizator kabli**, półki, PDU.
 - Dokumentacja powykonawcza zawiera **wyniki testów sieci**.
 
 ### Przykład: liczymy gniazda i punkty
 
-Zadanie: sala 6 m × 7 m. Ile podwójnych gniazd?
+Sala 6 m × 7 m, ile podwójnych gniazd?
 
 1. Powierzchnia: 6 · 7 = 42 m².
-2. 1 podwójne gniazdo na 10 m²: 42 / 10 = 4,2.
-3. Zaokrąglamy w górę (część powierzchni też trzeba obsłużyć) → **5** gniazd.
+2. 1 gniazdo na 10 m²: 42 / 10 = 4,2.
+3. Zaokrąglamy w górę → **5** gniazd.
 
-Zadanie: budynek 2 kondygnacje po 600 m². Ile FD? Każda kondygnacja
-mniejsza niż 1000 m² → po jednym na kondygnację → **2**.
+Budynek 2 kondygnacje po 600 m²: każda < 1000 m² → po jednym FD → **2**.
 
 **Pułapki na egzaminie**
 
@@ -380,16 +334,11 @@ mniejsza niż 1000 m² → po jednym na kondygnację → **2**.
 
 ## Parametry i testy kabla
 
-**Prostymi słowami.** Gotową linię sprawdza się jak wodociąg: czy nie ma
-przerwy, czy nie złączono rur, które nie powinny (zwarcie), czy nie
-traci się „ciśnienie” (tłumienie) i czy nie „słychać” sąsiedniej
-rozmowy (przesłuchy).
-
-- **Tłumienie (attenuation)** — **spadek mocy sygnału** w parze. Im
-  dłuższy kabel, tym większe tłumienie.
-- **NEXT** (Near End Crosstalk, **przenik zbliżny**) — przesłuch z jednej
-  pary na sąsiednią **na tym samym końcu**; w dB — różnica mocy w parze
-  źródłowej i wywołanej. Większa liczba dB → lepiej (przesłuch słabszy).
+- **Tłumienie (attenuation)** — **spadek mocy sygnału** w parze; im
+  dłuższy kabel, tym większe.
+- **NEXT** (Near End Crosstalk, **przenik zbliżny**) — przesłuch między
+  parami **na tym samym końcu**; w dB — większa liczba → lepiej
+  (przesłuch słabszy).
 - FEXT — przenik zdalny (na dalszym końcu); PS-NEXT — sumaryczny; ACR —
   tłumienie/przejściowe; return loss — tłumienie odbiciowe.
 - **Przesłuch (przenik)** — przenikanie sygnału między sąsiednimi parami.
@@ -397,14 +346,12 @@ rozmowy (przesłuchy).
   przerwy, zwarcia, zamienione/rozdzielone pary.
 - Testy statyczne wykrywają **przerwy**.
 - Dwie LED świecą jednocześnie na bloku głównym i nie świecą na zdalnym →
-  **zwarcie**: prąd „skraca” drogę, nie docierając do drugiego końca.
-- Miejsce uszkodzenia kabla miedzianego — **reflektometr (TDR)**;
-  światłowodu — **OTDR**. Reflektometr wysyła impuls i po czasie powrotu
-  echa liczy odległość.
+  **zwarcie**.
+- Miejsce uszkodzenia: miedź — **reflektometr (TDR)**, światłowód —
+  **OTDR** (po czasie echa liczy odległość).
 
-**Przykład.** Tester: na bloku głównym LED 3 i 6 świecą razem, na zdalnym
-nie świecą → żyły 3 i 6 zwarte. Jeśli LED 4 nie świeci ani tu, ani tam →
-przerwa żyły 4.
+**Przykład.** LED 3 i 6 świecą razem na bloku głównym, na zdalnym nie →
+żyły 3 i 6 zwarte. LED 4 nie świeci nigdzie → przerwa żyły 4.
 
 **Pułapki na egzaminie**
 
@@ -421,11 +368,8 @@ przerwa żyły 4.
 
 ## Narzędzia
 
-**Prostymi słowami.** Do każdego złącza — swoje narzędzie. Wtyk RJ45 na
-końcu kabla **zaciska się** (zaciskarka). Żyły do rozetki i panelu
-krosowego **wbija się** narzędziem uderzeniowym w styki nożowe. Jeśli na
-zdjęciu szczypce z gniazdem pod wtyk — to zaciskarka; rączka z ostrzem na
-końcu — narzędzie uderzeniowe.
+**Prostymi słowami.** Wtyk RJ45 **zaciska się** (zaciskarka), żyły do
+rozetki i panelu krosowego **wbija się** narzędziem uderzeniowym.
 
 | Narzędzie | Nazwa | Przeznaczenie |
 |---|---|---|
@@ -439,8 +383,7 @@ końcu — narzędzie uderzeniowe.
 | Spawarka | spawarka światłowodowa | spawanie włókna łukiem |
 
 **Przykład.** „Którym narzędziem zarabia się przewody w module
-Keystone?” → Keystone — gniazdo, żyły wbija się → **narzędzie
-uderzeniowe**.
+Keystone?” → żyły wbija się → **narzędzie uderzeniowe**.
 
 **Pułapki na egzaminie**
 
@@ -456,13 +399,9 @@ uderzeniowe**.
 
 ## Kosztorys
 
-**Prostymi słowami.** Kosztorys to suma materiałów i robocizny. Licz
-częściami: ile kabla, ile wtyków, ile godzin — i dopiero na końcu dodaj
-VAT.
-
 - 20 krosówek po 1,5 m przy 1 zł/m i wtyku 0,50 zł: kabel 20·1,5 =
-  30 zł + wtyki 40·0,5 = 20 zł → **50 zł**. Uwaga: wtyków dwa razy więcej
-  niż krosówek — każda ma dwa końce.
+  30 zł + wtyki 40·0,5 = 20 zł → **50 zł** (wtyków dwa razy więcej —
+  dwa końce krosówki).
 - Katalog KNR (Katalog Nakładów Rzeczowych) — do **kosztorysu prac**:
   czas (r-g, roboczogodziny) × stawka.
 - Brutto = netto × 1,23 (VAT 23 %).
@@ -486,9 +425,6 @@ VAT.
    <details><summary>Odpowiedź</summary>Pomnożyć przez 1,23 (VAT 23 %).</details>
 
 ## Częste pułapki na egzaminie
-
-**Prostymi słowami.** Krótka ściąga. Jeśli punkt jest niejasny — wróć do
-sekcji wyżej, tam wyjaśniono „dlaczego”.
 
 - Poziom **90 m**, przewody **10 m**, cały kanał **100 m**; rozplot
   **13 mm**.

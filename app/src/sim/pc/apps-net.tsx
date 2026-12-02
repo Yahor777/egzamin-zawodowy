@@ -466,8 +466,8 @@ function Ncpa() {
   const items = (a: PcAdapter) => {
     const live = linked(a, network)
     return [
-      a.enabled ? { label: 'Wyłącz', onClick: () => setAd(a.id, { enabled: false }) } : { label: 'Włącz', bold: true, onClick: () => setAd(a.id, { enabled: true }) },
       { label: 'Stan', bold: a.enabled && live, disabled: !a.enabled || !live, onClick: () => api.open('adstatus', a.id) },
+      a.enabled ? { label: 'Wyłącz', onClick: () => setAd(a.id, { enabled: false }) } : { label: 'Włącz', bold: true, onClick: () => setAd(a.id, { enabled: true }) },
       { label: 'Diagnozuj', onClick: () => diag(a) },
       { sep: true },
       { label: 'Połączenia mostkowe', disabled: true },
@@ -487,7 +487,6 @@ function Ncpa() {
   return (
     <div className="ncpa">
       <div className="xp-cmdbar">
-        <button className="xp-cmd">Organizuj ▾</button>
         {ad && (
           <>
             <button className="xp-cmd" onClick={() => setAd(ad.id, { enabled: !ad.enabled })}>
@@ -963,7 +962,7 @@ export function Ipv4Props({ arg, close }: WinProps) {
           </div>
           <div className="ip-foot">
             <label className="w-check">
-              <input type="checkbox" checked={f.validate} onChange={(e) => set({ validate: e.target.checked })} /> Sprawdź przy zakończeniu poprawność ustawień
+              <input type="checkbox" checked={f.validate} onChange={(e) => set({ validate: e.target.checked })} /> Sprawdź poprawność ustawień przy zakończeniu
             </label>
             <button className="w-btn" onClick={() => api.open('ipv4adv', a.id)}>
               Zaawansowane...

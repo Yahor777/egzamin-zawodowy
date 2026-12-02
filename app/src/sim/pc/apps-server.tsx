@@ -323,7 +323,7 @@ export function ServerManager({ arg, setArg }: WinProps) {
                     <div className="c">DOWIEDZ SIĘ WIĘCEJ</div>
                   </div>
                   <div className="sv-w-m">
-                    {tile(1, 'Konfiguruj ten serwer lokalny', () => setArg('local'), true)}
+                    {tile(1, 'Skonfiguruj ten serwer lokalny', () => setArg('local'), true)}
                     {tile(2, 'Dodaj role i funkcje', () => api.open('srvroles'))}
                     {tile(3, 'Dodaj inne serwery do zarządzania', () => void show('Menedżer serwera', 'Do tego ćwiczenia jest dostępny tylko serwer lokalny.', 'info'))}
                     {tile(4, 'Utwórz grupę serwerów', () => void show('Menedżer serwera', 'Do tego ćwiczenia jest dostępny tylko serwer lokalny.', 'info'))}
@@ -470,7 +470,7 @@ export function AddRoles({ close }: WinProps) {
   const pages: [string, string][] = [
     ['start', 'Zanim rozpoczniesz'],
     ['type', 'Typ instalacji'],
-    ['server', 'Wybieranie serwera'],
+    ['server', 'Wybór serwera'],
     ['roles', 'Role serwera'],
     ['features', 'Funkcje'],
     ...introRoles.flatMap((r): [string, string][] => [...(r.intro ? [[`r:${r.id}`, r.introTitle ?? r.name] as [string, string]] : []), ...(r.svc ? [[`rs:${r.id}`, 'Usługi ról'] as [string, string]] : [])]),
@@ -894,7 +894,7 @@ export function AddRoles({ close }: WinProps) {
             ))}
           </ul>
           <Check on={tools} onChange={setTools}>
-            Dołącz narzędzia do zarządzania (jeśli ma zastosowanie)
+            Dołącz narzędzia do zarządzania (jeśli dotyczy)
           </Check>
         </SvModal>
       )}
