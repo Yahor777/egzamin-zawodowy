@@ -81,6 +81,7 @@ const E = (...t: string[]): Line[] => t.map((x) => ({ t: x, k: 'err' as const })
 const W = (...t: string[]): Line[] => t.map((x) => ({ t: x, k: 'warn' as const }))
 
 export const CMD_BANNER = ['Microsoft Windows [Version 10.0.22631.4460]', '(c) Microsoft Corporation. Wszelkie prawa zastrzeżone.', '']
+export const CMD_BANNER_SRV = ['Microsoft Windows [Version 10.0.20348.2227]', '(c) Microsoft Corporation. Wszelkie prawa zastrzeżone.', '']
 export const PS_BANNER = [
   'Windows PowerShell',
   'Copyright (C) Microsoft Corporation. Wszelkie prawa zastrzeżone.',
