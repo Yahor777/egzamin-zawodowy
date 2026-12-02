@@ -51,10 +51,10 @@ Płyta **B85** → gniazdo **LGA 1150** = Core i 4–5 gen; FX-8300 — AM3+; Ry
 
 ### Pułapki na egzaminie
 
-- Czas procesorem przydziela **system operacyjny**, nie BIOS.
-- Odblokowany mnożnik**. Pierwsza cyfra numeru — **generacja**, nie rdzenie; przyrostek **K** — podkręcanie.
-- Hyper-Threading **nie** dodaje fizycznych rdzeni: 1 rdzeń, 2 wątki.
-- L1 — najmniejsza, ale **najszybsza** cache, nie najwolniejsza.
+- Czas procesora procesom przydziela **system operacyjny**, nie BIOS i nie sam procesor.
+- Litera **K** — nie „kompaktowy”, a **odblokowany mnożnik**. Pierwsza cyfra numeru — **generacja**, nie liczba rdzeni.
+- Hyper-Threading **nie** dodaje fizycznych rdzeni: rdzeń 1, wątki 2.
+- L1 — najmniejsza, ale **najszybsza** pamięć podręczna, nie najwolniejsza.
 - AM2+ wstecznie zgodny z AM2; gniazda Intel o różnych numerach niezgodne.
 
 ### Sprawdź się
@@ -103,8 +103,10 @@ Obudowa SFF, miejsce ok. 18×18 cm: ATX (305 mm) i microATX (244 mm) > 180 mm �
 
 ### Pułapki na egzaminie
 
-- CPU ↔ RAM ↔ grafika — **mostek północny**; USB, SATA, dźwięk — południowy.
-- DAC — **odtwarzanie**, ADC — nagrywanie; SLI — NVIDIA, CrossFire — AMD; PXE — **przez sieć**.
+- CPU ↔ RAM ↔ karta graficzna — **mostek północny**, nie południowy; USB, SATA, dźwięk — południowy.
+- DAC — **odtwarzanie**, ADC — nagrywanie; „GPU w karcie dźwiękowej” — błąd.
+- SLI — u NVIDIA, CrossFire — u AMD; nie mylić producentów.
+- PXE — uruchamianie **przez sieć**, nie z pendrive'a/dysku.
 
 ### Sprawdź się
 
@@ -167,11 +169,12 @@ Zapis `CL-tRCD-tRP-tRAS`, np. 15-15-15-35. **CL (CAS Latency)** — **czas dost�
 ### Pułapki na egzaminie
 
 - **PC3-16000** = 16 000 **MB/s** (≈ 16 GB/s), nie 16 000 MHz.
-- DDR3 = 1,5 V, **DDR3L = 1,35 V**, **DDR4 = 1,2 V**.
-- „Oba zbocza sygnału zegarowego" — **DDR**, nie SDR.
-- **CL** = czas dostępu, nie częstotliwość ani pojemność.
-- Kasowanie **ultrafioletem** — **EPROM**; elektrycznie — EEPROM.
-- Windows 32-bit + 8 GB = widać ok. 4 GB. Płyta z ECC — moduł też **ECC**.
+- DDR3 = 1,5 V, **DDR3L = 1,35 V**, **DDR4 = 1,2 V** — mylą „L” i DDR4.
+- „Dane na obu zboczach sygnału zegarowego” — **DDR**, nie SDR.
+- **CL** = czas dostępu (opóźnienie), nie częstotliwość ani pojemność.
+- Kasowanie **ultrafioletem** — EPROM; elektrycznie — EEPROM.
+- Windows 32-bit + 8 GB = widać ok. 4 GB.
+- Płyta serwerowa z ECC — moduł też **ECC**; zwykły nie pasuje.
 
 ### Sprawdź się
 
@@ -230,9 +233,11 @@ PCIe x16 + 6-pin + 8-pin = 75 + 75 + 150 = **300 W** maks.
 
 ### Pułapki na egzaminie
 
-- **PCI — równoległa 32 bit**, nie szeregowa. **PCIe — szeregowa i full duplex**, nie half duplex.
-- 4 GB/s w każdą stronę — **PCIe 1.0 x16** (lub 2.0 x8, 3.0 x4). Tabela — **na jedną linię i w jedną stronę**.
-- AGP — tylko karta graficzna.
+- **PCI — równoległa 32 bit**, nie szeregowa.
+- **PCIe — szeregowa i full duplex**, nie half duplex.
+- 4 GB/s w każdą stronę — **PCIe 1.0 x16** (lub 2.0 x8, 3.0 x4).
+- Szybkość w tabeli — **na jedną linię i w jedną stronę**; dla złącza × liczba linii.
+- AGP — tylko karta graficzna, sieciowej nie włożysz.
 
 ### Sprawdź się
 
@@ -308,9 +313,12 @@ Jedna **zatoka** 2,5" → drugi dysk **M.2 (NVMe)** lub **mSATA**; 4 TB > 2 TB �
 
 ### Pułapki na egzaminie
 
-- **IDE/PATA — równoległy**, Molex; SATA — szeregowy. **eSATA nie daje zasilania** (tylko eSATAp).
-- SATA III = 6 **Gb/s** (≈ 600 MB/s) — bity vs bajty. MTBF — niezawodność, **nie szybkość**.
-- SSD **nie defragmentuje się**. MBR: maks. 4 podstawowe, rozszerzona tylko jedna; > 2 TB → GPT.
+- **IDE/PATA — równoległy**, zasilanie Molex; SATA — szeregowy.
+- **eSATA nie daje zasilania** urządzeniu (tylko eSATAp).
+- SATA III = 6 **Gb/s** (≈ 600 MB/s) — nie mylić bitów i bajtów.
+- MTBF — niezawodność, **nie szybkość**.
+- SSD **nie defragmentuje się**.
+- MBR: maks. 4 podstawowe, rozszerzona tylko jedna; > 2 TB → GPT.
 - Formatowanie niskopoziomowe — producent, nie użytkownik.
 
 ### Sprawdź się
@@ -357,8 +365,11 @@ C — pojemność **najmniejszego** dysku (RAID 1 z 1 TB i 2 TB → 1 TB). RAID 
 
 ### Pułapki na egzaminie
 
-- **RAID 0 nie daje odporności na awarie**. RAID 1 = mirroring = **replikacja**; striping — RAID 0.
-- RAID 5 — **minimum 3** dyski. Pojemność po **najmniejszym** dysku. „RAID = backup niepotrzebny" — błędnie.
+- **RAID 0 nie daje odporności na awarie** — „RAID 0 = niezawodność” to błąd.
+- RAID 1 = mirroring = **replikacja**; striping — RAID 0.
+- RAID 5 wymaga **minimum 3** dysków, nie 2.
+- Pojemność liczy się po **najmniejszym** dysku.
+- „RAID, więc backup niepotrzebny” — błędnie.
 
 ### Sprawdź się
 
@@ -418,7 +429,8 @@ Gdy nie ma obrazu, BIOS mówi dźwiękami. **Karta diagnostyczna POST** (PCI/PCI
 - AWARD **1 długi + 2 krótkie = karta graficzna**, nie RAM.
 - `CMOS checksum error` — bateria, nie dysk; **DEL** — Setup, F1 — kontynuuj.
 - Hibernacja (S4) — RAM **na dysk** (`hiberfil.sys`); sleep (S3) — dane w RAM.
-- ACPI — zarządzanie energią i konfiguracją. GRUB i LILO — programy rozruchowe **Linuksa**; NTLDR — Windows XP.
+- ACPI — zarządzanie energią i konfiguracją, nie „interfejs dysków".
+- GRUB i LILO — programy rozruchowe **Linuksa**; NTLDR — Windows XP.
 
 ### Sprawdź się
 
@@ -476,9 +488,12 @@ Gdy nie ma obrazu, BIOS mówi dźwiękami. **Karta diagnostyczna POST** (PCI/PCI
 
 ### Pułapki na egzaminie
 
-- Procesor — **ATX12V 4/8-pin (EPS)**, nie Molex i nie PCI-E. Dysk IDE — **Molex**, SATA — SATA 15-pin, FDD — Berg.
-- Żółty = +12 V, czerwony = +5 V, pomarańczowy = +3,3 V. **OTP — przegrzanie**, OCP — prąd, OVP — napięcie.
-- 450 W = **0,45 kW**, nie 4,5 kW. Moc zasilacza ≠ prosta suma wierszy tabeli — combined.
+- Procesor zasilany z **ATX12V 4/8-pin (EPS)**, nie Molex i nie PCI-E.
+- Dysk IDE — **Molex**, dysk SATA — SATA 15-pin, stacja dyskietek — Berg.
+- Żółty = +12 V, czerwony = +5 V, pomarańczowy = +3,3 V.
+- **OTP — przegrzanie**, OCP — prąd, OVP — napięcie.
+- 450 W = **0,45 kW**, nie 4,5 kW.
+- Moc zasilacza — nie prosta suma wierszy: uwzględniaj combined.
 
 ### Sprawdź się
 
@@ -515,8 +530,9 @@ Restart po 10 min gry, kurz, wolny wentylator: odłączyć od sieci → sprężo
 
 ### Pułapki na egzaminie
 
-- Samowolny twardy reset — **przegrzania CPU**, nie wirus.
-- Na pamięci karty graficznej — **taśmą termoprzewodzącą**, nie pastą. Chłodzenie pasywne — **bez wentylatora**.
+- Samowolny twardy reset — objaw **przegrzania CPU**, nie wirus.
+- Na pamięci karty graficznej — **taśmą termoprzewodzącą**, nie pastą (pasta nie trzyma radiatora).
+- Chłodzenie pasywne — **bez wentylatora**.
 
 ### Sprawdź się
 
@@ -547,7 +563,8 @@ Brak czerwonego, obraz miga przy ruszaniu pokrywą → to, co się zgina: **taś
 ### Pułapki na egzaminie
 
 - Paski i znikający kolor — taśma matrycy, nie sterownik/karta graficzna (gdy zależy od położenia pokrywy).
-- Ciemny ekran przy widocznym obrazie — podświetlenie/inwerter. Kolejność: **najpierw bateria**, potem zasilanie.
+- Ciemny ekran przy widocznym obrazie — podświetlenie/inwerter.
+- Kolejność przygotowania: **najpierw bateria**, potem zasilanie sieciowe.
 - Bez opaski i maty antystatycznej RAM się nie wymienia.
 
 ### Sprawdź się
@@ -614,8 +631,10 @@ Linux: `lshw` — sprzęt; `lscpu` — CPU; `dmidecode` — BIOS; `hdparm -T /de
 
 ### Pułapki na egzaminie
 
-- Kształt sygnału — **oscyloskop**, nie multimetr. Moc — **watomierz**, nie woltomierz.
-- Kondensator — **bierny**, tranzystor — **czynny**. chkdsk/fsck — **strukturę logiczną** systemu plików.
+- Kształt sygnału — **oscyloskop**, nie multimetr.
+- Moc — **watomierz**, nie woltomierz (różnią się jedną literą).
+- Kondensator — element **bierny**, tranzystor — **czynny**.
+- chkdsk/fsck — **strukturę logiczną** systemu plików, nie „czyszczą wirusy”.
 - Odzyskiwanie: **nie** formatować i **nie** instalować na tym samym dysku.
 
 ### Sprawdź się
@@ -638,7 +657,16 @@ Linux: `lshw` — sprzęt; `lscpu` — CPU; `dmidecode` — BIOS; `hdparm -T /de
 
 ### Podsumowanie
 
-- **PC3-16000** = 16 GB/s; EPROM — **ultrafiolet**; **Fragmentacja** — niesąsiadujące klastry; **DDR4 = 1,2 V, DDR3L = 1,35 V, DDR3 = 1,5 V**; **MTBF nie wpływa na wydajność**; **RAID 0** — bez odporności; **PCI — równoległa 32 bit**; PCIe — **szeregowa full duplex**; eSATA — **bez zasilania**; MBR — **4 podstawowe**/2 TB; AWARD **1 długi + 2 krótkie = karta graficzna**; CMOS → bateria.
+- **PC3-16000** = 16 000 MB/s = **16 GB/s**, nie 16000 MHz.
+- Kasowanie **ultrafioletem** — **EPROM**; elektrycznie — EEPROM.
+- **Fragmentacja** — pliki na niesąsiadujących klastrach; defragmentacja — leczenie.
+- **DDR4 = 1,2 V, DDR3L = 1,35 V, DDR3 = 1,5 V**; DDR — na obu zboczach.
+- **CL** — czas dostępu; **MTBF nie wpływa na wydajność**.
+- **RAID 0** — brak odporności; RAID 1 — replikacja; 3 dyski — **RAID 5**.
+- PCIe — **szeregowa full duplex**; **PCI — równoległa 32 bit**; 4 GB/s w każdą stronę = **PCIe 1.0 x16**.
+- eSATA/SATA — **bez zasilania** urządzenia zewnętrznego; IDE — z **Molex**.
+- MBR — maks. **4 podstawowe** i 2 TB; 3 TB → **GPT**.
+- AWARD **1 długi + 2 krótkie = karta graficzna**; CMOS checksum → bateria, DEL → BIOS.
 
 ### Sprawdź się
 
