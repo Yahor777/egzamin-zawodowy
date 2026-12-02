@@ -297,7 +297,16 @@ Fotodrukarka w kurzu, głowica jeździ ciężko: zewnątrz — pianka; wewnątrz
 ### Prostymi słowami
 Przejdź po liście i dla każdego punktu powiedz „dlaczego”; nie wychodzi — wróć do sekcji.
 ### Podsumowanie
-- Laser: **ładowanie → naświetlanie → wywoływanie → przenoszenie → utrwalanie → czyszczenie**; reszta — jak w sekcjach wyżej.
+- Laser: **ładowanie → naświetlanie → wywoływanie → przenoszenie → utrwalanie → czyszczenie**; utrwalanie — **rozgrzane wałki (fuser)**.
+- Jasne/ciemne obszary, paski, powtarz. wady → **bęben światłoczuły**; nierównomierny toner → **wałek magnetyczny**.
+- Blady wydruk → **kończy się toner**, nie kabel/sterownik.
+- Wiele dysz → **atramentowa**; **traktor** i **taśma barwiąca** → igłowa.
+- **Termotransferowa** topi taśmę (etykiety); **termiczna** — tylko papier termiczny.
+- Lustra — **tylko laserowa**; czyszczenie głowicy — **tylko atramentowa**.
+- 3D — **filament**/**żywica światłoutwardzalna**; solwentowy — **farba na bazie rozpuszczalników**; tekstylia — **atrament sublimacyjny**.
+- **PostScript** — niezależny od urządzenia i systemu; druk do pliku → **.prn**, port FILE.
+- Bębnowy — **fotopowielacze**; CIS — **trójkolorowe LED**; muara → **odrastrowanie**.
+- Orientacja/stron na arkusz → **Preferencje drukowania**; czas dostępności → **Zaawansowane** we Właściwościach.
 ### Sprawdź się
 **1.** Który etap druku laserowego następuje zaraz po ładowaniu?
 <details><summary>Odpowiedź</summary>Naświetlanie — laser zdejmuje ładunek w miejscach obrazu.</details>
