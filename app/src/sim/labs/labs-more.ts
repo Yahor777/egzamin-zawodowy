@@ -92,7 +92,7 @@ const lab_26_06_02: Lab = {
   code: 'INF.02-02-26.06-SG',
   title_ru: 'WAN /29, DHCP с резервом, VLAN 3, группа и пользователь в Linux',
   title_pl: 'WAN /29, DHCP z rezerwacją, VLAN 3, grupa i konto w Linuksie',
-  summary_ru: 'Лист июня 2026. Роутер с WAN /29 и резервированием для сервера, свитч с VLAN 3 (порты 1–3), Linux-станция: статический адрес, группа Technicy и пользователь Student1. Часть с Windows Server (имя SERWER5, принтер, IIS + FTP) и FileZilla — см. разбор листа.', summary_pl: `Liść czerwiec 2026. ruter z WAN/29 i rezerwacją dla serwera, przełącznik z VLAN 3 (porty 1-3), stacja Linux: adres statyczny, grupa Technicy i użytkownik Student1. Część z Windows Server (nazwa SERWER5, drukarka, IIS + FTP) i FileZilla - patrz analiza arkusza.`,
+  summary_ru: 'Лист июня 2026. Роутер с WAN /29 и резервированием для сервера, свитч с VLAN 3 (порты 1–3), Linux-станция: статический адрес, группа Technicy и пользователь Student1. Часть с Windows Server (имя SERWER5, принтер, IIS + FTP) и FileZilla — см. разбор листа.', summary_pl: `Arkusz z czerwca 2026. ruter z WAN/29 i rezerwacją dla serwera, przełącznik z VLAN 3 (porty 1-3), stacja Linux: adres statyczny, grupa Technicy i użytkownik Student1. Część z Windows Server (nazwa SERWER5, drukarka, IIS + FTP) i FileZilla - patrz analiza arkusza.`,
   station: 5,
   guide: 'inf02-2026-06-02',
   devices: {
@@ -199,7 +199,7 @@ const lab_26_06_05: Lab = {
   code: 'INF.02-05-26.06-SG',
   title_ru: 'WAN /30, резерв для Linux-станции, группа, пользователь и tar',
   title_pl: 'WAN /30, rezerwacja dla stacji Linux, grupa, konto i archiwum tar',
-  summary_ru: 'Лист июня 2026. Роутер (WAN /30, LAN .5, DHCP с резервом .12), свитч, Linux-станция по DHCP с группой uczniowie и пользователем egzamin, Windows Server со статическим LAN_S. Часть с IIS (witryna egzamin), принтером и сметой — см. разбор листа. Linux-станция получает адрес от DHCP роутера по-настоящему (резерв .12) — после `sudo netplan apply` смотри `ip a`.', summary_pl: `Liść czerwiec 2026. ruter (WAN /30, LAN .5, DHCP z rezerwą .12), przełącznik, stacja Linux poprzez DHCP z grupą uczniów i użytkownikiem egzaminacyjnym, Windows Server ze statyczną siecią LAN_S. Część z IIS (witryna egzaminu), drukarką i kosztorysem - patrz analiza arkusza. Stacja Linux otrzymuje prawdziwy adres z rutera DHCP (rezerwa .12) - po \`sudo netplan Apply\` zobacz \`ip a\`.`,
+  summary_ru: 'Лист июня 2026. Роутер (WAN /30, LAN .5, DHCP с резервом .12), свитч, Linux-станция по DHCP с группой uczniowie и пользователем egzamin, Windows Server со статическим LAN_S. Часть с IIS (witryna egzamin), принтером и сметой — см. разбор листа. Linux-станция получает адрес от DHCP роутера по-настоящему (резерв .12) — после `sudo netplan apply` смотри `ip a`.', summary_pl: `Arkusz z czerwca 2026. ruter (WAN /30, LAN .5, DHCP z rezerwą .12), przełącznik, stacja Linux poprzez DHCP z grupą uczniów i użytkownikiem egzaminacyjnym, Windows Server ze statyczną siecią LAN_S. Część z IIS (witryna egzaminu), drukarką i kosztorysem - patrz analiza arkusza. Stacja Linux otrzymuje prawdziwy adres z rutera DHCP (rezerwa .12) - po \`sudo netplan Apply\` zobacz \`ip a\`.`,
   station: 5,
   guide: 'inf02-2026-06-05',
   devices: {
@@ -293,7 +293,7 @@ const lab_26_06_08: Lab = {
   code: 'INF.02-08-26.06-SG',
   title_ru: 'Wi-Fi на роутере, резерв, VLAN 2 и 3, два интерфейса сервера',
   title_pl: 'Wi-Fi na ruterze, rezerwacja, VLAN 2 i 3, dwa interfejsy serwera',
-  summary_ru: 'Лист июня 2026. Роутер: WAN /30, LAN 172.20.250.1, DHCP с резервом для сервера, Wi-Fi EGZAMIN_05 (WPA2-PSK AES, канал 5). Свитч с двумя VLAN. Сервер: LAN1 по DHCP, LAN2 статический. Часть с Windows Server (AD egzamin05.local, общий принтер, папка Projekty) и Wi-Fi-станцией — см. разбор листа.', summary_pl: `Liść czerwiec 2026. ruter: WAN /30, LAN 172.20.250.1, DHCP z kopią zapasową serwera, Wi-Fi EGZAMIN_05 (WPA2-PSK AES, kanał 5). Przełącznik z dwiema sieciami VLAN. Serwer: LAN1 przez DHCP, LAN2 statycznie. Część z Windows Serverem (AD egzamin05.local, udostępniona drukarka, folder Projekty) i stacją Wi-Fi - patrz analiza arkusza.`,
+  summary_ru: 'Лист июня 2026. Роутер: WAN /30, LAN 172.20.250.1, DHCP с резервом для сервера, Wi-Fi EGZAMIN_05 (WPA2-PSK AES, канал 5). Свитч с двумя VLAN. Сервер: LAN1 по DHCP, LAN2 статический. Часть с Windows Server (AD egzamin05.local, общий принтер, папка Projekty) и Wi-Fi-станцией — см. разбор листа.', summary_pl: `Arkusz z czerwca 2026. ruter: WAN /30, LAN 172.20.250.1, DHCP z kopią zapasową serwera, Wi-Fi EGZAMIN_05 (WPA2-PSK AES, kanał 5). Przełącznik z dwiema sieciami VLAN. Serwer: LAN1 przez DHCP, LAN2 statycznie. Część z Windows Serverem (AD egzamin05.local, udostępniona drukarka, folder Projekty) i stacją Wi-Fi - patrz analiza arkusza.`,
   station: 5,
   guide: 'inf02-2026-06-08',
   devices: {
@@ -366,7 +366,7 @@ const lab_26_06_01: Lab = {
   code: 'INF.02-01-26.06-SG',
   title_ru: 'Резерв для LANZ, VLAN 2 и 4, сервер с двумя картами',
   title_pl: 'Rezerwacja dla LANZ, VLAN 2 i 4, serwer z dwiema kartami',
-  summary_ru: 'Лист июня 2026. Роутер раздаёт адрес серверу по резерву, свитч с VLAN 2 (порты 1–3) и VLAN 4 (порт 4). Сервер: LANZ по DHCP, LANW статический. Диагностика Linux, станция Windows (TESTY, диск M:, ресурс DRUGI), принтер, диск K: и смета — см. разбор листа. Пинг свитча из VLAN 2 в симуляторе не проверяется (управление свитчем — только VLAN 1).', summary_pl: `Liść czerwiec 2026. ruter przekazuje adres do serwera za pośrednictwem przełącznika rezerwowego z siecią VLAN 2 (porty 1–3) i VLAN 4 (port 4). Serwer: LANZ przez DHCP, LANW statyczny. Diagnostyka Linux, stacja Windows (TESTY, M: napęd, zasób DRUGI), drukarka, K: napęd i wycena - patrz analiza arkusza. W symulatorze nie jest sprawdzany ping przełączania z VLAN 2 (sterowanie przełącznikiem dotyczy tylko VLAN 1).`,
+  summary_ru: 'Лист июня 2026. Роутер раздаёт адрес серверу по резерву, свитч с VLAN 2 (порты 1–3) и VLAN 4 (порт 4). Сервер: LANZ по DHCP, LANW статический. Диагностика Linux, станция Windows (TESTY, диск M:, ресурс DRUGI), принтер, диск K: и смета — см. разбор листа. Пинг свитча из VLAN 2 в симуляторе не проверяется (управление свитчем — только VLAN 1).', summary_pl: `Arkusz z czerwca 2026. ruter przekazuje adres do serwera za pośrednictwem przełącznika rezerwowego z siecią VLAN 2 (porty 1–3) i VLAN 4 (port 4). Serwer: LANZ przez DHCP, LANW statyczny. Diagnostyka Linux, stacja Windows (TESTY, M: napęd, zasób DRUGI), drukarka, K: napęd i wycena - patrz analiza arkusza. W symulatorze nie jest sprawdzany ping przełączania z VLAN 2 (sterowanie przełącznikiem dotyczy tylko VLAN 1).`,
   station: 5,
   guide: 'inf02-2026-06-01',
   devices: {
@@ -432,7 +432,7 @@ const lab_26_01_04: Lab = {
   code: 'INF.02-04-26.01-SG',
   title_ru: 'Linux-станция: hostname, MAC, права 741; сервер с LAN Z/LAN W',
   title_pl: 'Stacja Linux: nazwa, MAC, prawa 741; serwer z LAN Z/LAN W',
-  summary_ru: 'Лист января 2026. Роутер без DHCP, свитч за сервером, Linux-станция со статикой, hostname stanowisko05, каталог ELEKTRONIKA с правами rwxr----x. Сервер Windows — две карты. AD (firma05.local, GPO Polityka, OU BIURO), обои, powitanie.bat — см. разбор листа.', summary_pl: `Liść styczeń 2026. ruter bez DHCP, przełącznik za serwerem, stacja Linux ze statyczną nazwą hosta stanowisko05, katalog ELEKTRONIKA z uprawnieniami rwxr----x. Serwer Windows - dwie karty. AD (firma05.local, GPO Polityka, OU BIURO), tapeta, powitanie.bat - patrz analiza arkusza.`,
+  summary_ru: 'Лист января 2026. Роутер без DHCP, свитч за сервером, Linux-станция со статикой, hostname stanowisko05, каталог ELEKTRONIKA с правами rwxr----x. Сервер Windows — две карты. AD (firma05.local, GPO Polityka, OU BIURO), обои, powitanie.bat — см. разбор листа.', summary_pl: `Arkusz ze stycznia 2026. ruter bez DHCP, przełącznik za serwerem, stacja Linux ze statyczną nazwą hosta stanowisko05, katalog ELEKTRONIKA z uprawnieniami rwxr----x. Serwer Windows - dwie karty. AD (firma05.local, GPO Polityka, OU BIURO), tapeta, powitanie.bat - patrz analiza arkusza.`,
   station: 5,
   guide: 'inf02-2026-01-04',
   devices: {
@@ -513,7 +513,7 @@ const lab_26_01_03: Lab = {
   code: 'INF.02-03-26.01-SG',
   title_ru: 'Apache: своя страница, каталог для www-data; станция Windows',
   title_pl: 'Apache: własna strona, katalog dla www-data; stacja Windows',
-  summary_ru: 'Лист января 2026. Linux-сервер со статикой и DNS localhost, второй интерфейс выключен, главная страница Apache заменяется файлом с флешки, каталог /kopie_strony отдаётся пользователю, от имени которого работает Apache. Windows: только сеть; принтер, пользователь EGZAMIN, политика паролей и bat-файлы — см. разбор листа.', summary_pl: `Liść styczeń 2026. Serwer Linux ze statycznym i lokalnym hostem DNS, wyłączony drugi interfejs, strona główna Apache zostaje zastąpiona plikiem z pendrive'a, katalog /kopie_strony zostaje przekazany użytkownikowi, w imieniu którego Apache działa. Windows: tylko sieć; drukarka, użytkownik EGZAMIN, polityka haseł i pliki bat - zobacz parsowanie arkusza.`,
+  summary_ru: 'Лист января 2026. Linux-сервер со статикой и DNS localhost, второй интерфейс выключен, главная страница Apache заменяется файлом с флешки, каталог /kopie_strony отдаётся пользователю, от имени которого работает Apache. Windows: только сеть; принтер, пользователь EGZAMIN, политика паролей и bat-файлы — см. разбор листа.', summary_pl: `Arkusz ze stycznia 2026. Serwer Linux ze statycznym i lokalnym hostem DNS, wyłączony drugi interfejs, strona główna Apache zostaje zastąpiona plikiem z pendrive'a, katalog /kopie_strony zostaje przekazany użytkownikowi, w imieniu którego Apache działa. Windows: tylko sieć; drukarka, użytkownik EGZAMIN, polityka haseł i pliki bat - zobacz parsowanie arkusza.`,
   station: 5,
   guide: 'inf02-2026-01-03',
   devices: {
@@ -610,7 +610,7 @@ const lab_25_06_05: Lab = {
   code: 'INF.02-05-25.06-SG',
   title_ru: 'LAN /28 и Wi-Fi; Linux: hostname, права 770/660, срок действия учётки',
   title_pl: 'LAN /28 i Wi-Fi; Linux: nazwa, prawa 770/660, data ważności konta',
-  summary_ru: 'Лист июня 2025. Роутер с LAN /28 и Wi-Fi Egzamin_05, Linux-сервер: статика, hostname PCserwer, каталог /home/zadanie, права 770/660, пользователь с датой истечения 15.02.2029, chown egzamin:root. На станции Windows — только настройки беспроводного адаптера; учётка uczen, квоты и Ctrl+Alt+Del — см. разбор листа. Станция подключается к Wi-Fi по-настоящему: значок сети в трее → Egzamin_05 → пароль.', summary_pl: `Liść czerwiec 2025. ruter z LAN /28 i Wi-Fi Egzamin_05, serwer Linux: statyczny, nazwa hosta PCserwer, katalog /home/zadanie, uprawnienia 770/660, użytkownik z datą ważności 15.02.2029, wybrany egzamin:root. Na stacji Windows - tylko ustawienia karty bezprzewodowej; uczen rachunkowość, kwoty i Ctrl+Alt+Del - patrz analiza arkusza. Stacja łączy się z Wi-Fi na prawdę: ikona sieci w zasobniku → Egzamin_05 → hasło.`,
+  summary_ru: 'Лист июня 2025. Роутер с LAN /28 и Wi-Fi Egzamin_05, Linux-сервер: статика, hostname PCserwer, каталог /home/zadanie, права 770/660, пользователь с датой истечения 15.02.2029, chown egzamin:root. На станции Windows — только настройки беспроводного адаптера; учётка uczen, квоты и Ctrl+Alt+Del — см. разбор листа. Станция подключается к Wi-Fi по-настоящему: значок сети в трее → Egzamin_05 → пароль.', summary_pl: `Arkusz z czerwca 2025. ruter z LAN /28 i Wi-Fi Egzamin_05, serwer Linux: statyczny, nazwa hosta PCserwer, katalog /home/zadanie, uprawnienia 770/660, użytkownik z datą ważności 15.02.2029, wybrany egzamin:root. Na stacji Windows - tylko ustawienia karty bezprzewodowej; uczen rachunkowość, kwoty i Ctrl+Alt+Del - patrz analiza arkusza. Stacja łączy się z Wi-Fi na prawdę: ikona sieci w zasobniku → Egzamin_05 → hasło.`,
   station: 5,
   guide: 'inf02-2025-06-05',
   devices: {
@@ -689,7 +689,7 @@ const lab_25_01_02: Lab = {
   code: 'INF.02-02-25.01-SG',
   title_ru: 'Linux-сервер: SSH в автозапуске, данные о RAM в файлы',
   title_pl: 'Serwer Linux: SSH przy starcie, parametry RAM do plików',
-  summary_ru: 'Лист января 2025. Роутер WAN /28 без DHCP, свитч, Linux-сервер со статикой, автозапуск SSH и сохранение данных о памяти в файлы (free, dmidecode). Windows-станция — сеть. Учётки serwisant/kierownik, блокировка, PuTTY и смета — см. разбор листа.', summary_pl: `Liść styczeń 2025. ruter WAN/28 bez DHCP, przełącznik, serwer Linux ze statycznym, autostartem SSH i zapisem danych pamięci do plików (bezpłatny, dmidecode). Stacja Windows - sieć. Konta serwisanta/kierownika, blokowanie, PuTTY i kosztorysy - patrz analiza arkuszowa.`,
+  summary_ru: 'Лист января 2025. Роутер WAN /28 без DHCP, свитч, Linux-сервер со статикой, автозапуск SSH и сохранение данных о памяти в файлы (free, dmidecode). Windows-станция — сеть. Учётки serwisant/kierownik, блокировка, PuTTY и смета — см. разбор листа.', summary_pl: `Arkusz ze stycznia 2025. ruter WAN/28 bez DHCP, przełącznik, serwer Linux ze statycznym, autostartem SSH i zapisem danych pamięci do plików (bezpłatny, dmidecode). Stacja Windows - sieć. Konta serwisanta/kierownika, blokowanie, PuTTY i kosztorysy - patrz analiza arkuszowa.`,
   station: 5,
   devices: {
     router: {},
@@ -780,7 +780,7 @@ const lab_24_06_06: Lab = {
   code: 'INF.02-06-24.06-SG',
   title_ru: 'Wi-Fi и резерв; Linux: пользователь, группа, /dane 750, SSH',
   title_pl: 'Wi-Fi i rezerwacja; Linux: konto, grupa, /dane 750, SSH',
-  summary_ru: 'Лист июня 2024. Роутер: WAN /28, DHCP с резервом для Wi-Fi-карты станции, сеть EGZAMIN_5 (WPA2-PSK AES). Linux-сервер: jkowalski с описанием, группа pracownicy, /dane 750, автозапуск SSH и вход для jkowalski. Станция Windows: беспроводное подключение. Zenmap и вход по SSH с Windows — см. разбор листа.', summary_pl: `Liść czerwiec 2024. ruter: WAN /28, DHCP z rezerwą na kartę Wi-Fi stacji, sieć EGZAMIN_5 (WPA2-PSK AES). Serwer Linux: jkowalski z opisem, grupą pracowników, /dane 750, autostartem SSH i loginem dla jkowalskiego. Windows Station: połączenie bezprzewodowe. Logowanie Zenmap i SSH z Windows - patrz analiza arkusza.`,
+  summary_ru: 'Лист июня 2024. Роутер: WAN /28, DHCP с резервом для Wi-Fi-карты станции, сеть EGZAMIN_5 (WPA2-PSK AES). Linux-сервер: jkowalski с описанием, группа pracownicy, /dane 750, автозапуск SSH и вход для jkowalski. Станция Windows: беспроводное подключение. Zenmap и вход по SSH с Windows — см. разбор листа.', summary_pl: `Arkusz z czerwca 2024. ruter: WAN /28, DHCP z rezerwą na kartę Wi-Fi stacji, sieć EGZAMIN_5 (WPA2-PSK AES). Serwer Linux: jkowalski z opisem, grupą pracowników, /dane 750, autostartem SSH i loginem dla jkowalskiego. Windows Station: połączenie bezprzewodowe. Logowanie Zenmap i SSH z Windows - patrz analiza arkusza.`,
   station: 5,
   devices: {
     router: {},
@@ -880,7 +880,7 @@ const lab_24_06_02: Lab = {
   code: 'INF.02-02-24.06-SG',
   title_ru: 'Подсети /25, Wi-Fi канал 7; скрипт с groupadd/groupmod и архив',
   title_pl: 'Podsieci /25, Wi-Fi kanał 7; skrypt z groupadd/groupmod i archiwum',
-  summary_ru: 'Лист июня 2024. Сеть 192.168.1.0/24 делится на две /25: LAN роутера — первый адрес второй подсети (.129), свитч — последний (.254). Linux-станция: адрес из второй подсети, скрипт konfiguracja.sh (группа informatycy, GID 1111) и архив. Сервер Windows — сеть; AD inf02.local, гашение экрана и обои — см. разбор листа.', summary_pl: `Liść czerwiec 2024. Sieć 192.168.1.0/24 dzieli się na dwie /25: LAN rutera to pierwszy adres drugiej podsieci (.129), przełącznik to ostatni (.254). Stacja Linux: adres z drugiej podsieci, skrypt stworzony.sh (grupa informatycy, GID 1111) i archiwum. Windows Server - sieć; AD inf02.local, wygaszanie ekranu i tapeta - patrz analiza arkusza.`,
+  summary_ru: 'Лист июня 2024. Сеть 192.168.1.0/24 делится на две /25: LAN роутера — первый адрес второй подсети (.129), свитч — последний (.254). Linux-станция: адрес из второй подсети, скрипт konfiguracja.sh (группа informatycy, GID 1111) и архив. Сервер Windows — сеть; AD inf02.local, гашение экрана и обои — см. разбор листа.', summary_pl: `Arkusz z czerwca 2024. Sieć 192.168.1.0/24 dzieli się na dwie /25: LAN rutera to pierwszy adres drugiej podsieci (.129), przełącznik to ostatni (.254). Stacja Linux: adres z drugiej podsieci, skrypt stworzony.sh (grupa informatycy, GID 1111) i archiwum. Windows Server - sieć; AD inf02.local, wygaszanie ekranu i tapeta - patrz analiza arkusza.`,
   station: 5,
   devices: {
     router: {},
@@ -973,7 +973,7 @@ const lab_24_01_02: Lab = {
   code: 'INF.02-02-24.01-SG',
   title_ru: 'Маски /25 и /26, VLAN 200, резерв; Linux: группа и chage -m',
   title_pl: 'Maski /25 i /26, VLAN 200, rezerwacja; Linux: grupa i minimalny wiek hasła',
-  summary_ru: 'Лист января 2024. Роутер с LAN /25 и WAN /26, DHCP с резервом для станции, свитч с VLAN 200. Linux-сервер: статика, группа administracja, пользователь kadry с минимальным сроком смены пароля 4 дня. Станция Windows: DHCP + ручной DNS. Регистрация в DNS, политика паролей и блокировка учёток — см. разбор листа. Пинг свитча из VLAN 200 в симуляторе не проверяется (управление — только VLAN 1).', summary_pl: `Liść styczeń 2024. ruter z LAN /25 i WAN /26, DHCP z rezerwą dla stacji, przełącznik z VLAN 200. Serwer Linux: statyczny, grupa administracyjna, kadry użytkowników z minimalnym okresem zmiany hasła 4 dni. Stacja Windows: DHCP + ręczny DNS. Rejestracja w DNS, polityka haseł i blokowanie kont – patrz analiza arkusza. W symulatorze nie jest sprawdzany ping przełączania z VLAN 200 (kontrola dotyczy tylko VLAN 1).`,
+  summary_ru: 'Лист января 2024. Роутер с LAN /25 и WAN /26, DHCP с резервом для станции, свитч с VLAN 200. Linux-сервер: статика, группа administracja, пользователь kadry с минимальным сроком смены пароля 4 дня. Станция Windows: DHCP + ручной DNS. Регистрация в DNS, политика паролей и блокировка учёток — см. разбор листа. Пинг свитча из VLAN 200 в симуляторе не проверяется (управление — только VLAN 1).', summary_pl: `Arkusz ze stycznia 2024. ruter z LAN /25 i WAN /26, DHCP z rezerwą dla stacji, przełącznik z VLAN 200. Serwer Linux: statyczny, grupa administracyjna, kadry użytkowników z minimalnym okresem zmiany hasła 4 dni. Stacja Windows: DHCP + ręczny DNS. Rejestracja w DNS, polityka haseł i blokowanie kont – patrz analiza arkusza. W symulatorze nie jest sprawdzany ping przełączania z VLAN 200 (kontrola dotyczy tylko VLAN 1).`,
   station: 5,
   devices: {
     router: {},
@@ -1058,7 +1058,7 @@ const lab_24_01_01: Lab = {
   code: 'INF.02-01-24.01-SG',
   title_ru: 'Расчёт WAN /26; Linux: отчёт об интерфейсах в файл, chmod 666',
   title_pl: 'Wyliczenie WAN /26; Linux: stan interfejsów do pliku, prawa 666',
-  summary_ru: 'Лист января 2024. WAN роутера — первый и последний адрес подсети 72.16.31.0/26. Сервер Windows с двумя картами (к роутеру и к свитчу), Linux-станция за свитчем: статика, файл ~/konfiguracja с выводом ip a и права rw-rw-rw-. Маршрутизация/NAT и DNS-зона pracownia.local — см. разбор листа.', summary_pl: `Liść styczeń 2024. WAN rutera - pierwszy i ostatni adres podsieci 72.16.31.0/26. Serwer Windows z dwiema kartami (do rutera i do przełącznika), stacja Linux za przełącznikiem: statyczna, plik ~/konfiguracja z wyjściowym adresem IP a i uprawnieniami rw-rw-rw-. Strefa routingu/NAT i DNS pracownia.local - patrz analiza arkusza.`,
+  summary_ru: 'Лист января 2024. WAN роутера — первый и последний адрес подсети 72.16.31.0/26. Сервер Windows с двумя картами (к роутеру и к свитчу), Linux-станция за свитчем: статика, файл ~/konfiguracja с выводом ip a и права rw-rw-rw-. Маршрутизация/NAT и DNS-зона pracownia.local — см. разбор листа.', summary_pl: `Arkusz ze stycznia 2024. WAN rutera - pierwszy i ostatni adres podsieci 72.16.31.0/26. Serwer Windows z dwiema kartami (do rutera i do przełącznika), stacja Linux za przełącznikiem: statyczna, plik ~/konfiguracja z wyjściowym adresem IP a i uprawnieniami rw-rw-rw-. Strefa routingu/NAT i DNS pracownia.local - patrz analiza arkusza.`,
   station: 5,
   devices: {
     router: {},
@@ -1130,7 +1130,7 @@ const lab_23_06_01: Lab = {
   code: 'INF.02-01-23.06-SG',
   title_ru: 'VLAN 2, резерв; Linux: копия sshd_config, права 740, df в файл',
   title_pl: 'VLAN 2, rezerwacja; Linux: kopia sshd_config, prawa 740, df do pliku',
-  summary_ru: 'Лист июня 2023. Роутер с DHCP и резервом .27 для станции, свитч с VLAN 2. Linux-сервер: статика и DNS localhost, второй интерфейс выключен, каталог KOPIE с копией конфигурации SSH, права rwxr-----, свободное место на диске — в файл. Станция Windows: DHCP. Общий ресурс NASZ_EGZAMIN и учётка uczen1 из командной строки — см. разбор листа.', summary_pl: `Liść czerwiec 2023. ruter z DHCP i rezerwą .27 dla stacji, przełącznik z VLAN 2. Serwer Linux: statyczny i DNS localhost, drugi interfejs wyłączony, katalog KOPIE z kopią konfiguracji SSH, prawa rwxr-----, wolne miejsce na dysku - do pliku. Stacja Windows: DHCP. Udostępniony zasób NASZ_EGZAMIN i konto uczen1 z linii poleceń - patrz parsowanie arkusza.`,
+  summary_ru: 'Лист июня 2023. Роутер с DHCP и резервом .27 для станции, свитч с VLAN 2. Linux-сервер: статика и DNS localhost, второй интерфейс выключен, каталог KOPIE с копией конфигурации SSH, права rwxr-----, свободное место на диске — в файл. Станция Windows: DHCP. Общий ресурс NASZ_EGZAMIN и учётка uczen1 из командной строки — см. разбор листа.', summary_pl: `Arkusz z czerwca 2023. ruter z DHCP i rezerwą .27 dla stacji, przełącznik z VLAN 2. Serwer Linux: statyczny i DNS localhost, drugi interfejs wyłączony, katalog KOPIE z kopią konfiguracji SSH, prawa rwxr-----, wolne miejsce na dysku - do pliku. Stacja Windows: DHCP. Udostępniony zasób NASZ_EGZAMIN i konto uczen1 z linii poleceń - patrz parsowanie arkusza.`,
   station: 5,
   devices: {
     router: {},
@@ -1213,7 +1213,7 @@ const lab_23_01_01: Lab = {
   code: 'INF.02-01-23.01-SG',
   title_ru: 'Linux-станция: DHCP + свой DNS, группа, ссылка на /dev, права 711',
   title_pl: 'Stacja Linux: DHCP i własny DNS, grupa, dowiązanie do /dev, prawa 711',
-  summary_ru: 'Лист января 2023. Роутер с DHCP и резервом для Linux-станции, свитч. Linux: адрес по DHCP, DNS — адрес сервера, группа Kierownictwo, пользователь Kierownik, символическая ссылка на /dev и каталог test с правами 711. Сервер Windows — сеть и проверка связи; AD inf02.local, принтер Drukarka-5 — см. разбор листа. Linux-станция получает адрес .81 от DHCP роутера по-настоящему.', summary_pl: `Liść styczeń 2023. ruter z DHCP i kopią zapasową dla stacji Linux, przełącznik. Linux: adres DHCP, DNS - adres serwera, grupa Kierownictwo, użytkownik Kierownik, dowiązanie symboliczne do /dev i katalog testowy z uprawnieniami 711. Serwer Windows - sieć i ping; AD inf02.local, drukarka Drukarka-5 - patrz analiza arkusza. Stacja Linux faktycznie otrzymuje adres .81 z rutera DHCP.`,
+  summary_ru: 'Лист января 2023. Роутер с DHCP и резервом для Linux-станции, свитч. Linux: адрес по DHCP, DNS — адрес сервера, группа Kierownictwo, пользователь Kierownik, символическая ссылка на /dev и каталог test с правами 711. Сервер Windows — сеть и проверка связи; AD inf02.local, принтер Drukarka-5 — см. разбор листа. Linux-станция получает адрес .81 от DHCP роутера по-настоящему.', summary_pl: `Arkusz ze stycznia 2023. ruter z DHCP i kopią zapasową dla stacji Linux, przełącznik. Linux: adres DHCP, DNS - adres serwera, grupa Kierownictwo, użytkownik Kierownik, dowiązanie symboliczne do /dev i katalog testowy z uprawnieniami 711. Serwer Windows - sieć i ping; AD inf02.local, drukarka Drukarka-5 - patrz analiza arkusza. Stacja Linux faktycznie otrzymuje adres .81 z rutera DHCP.`,
   station: 5,
   devices: {
     router: {},
@@ -1303,7 +1303,7 @@ const lab_22_06_02: Lab = {
   code: 'INF.02-02-22.06-SG',
   title_ru: 'Apache на порту 8080 с корнем /www, проброс порта, SMART',
   title_pl: 'Apache na porcie 8080 z katalogiem /www, przekierowanie portu, SMART',
-  summary_ru: 'Лист июня 2022. Роутер с пробросом порта 8080 на Linux-сервер, станция Windows на стороне WAN. Linux: SMART в файл, два интерфейса, своя страница в /www (права 555/444, владелец — пользователь Apache), Apache на порту 8080 с DocumentRoot /www.', summary_pl: `Liść czerwiec 2022. ruter z przekierowaniem portu 8080 na serwer Linux, stacja Windows po stronie WAN. Linux: SMART do pliku, dwa interfejsy, własna strona w /www (uprawnienia 555/444, właściciel - użytkownik Apache), Apache na porcie 8080 z DocumentRoot /www.`,
+  summary_ru: 'Лист июня 2022. Роутер с пробросом порта 8080 на Linux-сервер, станция Windows на стороне WAN. Linux: SMART в файл, два интерфейса, своя страница в /www (права 555/444, владелец — пользователь Apache), Apache на порту 8080 с DocumentRoot /www.', summary_pl: `Arkusz z czerwca 2022. ruter z przekierowaniem portu 8080 na serwer Linux, stacja Windows po stronie WAN. Linux: SMART do pliku, dwa interfejsy, własna strona w /www (uprawnienia 555/444, właściciel - użytkownik Apache), Apache na porcie 8080 z DocumentRoot /www.`,
   station: 5,
   devices: {
     router: {},
