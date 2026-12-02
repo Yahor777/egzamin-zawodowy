@@ -14,6 +14,8 @@ export interface SvcDef {
   cmd: string
   docs: string[]
   exec?: string
+  /** unit generated from /etc/init.d script — enable/disable prints systemd-sysv-install lines */
+  sysv?: boolean
 }
 
 export const SERVICES: SvcDef[] = [
@@ -27,12 +29,13 @@ export const SERVICES: SvcDef[] = [
     cmd: 'dhcpd -user dhcpd -group dhcpd -f -4 -pf /run/dhcp-server/dhcpd.pid -cf /etc/dhcp/dhcpd.conf',
     docs: ['man:dhcpd(8)'],
     exec: `ExecStart=/bin/sh -ec      CONFIG_FILE=/etc/dhcp/dhcpd.conf;      if [ -f /etc/ltsp/dhcpd.conf ]; then CONFIG_FILE=/etc/ltsp/dhcpd.conf; fi;      [ -e /var/lib/dhcp/dhcpd.leases ] || touch /var/lib/dhcp/dhcpd.leases;      chown root:dhcpd /var/lib/dhcp /var/lib/dhcp/dhcpd.leases;      chmod 775 /var/lib/dhcp ; chmod 664 /var/lib/dhcp/dhcpd.leases;      exec dhcpd -user dhcpd -group dhcpd -f -4 -pf /run/dhcp-server/dhcpd.pid -cf $CONFIG_FILE $INTERFACESv4`,
+    sysv: true,
   },
-  { unit: 'apache2', desc: 'The Apache HTTP Server', pkg: 'apache2', aliases: ['httpd', 'apache'], proc: 'apache2', cmd: '/usr/sbin/apache2 -k start', docs: ['https://httpd.apache.org/docs/2.4/'] },
-  { unit: 'smbd', desc: 'Samba SMB Daemon', pkg: 'samba', aliases: ['samba', 'smb'], proc: 'smbd', cmd: '/usr/sbin/smbd --foreground --no-process-group', docs: ['man:smbd(8)', 'man:samba(7)', 'man:smb.conf(5)'] },
-  { unit: 'nmbd', desc: 'Samba NMB Daemon', pkg: 'samba', aliases: [], proc: 'nmbd', cmd: '/usr/sbin/nmbd --foreground --no-process-group', docs: ['man:nmbd(8)', 'man:samba(7)', 'man:smb.conf(5)'] },
+  { unit: 'apache2', desc: 'The Apache HTTP Server', pkg: 'apache2', aliases: ['httpd', 'apache'], proc: 'apache2', cmd: '/usr/sbin/apache2 -k start', docs: ['https://httpd.apache.org/docs/2.4/'], sysv: true },
+  { unit: 'smbd', desc: 'Samba SMB Daemon', pkg: 'samba', aliases: ['samba', 'smb'], proc: 'smbd', cmd: '/usr/sbin/smbd --foreground --no-process-group', docs: ['man:smbd(8)', 'man:samba(7)', 'man:smb.conf(5)'], sysv: true },
+  { unit: 'nmbd', desc: 'Samba NMB Daemon', pkg: 'samba', aliases: [], proc: 'nmbd', cmd: '/usr/sbin/nmbd --foreground --no-process-group', docs: ['man:nmbd(8)', 'man:samba(7)', 'man:smb.conf(5)'], sysv: true },
   { unit: 'named', desc: 'BIND Domain Name Server', pkg: 'bind9', aliases: ['bind9'], proc: 'named', cmd: '/usr/sbin/named -f -u bind', docs: ['man:named(8)'] },
-  { unit: 'vsftpd', desc: 'vsftpd FTP server', pkg: 'vsftpd', aliases: [], proc: 'vsftpd', cmd: '/usr/sbin/vsftpd /etc/vsftpd.conf', docs: ['man:vsftpd(8)'] },
+  { unit: 'vsftpd', desc: 'vsftpd FTP server', pkg: 'vsftpd', aliases: [], proc: 'vsftpd', cmd: '/usr/sbin/vsftpd /etc/vsftpd.conf', docs: ['man:vsftpd(8)'], sysv: true },
   { unit: 'cron', desc: 'Regular background program processing daemon', aliases: ['crond'], proc: 'cron', cmd: '/usr/sbin/cron -f -P', docs: ['man:cron(8)'] },
   { unit: 'systemd-networkd', desc: 'Network Configuration', aliases: ['networkd'], proc: 'systemd-networkd', cmd: '/usr/lib/systemd/systemd-networkd', docs: ['man:systemd-networkd.service(8)'] },
   { unit: 'systemd-resolved', desc: 'Network Name Resolution', aliases: ['resolved'], proc: 'systemd-resolve', cmd: '/usr/lib/systemd/systemd-resolved', docs: ['man:systemd-resolved.service(8)'] },

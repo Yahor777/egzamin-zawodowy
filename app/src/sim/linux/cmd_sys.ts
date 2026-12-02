@@ -199,15 +199,18 @@ register('systemctl', async (c) => {
           }
         }
         const s = svcState(c.st, d.unit)
+        const sysvSync = `Synchronizing state of ${d.unit}.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.\nExecuting: /usr/lib/systemd/systemd-sysv-install`
         if (sub === 'enable') {
-          if (!s.enabled) c.outln(`Synchronizing state of ${d.unit}.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.\nExecuting: /usr/lib/systemd/systemd-sysv-install enable ${d.unit}\nCreated symlink /etc/systemd/system/multi-user.target.wants/${d.unit}.service → /usr/lib/systemd/system/${d.unit}.service.`)
+          if (d.sysv) c.outln(`${sysvSync} enable ${d.unit}`)
+          else if (!s.enabled) c.outln(`Created symlink /etc/systemd/system/multi-user.target.wants/${d.unit}.service → /usr/lib/systemd/system/${d.unit}.service.`)
           s.enabled = true
           if (now && !startService(c.st, d)) {
             failMsg(d)
             return 1
           }
         } else {
-          if (s.enabled) c.outln(`Synchronizing state of ${d.unit}.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.\nExecuting: /usr/lib/systemd/systemd-sysv-install disable ${d.unit}\nRemoved "/etc/systemd/system/multi-user.target.wants/${d.unit}.service".`)
+          if (d.sysv) c.outln(`${sysvSync} disable ${d.unit}`)
+          else if (s.enabled) c.outln(`Removed "/etc/systemd/system/multi-user.target.wants/${d.unit}.service".`)
           s.enabled = false
           if (now) stopService(c.st, d)
         }
@@ -247,14 +250,19 @@ register('systemctl', async (c) => {
         c.outln(`\n${rows.length} unit files listed.`)
         return 0
       }
+      const failedOnly = flags.includes('--failed')
+      let listed = 0
       c.outln('  UNIT                         LOAD   ACTIVE   SUB     DESCRIPTION')
       for (const d of rows) {
         const s = svcState(c.st, d.unit)
         if (s.active === 'inactive' && !flags.includes('--all')) continue
+        if (failedOnly && s.active !== 'failed') continue
+        listed++
         const mark = s.active === 'failed' ? (c.io.tty ? '\x1b[0;1;31m●\x1b[0m' : '●') : ' '
         c.outln(`${mark} ${(d.unit + '.service').padEnd(28)} loaded ${s.active.padEnd(8)} ${(s.active === 'active' ? 'running' : s.active === 'failed' ? 'failed' : 'dead').padEnd(7)} ${d.desc}`)
       }
       c.outln('\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\n        SUB    → The low-level unit activation state, values depend on unit type.')
+      c.outln(`\n${listed} loaded units listed.`)
       return 0
     }
     case 'daemon-reload':

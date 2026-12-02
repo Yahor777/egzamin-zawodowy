@@ -517,5 +517,52 @@ console.log('net-tools route')
   check('route -n shows numeric static routes', ro.includes('Kernel IP routing table') && /192\.168\.77\.0\s+90\.90\.0\.1\s+255\.255\.255\.0\s+UG/.test(ro) && /172\.31\.0\.0\s+90\.90\.0\.1\s+255\.255\.0\.0\s+UG/.test(ro), ro)
 }
 
+// ---------------------------------------------------------------- fidelity U3: real Ubuntu 24.04 output formats
+console.log('Fidelity U3: Ubuntu 24.04 output formats')
+{
+  const r = harness(setup(['apache2', 'samba', 'openssh-server']))
+  // systemctl --failed: only failed units + count line
+  await r.run('sudo useradd jan', 'zaq1@WSX')
+  let o = await r.run('systemctl --failed')
+  check('systemctl --failed shows only failed units', o.includes('isc-dhcp-server.service') && !o.includes('ssh.service'), o)
+  check('systemctl --failed count line', /\n1 loaded units listed\./.test(o), o)
+  // sysv unit enable: prints systemd-sysv-install lines, no symlink
+  o = await r.run('sudo systemctl disable isc-dhcp-server')
+  check('sysv disable prints systemd-sysv-install lines', o.includes('Executing: /usr/lib/systemd/systemd-sysv-install disable isc-dhcp-server') && !o.includes('Removed'), o)
+  o = await r.run('sudo systemctl enable isc-dhcp-server')
+  check('sysv enable prints systemd-sysv-install lines', o.includes('Synchronizing state of isc-dhcp-server.service with SysV service script') && o.includes('systemd-sysv-install enable isc-dhcp-server'), o)
+  check('sysv enable prints no symlink line', !o.includes('Created symlink'), o)
+  // native unit enable: Created symlink only when previously disabled
+  await r.run('sudo systemctl disable ssh')
+  o = await r.run('sudo systemctl enable ssh')
+  check('native enable prints Created symlink', o.includes('Created symlink /etc/systemd/system/multi-user.target.wants/ssh.service → /usr/lib/systemd/system/ssh.service.'), o)
+  o = await r.run('sudo systemctl enable ssh')
+  check('native re-enable is silent', o === '', o)
+  // testparm: real role name + GnuTLS warning
+  o = await r.run('testparm -s')
+  check('testparm role ROLE_STANDALONE', o.includes('Server role: ROLE_STANDALONE'), o)
+  check('testparm weak crypto line', o.includes('Weak crypto is allowed by GnuTLS'), o)
+  // ip route add: missing destination
+  o = await r.run('sudo ip route add')
+  check('ip route add bare', o.includes('Error: either "to" is duplicate, or "Nexthop" is a garbage.'), o)
+  o = await r.run('sudo ip route add 10.9.0.0/24')
+  check('ip route add no dev', o.includes('Error: Nexthop device is not up.'), o)
+  // ssh host authenticity: resolved IP, warning, SHA256 fingerprint
+  o = await r.run('ssh administrator@localhost', 'no')
+  check('ssh shows resolved host ip', o.includes("host 'localhost (127.0.0.1)'"), o)
+  check('ssh fingerprint format', /SHA256:[A-Za-z0-9+/]{43}\./.test(o), o)
+  check('ssh refused', o.includes('Host key verification failed.'), o)
+  o = await r.run('ssh administrator@localhost', 'yes', 'zaq1@WSX')
+  check('ssh warns about added host key', o.includes("Warning: Permanently added 'localhost' (ED25519)"), o)
+  check('ssh welcome', o.includes('Welcome to Ubuntu 24.04.1 LTS'), o)
+  // MOTD: ESM + updates section
+  const motd = r.state && (r as unknown as { state: { fs: Record<string, unknown> } }).state
+  void motd
+  o = await r.run('exit')
+  check('MOTD has ESM block', o.includes('Expanded Security Maintenance for Applications is not enabled.'), o)
+  check('MOTD has updates line', o.includes('0 updates can be applied immediately.'), o)
+  check('MOTD has pro hint', o.includes('See https://ubuntu.com/esm or run: sudo pro status'), o)
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED')
 if (failures) throw new Error(`${failures} checks failed`)

@@ -231,6 +231,10 @@ register('ip', (c) => {
         st.routeEvents = [...(st.routeEvents ?? []), { op: 'flush' as const, to: 'all' }].slice(-200)
         return 0
       }
+      if (!args[1]) {
+        c.err('Error: either "to" is duplicate, or "Nexthop" is a garbage.\n')
+        return 2
+      }
       const to = args[1] === '0.0.0.0/0' ? 'default' : args[1]
       const toNorm = to !== 'default' && isIp(to) ? `${to}/32` : to
       const via = args.indexOf('via') >= 0 ? args[args.indexOf('via') + 1] : undefined
@@ -264,7 +268,7 @@ register('ip', (c) => {
         dev = i.name
       }
       if (!dev) {
-        c.err('Error: Device for nexthop is not up.\n')
+        c.err('Error: Nexthop device is not up.\n')
         return 2
       }
       if (cmd === 'add' && st.routes.some((r) => r.to === toNorm && r.metric === undefined)) {

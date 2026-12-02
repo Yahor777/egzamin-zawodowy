@@ -80,7 +80,9 @@ register('testparm', async (c) => {
     return 1
   }
   c.outln('Loaded services file OK.')
-  c.outln(`Server role: ${(r.shares.global['server role'] || 'standalone server').toUpperCase().replace(/ /g, '_')}`)
+  c.outln('Weak crypto is allowed by GnuTLS (e.g. NTLM as a compatibility fallback)')
+  const role = (r.shares.global['server role'] || 'standalone server').toUpperCase().replace(/ /g, '_')
+  c.outln(`\nServer role: ${role === 'STANDALONE_SERVER' ? 'ROLE_STANDALONE' : role === 'MEMBER_SERVER' ? 'ROLE_DOMAIN_MEMBER' : role === 'ACTIVE_DIRECTORY_DOMAIN_CONTROLLER' ? 'ROLE_ACTIVE_DIRECTORY_DC' : `ROLE_${role}`}`)
   if (!silent) {
     const ans = await c.ask('\nPress enter to see a dump of your service definitions\n')
     if (ans === null) return 0

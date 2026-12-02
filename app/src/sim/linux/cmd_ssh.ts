@@ -71,7 +71,16 @@ register('ssh', async (c) => {
   const clientHome = c.p.vars.HOME || `/home/${c.p.user}`
   const known = `${clientHome}/.ssh/known_hosts`
   if (!tryLookup(c.st, known)) {
-    c.err(`The authenticity of host '${host} (${host})' can't be established.\nED25519 key fingerprint is SHA256:SIMULATEDubuntuexamkey0123456789.\nThis key is not known by any other names\n`)
+    const hostIp = host === 'localhost' || host.startsWith('127.') ? '127.0.0.1' : host === c.st.hostname ? c.st.ifaces.find((i) => i.addrs[0])?.addrs[0].cidr.split('/')[0] || '127.0.1.1' : host
+    let fp = ''
+    let h1 = 5381
+    for (const ch of `ssh-ed25519 hostkey ${c.st.hostname}`) h1 = ((h1 << 5) + h1 + ch.charCodeAt(0)) >>> 0
+    const b64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+    for (let i = 0; i < 43; i++) {
+      h1 = (h1 * 1664525 + 1013904223 + i) >>> 0
+      fp += b64[h1 % 64]
+    }
+    c.err(`The authenticity of host '${host} (${hostIp})' can't be established.\nED25519 key fingerprint is SHA256:${fp}.\nThis key is not known by any other names.\n`)
     const yes = await c.ask('Are you sure you want to continue connecting (yes/no/[fingerprint])? ')
     if (yes === null || !/^(yes|y)$/i.test(yes.trim())) {
       c.err('Host key verification failed.\n')
@@ -79,7 +88,8 @@ register('ssh', async (c) => {
     }
     try {
       if (!tryLookup(c.st, `${clientHome}/.ssh`)) makeDir(c.st, `${clientHome}/.ssh`, c.cred, 0, 0o700)
-      writeFile(c.st, known, `${host} ssh-ed25519 SIMULATEDKEY\n`, c.cred, { mode: 0o600 })
+      writeFile(c.st, known, `${host} ssh-ed25519 ${fp}\n`, c.cred, { mode: 0o600 })
+      c.err(`Warning: Permanently added '${host}' (ED25519) to the list of known hosts.\n`)
     } catch {
       c.err('Failed to add the host to the list of known hosts.\n')
     }

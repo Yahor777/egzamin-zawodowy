@@ -222,18 +222,7 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
       />
       <div className="lt-ed-status">
         {ed.askSave ? (
-          <span className="lt-ed-ask">
-            Save modified buffer?{' '}
-            <button type="button" onClick={() => save(true)}>
-              Tak (Y)
-            </button>
-            <button type="button" onClick={close}>
-              Nie (N)
-            </button>
-            <button type="button" onClick={() => setEd({ ...ed, askSave: false })}>
-              Anuluj
-            </button>
-          </span>
+          <span className="lt-ed-ask">Save modified buffer? (Answering No will DISCARD changes)</span>
         ) : ed.askName ? (
           <form
             className="lt-ed-ask"
@@ -251,23 +240,76 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
               autoCorrect="off"
               spellCheck={false}
             />
-            <button type="submit">OK</button>
-            <button type="button" onClick={() => setEd({ ...ed, askName: false })}>
-              Anuluj
-            </button>
           </form>
         ) : (
           <span className="lt-ed-msg">{ed.status}</span>
         )}
       </div>
-      <div className="lt-ed-bar">
-        <button type="button" onClick={() => save()}>
-          <b>^O</b> Zapisz (Ctrl+O)
-        </button>
-        <button type="button" onClick={exit}>
-          <b>^X</b> Wyjdź (Ctrl+X)
-        </button>
-      </div>
+      {ed.askSave ? (
+        <div className="lt-ed-bar">
+          <button type="button" onClick={() => save(true)}>
+            <b>Y</b> Yes
+          </button>
+          <button type="button" onClick={close}>
+            <b>N</b> No
+          </button>
+          <button type="button" onClick={() => setEd({ ...ed, askSave: false })}>
+            <b>^C</b> Cancel
+          </button>
+        </div>
+      ) : ed.askName ? (
+        <div className="lt-ed-bar">
+          <button type="button" onClick={() => ed.name.trim() && doSave(ed.name.trim())}>
+            <b>^T</b> To Files
+          </button>
+          <button type="button" onClick={() => setEd({ ...ed, askName: false })}>
+            <b>^C</b> Cancel
+          </button>
+        </div>
+      ) : (
+        <div className="lt-ed-bar lt-ed-hints">
+          <div>
+            <button type="button" title="Pomoc — nie zaimplementowano">
+              <b>^G</b> Help
+            </button>
+            <button type="button" onClick={() => save()}>
+              <b>^O</b> Write Out
+            </button>
+            <button type="button" title="Wyszukiwanie — nie zaimplementowano">
+              <b>^W</b> Where Is
+            </button>
+            <button type="button" title="Wycinanie — nie zaimplementowano">
+              <b>^K</b> Cut
+            </button>
+            <button type="button" title="Wykonywanie — nie zaimplementowano">
+              <b>^T</b> Execute
+            </button>
+            <button type="button" title="Lokalizacja — nie zaimplementowano">
+              <b>^C</b> Location
+            </button>
+          </div>
+          <div>
+            <button type="button" onClick={exit}>
+              <b>^X</b> Exit
+            </button>
+            <button type="button" title="Odczyt pliku — nie zaimplementowano">
+              <b>^R</b> Read File
+            </button>
+            <button type="button" title="Zamiana — nie zaimplementowano">
+              <b>^\</b> Replace
+            </button>
+            <button type="button" title="Wklejanie — nie zaimplementowano">
+              <b>^U</b> Paste
+            </button>
+            <button type="button" title="Wyjustowanie — nie zaimplementowano">
+              <b>^J</b> Justify
+            </button>
+            <button type="button" title="Skok do linii — nie zaimplementowano">
+              <b>^/</b> Go To Line
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

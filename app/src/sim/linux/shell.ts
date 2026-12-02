@@ -641,6 +641,13 @@ export class Shell {
   Memory usage: 6%                ${this.st.ifaces[0]?.addrs[0] ? `IPv4 address for ${this.st.ifaces[0].name}: ${this.st.ifaces[0].addrs[0].cidr.split('/')[0]}` : ''}
   Swap usage:   0%
 
+Expanded Security Maintenance for Applications is not enabled.
+
+0 updates can be applied immediately.
+
+Enable ESM Apps to receive additional future security updates.
+See https://ubuntu.com/esm or run: sudo pro status
+
 Last login: ${fmtDate(new Date(d.getTime() - 3600_000 * 26)).replace(/ UTC.*/, '')} from 192.168.56.1
 ${isSudoer(this.st, user) && user !== 'root' && !tryLookup(this.st, `/home/${user}/.sudo_as_admin_successful`) ? 'To run a command as administrator (user "root"), use "sudo <command>".\nSee "man sudo_root" for details.\n\n' : ''}`
   }
