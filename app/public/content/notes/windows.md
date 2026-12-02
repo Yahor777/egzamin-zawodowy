@@ -392,9 +392,10 @@ net accounts /minpwlen:11
 | `gpupdate /force`, `gpresult /r` | применить GPO сейчас / итоговые политики |
 | **`diskpart`** | list disk, select disk 1, clean, `convert gpt`/`convert mbr`, create partition primary, format fs=ntfs quick, assign letter=E |
 
-`diskpart` по строкам:
+`diskpart` по строкам (сначала запустить `diskpart`):
 
 ```
+diskpart
 list disk
 select disk 1
 clean

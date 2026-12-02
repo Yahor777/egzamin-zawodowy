@@ -194,6 +194,11 @@ dsadd ou "OU=Klasa,DC=firma,DC=local"
 dsadd user ^
  "CN=jan,OU=Klasa,DC=firma,DC=local" ^
  -pwd Zaq12wsx
+```
+
+Удалить OU вместе с содержимым:
+
+```
 dsrm -subtree ^
  "OU=Klasa,DC=firma,DC=local"
 ```

@@ -392,9 +392,10 @@ Klucze przez `/`, nie `-` jak w Linuksie: `/s` subdirectories, `/f` force/fix, `
 | `gpupdate /force`, `gpresult /r` | zastosuj GPO teraz / wynikowe zasady |
 | **`diskpart`** | list disk, select disk 1, clean, `convert gpt`/`convert mbr`, create partition primary, format fs=ntfs quick, assign letter=E |
 
-`diskpart` po wierszach:
+`diskpart` po wierszach (najpierw uruchom `diskpart`):
 
 ```
+diskpart
 list disk
 select disk 1
 clean
