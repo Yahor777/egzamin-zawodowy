@@ -9,16 +9,8 @@ import { useLang } from '../lib/store'
 import { go } from '../router'
 import { HOWTO } from '../sim/drills/docs'
 import { DRILLS } from '../sim/drills'
-
-type DocGroup = { id: string; ru: string; pl: string; test: (slug: string) => boolean; strip?: RegExp }
-const DOC_GROUPS: DocGroup[] = [
-  { id: 'start', ru: 'С чего начать', pl: 'Na początek', test: (s) => s === 'start' || s === 'bench' },
-  { id: 'net', ru: 'Сеть: роутер, свитч, подсети', pl: 'Sieć: ruter, przełącznik, podsieci', test: (s) => /^(router|switch|draytek|subnets)/.test(s) },
-  { id: 'linux', ru: 'Linux', pl: 'Linux', test: (s) => s.startsWith('linux-'), strip: /^Linux( Desktop)?:\s*/ },
-  { id: 'win', ru: 'Windows 11', pl: 'Windows 11', test: (s) => s.startsWith('windows-'), strip: /^Windows:\s*/ },
-  { id: 'srv', ru: 'Windows Server', pl: 'Windows Server', test: (s) => s.startsWith('winserver-'), strip: /^Windows Server:\s*/ },
-  { id: 'hw', ru: 'Железо и смета', pl: 'Sprzęt i kosztorys', test: (s) => s === 'hardware-ident' || s === 'kosztorys' },
-]
+import type { DrillTopic } from '../sim/drills/kit'
+import { NotFound } from '../components/NotFound'
 
 type SearchItem = { title: string; sub: string; to: string; text: string }
 
@@ -111,88 +103,154 @@ function Row({ title, sub, onClick }: { title: string; sub?: string; onClick: ()
   )
 }
 
+type Area = {
+  id: string
+  ru: string
+  pl: string
+  sub_ru: string
+  sub_pl: string
+  notes: string[]
+  docs: (slug: string) => boolean
+  strip?: RegExp
+  cheats: string[]
+  drills: DrillTopic[]
+}
+const AREAS: Area[] = [
+  { id: 'exam', ru: 'Как сдать экзамен', pl: 'Jak zdać egzamin', sub_ru: 'как устроен, баллы, 150 минут', sub_pl: 'budowa, punkty, 150 minut', notes: [], docs: (s) => s === 'start', cheats: ['cheat-exam-strategy', 'cheat-frequency'], drills: [] },
+  { id: 'net', ru: 'Сеть и адресация', pl: 'Sieć i adresacja', sub_ru: 'IP, маски, подсети, OSI, кабели', sub_pl: 'IP, maski, podsieci, OSI, kable', notes: ['addressing', 'protocols', 'netdevices', 'cabling'], docs: (s) => s === 'subnets' || s === 'bench', cheats: [], drills: ['net'] },
+  { id: 'devices', ru: 'Роутер и свитч', pl: 'Ruter i przełącznik', sub_ru: 'WAN, LAN, DHCP, Wi‑Fi, VLAN', sub_pl: 'WAN, LAN, DHCP, Wi‑Fi, VLAN', notes: [], docs: (s) => /^(router|switch|draytek)/.test(s), cheats: ['cheat-router-switch'], drills: ['router', 'switch'] },
+  { id: 'linux', ru: 'Linux', pl: 'Linux', sub_ru: 'пользователи, права, сеть, службы', sub_pl: 'konta, uprawnienia, sieć, usługi', notes: ['linux'], docs: (s) => s.startsWith('linux-'), strip: /^Linux( Desktop)?:\s*/, cheats: ['cheat-linux-server'], drills: ['linux'] },
+  { id: 'windows', ru: 'Windows', pl: 'Windows', sub_ru: 'сеть, пользователи, .bat, брандмауэр', sub_pl: 'sieć, konta, .bat, zapora', notes: ['windows'], docs: (s) => s.startsWith('windows-'), strip: /^Windows:\s*/, cheats: ['cheat-windows-client'], drills: ['windows'] },
+  { id: 'winserver', ru: 'Windows Server', pl: 'Windows Server', sub_ru: 'роли, AD, DHCP, DNS, GPO, IIS', sub_pl: 'role, AD, DHCP, DNS, GPO, IIS', notes: ['winserver'], docs: (s) => s.startsWith('winserver-'), strip: /^Windows Server:\s*/, cheats: ['cheat-windows-server'], drills: ['winserver'] },
+  { id: 'hardware', ru: 'Железо и смета', pl: 'Sprzęt i kosztorys', sub_ru: 'компьютер, периферия, принтеры', sub_pl: 'komputer, peryferia, drukarki', notes: ['hardware', 'peripherals', 'printers'], docs: (s) => s === 'hardware-ident' || s === 'kosztorys', cheats: ['cheat-hardware-cabling'], drills: [] },
+  { id: 'other', ru: 'Безопасность, право, основы', pl: 'Bezpieczeństwo, prawo, podstawy', sub_ru: 'BHP, лицензии, системы счисления, английский', sub_pl: 'BHP, licencje, systemy liczbowe, angielski', notes: ['security', 'law_bhp', 'basics', 'english'], docs: () => false, cheats: [], drills: [] },
+]
+
 export function Theory() {
   const t = useT()
   const lang = useLang()
   const ru = lang === 'ru'
-  const bank = useBank()
-  const topics = Object.keys(TOPIC_NAMES)
-    .filter((id) => id !== 'other')
-    .map((id) => ({ id, n: bank ? bank.filter((q) => q.topics.includes(id)).length : 0 }))
-    .sort((a, b) => b.n - a.n)
   return (
     <div className="page theory">
       <h1>{t('theory')}</h1>
+      <p className="hint sec-hint">{ru ? 'Выбери тему. Внутри: объяснение, пошаговые инструкции к практике, шпаргалка и проверка себя.' : 'Wybierz temat: wyjaśnienia, instrukcje, ściąga i sprawdzian.'}</p>
       <TheorySearch ru={ru} lang={lang} />
-
-      <h2 className="sec">{ru ? 'Конспекты' : 'Notatki'}</h2>
-      <p className="hint sec-hint">{ru ? 'Темы письменного экзамена: объяснение простыми словами, примеры, ловушки, «Проверь себя».' : 'Tematy części pisemnej: wyjaśnienia, przykłady, pułapki, sprawdzian.'}</p>
-      <div className="list card flush">
-        {topics.map(({ id, n }) => (
-          <Row key={id} title={TOPIC_NAMES[id][lang]} sub={n > 0 ? `${n} ${ru ? 'вопросов в базе' : 'pytań w bazie'}` : undefined} onClick={() => go(`/notes/${id}`)} />
+      <div className="area-grid">
+        {AREAS.map((a) => (
+          <button key={a.id} className="area-card" onClick={() => go(`/area/${a.id}`)}>
+            <span className="area-title">{ru ? a.ru : a.pl}</span>
+            <span className="area-sub">{ru ? a.sub_ru : a.sub_pl}</span>
+          </button>
         ))}
       </div>
 
-      <h2 className="sec">{ru ? 'Инструкции к практике' : 'Instrukcje do praktyki'}</h2>
-      <p className="hint sec-hint">{ru ? 'Пошагово: какие окна и команды, что значит каждое поле и каждая буква. На них ведут подсказки в заданиях.' : 'Krok po kroku: okna, polecenia, znaczenie każdego pola.'}</p>
-      <div className="doc-groups">
-        {DOC_GROUPS.map((g) => {
-          const docs = HOWTO.filter((d) => g.test(d.to.replace('doc/', '')))
-          return (
-            <details key={g.id} className="card flush doc-group" open={g.id === 'start'}>
-              <summary>
-                <span className="dg-title">{ru ? g.ru : g.pl}</span>
-                <span className="dg-count">{docs.length}</span>
-              </summary>
-              <div className="list">
-                {docs.map((d) => {
-                  const title = ru ? d.ru : d.pl
-                  return <Row key={d.to} title={g.strip ? title.replace(g.strip, '') : title} onClick={() => go(`/${d.to}`)} />
-                })}
-              </div>
-            </details>
-          )
-        })}
-      </div>
+      <details className="card flush doc-group more-tools">
+        <summary>
+          <span className="dg-title">{ru ? 'Инструменты: словарь, команды, калькуляторы' : 'Narzędzia: słowniczek, polecenia, kalkulatory'}</span>
+        </summary>
+        <div className="list">
+          <Row title={t('glossary')} sub={t('glossaryHint')} onClick={() => go('/glossary')} />
+          <Row title={t('commands')} sub={t('commandsHint')} onClick={() => go('/commands')} />
+          {(Object.keys(GENERATORS) as GenId[]).map((id) => (
+            <Row key={id} title={GENERATORS[id][lang]} sub={GENERATORS[id].sample} onClick={() => go(`/gen/${id}`)} />
+          ))}
+          {SCHOOL.map(([href, title, sub]) => (
+            <a key={href} className="list-row" href={href} target="_blank" rel="noreferrer noopener">
+              <span className="lr-main">
+                <span className="lr-title">{title}</span>
+                <span className="lr-sub">{ru ? 'сайт школы ZSE · ' : 'strona szkoły · '}{sub}</span>
+              </span>
+              <Icon name="chevron" size={18} />
+            </a>
+          ))}
+        </div>
+      </details>
+    </div>
+  )
+}
 
-      <h2 className="sec">{t('cheatSheets')}</h2>
-      <div className="list card flush">
-        {CHEATS.map((c) => (
-          <Row key={c.slug} title={c[lang]} onClick={() => go(`/practice/${c.slug}`)} />
-        ))}
-      </div>
+const SCHOOL: [string, string, string][] = [
+  ['https://zse.rzeszow.pl/windows/lista-cwiczen', 'Windows Server 2022 / 2019', 'AD, DHCP, DNS, IIS, FTP, GPO'],
+  ['https://zse.rzeszow.pl/ubuntu/lista-cwiczen', 'Ubuntu Server 24.04 / 20.04', 'netplan, DHCP, DNS, Samba, FTP, SSH'],
+  ['https://zse.rzeszow.pl/psk/lista-cwiczen', 'Pracownia sieci (PSK)', 'switch, VLAN, router, Wi-Fi'],
+  ['https://zse.rzeszow.pl/sieci/materialy', 'Sieci komputerowe', 'OSI, TCP/IP, adresacja'],
+]
 
-      <h2 className="sec">{ru ? 'Тренажёры и справочники' : 'Trenażery i słowniki'}</h2>
-      <div className="list card flush">
-        <Row title={t('commands')} sub={t('commandsHint')} onClick={() => go('/commands')} />
-        <Row title={t('glossary')} sub={t('glossaryHint')} onClick={() => go('/glossary')} />
-        {(Object.keys(GENERATORS) as GenId[]).map((id) => (
-          <Row key={id} title={GENERATORS[id][lang]} sub={GENERATORS[id].sample} onClick={() => go(`/gen/${id}`)} />
-        ))}
-      </div>
+/** One theory area: read → how-to → cheat sheet → check yourself. */
+export function AreaPage({ id }: { id: string }) {
+  const lang = useLang()
+  const ru = lang === 'ru'
+  const bank = useBank()
+  const a = AREAS.find((x) => x.id === id)
+  if (!a) return <NotFound back="/topics" />
+  const docs = HOWTO.filter((d) => a.docs(d.to.replace('doc/', '')))
+  const drills = DRILLS.filter((d) => a.drills.includes(d.topic))
+  const qn = (topic: string) => (bank ? bank.filter((q) => q.topics.includes(topic)).length : 0)
+  return (
+    <div className="page theory">
+      <button className="back-link" onClick={() => go('/topics')}>
+        <Icon name="back" size={18} /> {ru ? 'Теория' : 'Teoria'}
+      </button>
+      <h1>{ru ? a.ru : a.pl}</h1>
 
-      <h2 className="sec">{ru ? 'Материалы школы (ZSE Жешув)' : 'Materiały szkoły (ZSE Rzeszów)'}</h2>
-      <p className="hint sec-hint">
-        {ru
-          ? 'Публичные упражнения вашей школы — пошаговые инструкции со скриншотами польского интерфейса. Ссылки открываются на сайте школы.'
-          : 'Publiczne ćwiczenia pracowni — krok po kroku, ze zrzutami ekranu.'}
-      </p>
-      <div className="list card flush">
-        {[
-          ['https://zse.rzeszow.pl/windows/lista-cwiczen', 'Windows Server 2022 / 2019', ru ? 'AD, DHCP, DNS, pliki, IIS, FTP, GPO' : 'AD, DHCP, DNS, pliki, IIS, FTP, GPO'],
-          ['https://zse.rzeszow.pl/ubuntu/lista-cwiczen', 'Ubuntu Server 24.04 / 20.04', 'netplan, DHCP, DNS, Samba, FTP, SSH'],
-          ['https://zse.rzeszow.pl/psk/lista-cwiczen', ru ? 'Pracownia sieci (PSK): switch, VLAN, router' : 'Pracownia sieci (PSK): przełącznik, VLAN, ruter', ru ? 'switch, VLAN, trunk, router, Wi-Fi' : 'przełącznik, VLAN, trunk, ruter, Wi-Fi'],
-          ['https://zse.rzeszow.pl/sieci/materialy', 'Sieci komputerowe', ru ? 'теория: OSI, TCP/IP, адресация, подсети' : 'teoria: OSI, TCP/IP, adresacja, podsieci'],
-        ].map(([href, title, sub]) => (
-          <a key={href} className="list-row" href={href} target="_blank" rel="noreferrer noopener">
-            <span className="lr-main">
-              <span className="lr-title">{title}</span>
-              <span className="lr-sub">{sub}</span>
-            </span>
-            <Icon name="chevron" size={18} />
-          </a>
-        ))}
-      </div>
+      {a.notes.length > 0 && (
+        <>
+          <h2 className="sec">
+            <span className="sec-n">1</span>
+            {ru ? 'Прочитать и понять' : 'Przeczytaj i zrozum'}
+          </h2>
+          <div className="list card flush">
+            {a.notes.map((n) => (
+              <Row key={n} title={TOPIC_NAMES[n]?.[lang] ?? n} sub={ru ? 'конспект: простыми словами, примеры, ловушки' : 'notatka: wyjaśnienia, przykłady, pułapki'} onClick={() => go(`/notes/${n}`)} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {docs.length > 0 && (
+        <>
+          <h2 className="sec">
+            <span className="sec-n">{a.notes.length ? 2 : 1}</span>
+            {ru ? 'Как сделать на практике' : 'Jak to zrobić w praktyce'}
+          </h2>
+          <div className="list card flush">
+            {docs.map((d) => {
+              const title = ru ? d.ru : d.pl
+              const t2 = a.strip ? title.replace(a.strip, '') : title
+              return <Row key={d.to} title={t2.charAt(0).toUpperCase() + t2.slice(1)} onClick={() => go(`/${d.to}`)} />
+            })}
+          </div>
+        </>
+      )}
+
+      {a.cheats.length > 0 && (
+        <>
+          <h2 className="sec">{ru ? 'Шпаргалка' : 'Ściąga'}</h2>
+          <div className="list card flush">
+            {CHEATS.filter((c) => a.cheats.includes(c.slug)).map((c) => (
+              <Row key={c.slug} title={c[lang]} onClick={() => go(`/practice/${c.slug}`)} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {(a.notes.length > 0 || drills.length > 0) && (
+        <>
+          <h2 className="sec">{ru ? 'Проверь себя' : 'Sprawdź się'}</h2>
+          <div className="list card flush">
+            {a.notes.map((n) =>
+              qn(n) ? <Row key={n} title={`${ru ? 'Вопросы теста' : 'Pytania testu'}: ${TOPIC_NAMES[n]?.[lang] ?? n}`} sub={`${qn(n)} ${ru ? 'вопросов из экзаменов CKE' : 'pytań z egzaminów CKE'}`} onClick={() => go(`/learn/${n}`)} /> : null,
+            )}
+            {drills.length > 0 && (
+              <Row
+                title={ru ? `Задания на симуляторе (${drills.length})` : `Zadania na symulatorze (${drills.length})`}
+                sub={ru ? 'по 10–25 минут, с автопроверкой' : '10–25 minut, z oceną'}
+                onClick={() => go('/drills')}
+              />
+            )}
+          </div>
+        </>
+      )}
     </div>
   )
 }

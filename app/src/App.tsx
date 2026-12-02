@@ -7,7 +7,7 @@ import { Home } from './pages/Home'
 import { Learn } from './pages/Learn'
 import { Settings } from './pages/Settings'
 import { Generator } from './pages/Tools'
-import { Theory, Note, Doc } from './pages/Theory'
+import { Theory, Note, Doc, AreaPage } from './pages/Theory'
 import { TestHub } from './pages/Test'
 import { DrillList, DrillPage } from './sim/drills/DrillPages'
 import { Practice, Guide } from './pages/Practice'
@@ -47,6 +47,8 @@ function Page({ route }: { route: string }) {
     case 'topics':
     case 'tools':
       return <Theory />
+    case 'area':
+      return <AreaPage key={b} id={b ?? ''} />
     case 'notes':
       return <Note key={b} id={b} />
     case 'practice':
