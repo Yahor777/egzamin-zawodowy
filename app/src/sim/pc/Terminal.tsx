@@ -2,7 +2,8 @@ import { TermHelp } from '../help/TermHelp'
 import { explainWindows, type Help } from '../help/explain'
 // Command Prompt / Windows PowerShell window.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { CMD_BANNER, exec, PS_BANNER, type Job, type Line, type ShellKind } from './shell'
+import { CMD_BANNER, CMD_BANNER_SRV, exec, PS_BANNER, type Job, type Line, type ShellKind } from './shell'
+import { isServer } from './server'
 import type { BatchRun, BatchStep } from './batch'
 import { HOME } from './fs'
 import { usePc, type WinProps } from './ui'
@@ -31,7 +32,7 @@ function TerminalInner({ arg, close, setArg, data }: WinProps) {
   const api = usePc()
   const init = (): TermData => {
     const k: ShellKind = arg === 'ps' ? 'ps' : 'cmd'
-    return { lines: (k === 'ps' ? PS_BANNER : CMD_BANNER).map((t) => ({ t })), stack: [k] }
+    return { lines: (k === 'ps' ? PS_BANNER : isServer(api.state) ? CMD_BANNER_SRV : CMD_BANNER).map((t) => ({ t })), stack: [k] }
   }
   const [td, setTd] = useState<TermData>(() => (data.term as TermData) ?? init())
   useEffect(() => {

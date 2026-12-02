@@ -445,8 +445,8 @@ export function FwProfilesDlg({ close }: WinProps) {
           <label className="w-field row">
             Stan zapory:
             <select className="w-input" aria-label="Stan zapory" value={f[k] ? 'on' : 'off'} onChange={(e) => setF({ ...f, [k]: e.target.value === 'on' })}>
-              <option value="on">Włączony (zalecane)</option>
-              <option value="off">Wyłączony</option>
+              <option value="on">Włączone (zalecane)</option>
+              <option value="off">Wyłączone</option>
             </select>
           </label>
           <label className="w-field row">
