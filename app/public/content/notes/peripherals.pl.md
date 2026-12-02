@@ -1,32 +1,18 @@
 # Urządzenia peryferyjne i interfejsy
 
-Peryferyjne — wszystko, co podłącza się do komputera z zewnątrz:
-monitor, klawiatura, mysz, drukarka, dysk zewnętrzny, zasilacz
-awaryjny. Interfejs — sposób podłączenia: złącze, kabel i „język”,
-w którym idą dane.
-W każdej sekcji: wyjaśnienie, fakty z komentarzem, przykład, pułapki i
-pytania do samosprawdzenia (odpowiedź ukryta — kliknij „Odpowiedź”).
+Peryferyjne — wszystko podłączane z zewnątrz; interfejs — złącze,
+kabel i „język” danych.
 
 ## USB (Universal Serial Bus)
 
 ### Prostymi słowami
 
-USB — uniwersalne „gniazdko do wszystkiego”: przez jeden typ złącza
-podłącza się mysz, pendrive, drukarkę, telefon, a nawet ładuje
-urządzenia. Dane idą szeregowo (bit za bitem), urządzenie można
-wkładać i wyjmować w trakcie pracy. Nowe wersje USB są szybsze od
-starych, ale złącza często pozostają zgodne.
+Gniazdo do wszystkiego; dane szeregowo, hot-plug.
 
 ### Podstawowe właściwości
 
-Szeregowy, hot-plug, do 127 urządzeń na kontroler, dostarcza zasilanie.
-
-- **Szeregowy (szeregowy)** — bity idą jedną parą przewodów jeden za
-  drugim.
-- **Hot-plug** — można podłączać i odłączać przy włączonym komputerze.
-- **127 urządzeń** — tyle adresów ma jeden kontroler (przez huby).
-- **Dostarcza zasilanie** — dlatego mysz lub pendrive nie potrzebuje
-  własnego zasilacza.
+- **Szeregowy** (para przewodów), **hot-plug**, **127 urządzeń** na
+  kontroler (przez huby), **dostarcza zasilanie**.
 
 ### Wersje i szybkości
 
@@ -40,43 +26,31 @@ Szeregowy, hot-plug, do 127 urządzeń na kontroler, dostarcza zasilanie.
 | USB 3.2 Gen 2x2 | | 20 Gb/s | |
 | USB4 | | 40 Gb/s | USB PD do 100/240 W |
 
-Dlaczego jedna szybkość ma trzy nazwy: organizacja USB-IF kilka razy
-zmieniała nazwy standardów. **USB 3.0, 3.1 Gen 1 i 3.2 Gen 1 — to to
-samo, 5 Gb/s.** Ważne, by patrzeć na „Gen”, a nie na numer wersji.
+Nazwy zmieniały się — patrz na „Gen”.
 
-Szybkości w **Mb/s i Gb/s** to **bity**. W bajtach dzielimy przez 8:
-USB 2.0 = 480 / 8 = 60 MB/s (teoretycznie).
+Mb/s, Gb/s = bity; /8 → bajty: USB 2.0 = 480/8 = 60 MB/s.
 
 ### Złącza i jak je rozpoznać
 
-- Złącza: A (płaskie prostokątne, w komputerze), B (kwadratowe, w
-  drukarce), **Mini-USB** (stare skanery, aparaty), Micro-USB,
-  **USB-C** (symetryczne — wchodzi dowolną stroną).
-- Port USB 3.x zwykle jest **niebieski**.
-- Długość kabla USB 2.0 — do 5 m: dalej sygnał zbyt słabnie
-  (przedłuża się przez hub z zasilaniem).
+- A (płaskie, PC), B (kwadratowe, drukarka), **Mini-USB** (stare
+  skanery, aparaty), Micro-USB, **USB-C** (symetryczne).
+- Port USB 3.x zwykle **niebieski**; kabel 2.0 do 5 m (dalej hub z
+  zasilaniem).
 
 ### Przykład: policzyć porty i wybrać interfejs
 
-Policz porty na panelu: USB 2.0 — czarne/białe, USB 3.0 — niebieskie;
-plus złącza na płycie (header = zwykle 2 porty).
+Czarne/białe = 2.0, niebieskie = 3.0; header na płycie = zwykle 2
+porty → 2 niebieskie + header = **4 porty USB 3.0**.
 
-Zadanie: na tylnym panelu 4 czarne i 2 niebieskie porty, na płycie
-jeden header USB 3.0. Ile portów USB 3.0 można uzyskać?
-2 niebieskie + 2 przez header = **4 porty USB 3.0**.
-
-Inne typowe zadania:
-
-- Dysk zewnętrzny 3,5" 5 TB: z proponowanych interfejsów najszybszy
-  **USB 3.1 Gen 2** (10 Gb/s).
-- Drukarka z LPT do komputera tylko z USB → **adapter USB na LPT**.
+- Dysk 3,5" 5 TB → **USB 3.1 Gen 2** (10 Gb/s).
+- Drukarka LPT ↔ PC tylko z USB → **adapter USB na LPT**.
 
 ### Pułapki na egzaminie
 
-- USB 2.0 = **480 Mb/s** (megabity), a nie 480 MB/s.
-- **USB 3.0 = 3.1 Gen 1 = 5 Gb/s**; 10 Gb/s — to **3.1 Gen 2**.
-- Niebieski port — USB 3.x, a nie „port dla klawiatury”.
-- USB jest szeregowy, a nie równoległy.
+- USB 2.0 = **480 Mb/s** (megabity), nie 480 MB/s.
+- **USB 3.0 = 3.1 Gen 1 = 5 Gb/s**; 10 Gb/s = **3.1 Gen 2**.
+- Niebieski port — USB 3.x, nie „dla klawiatury”.
+- USB szeregowy, nie równoległy.
 
 ### Sprawdź się
 
@@ -96,12 +70,7 @@ Inne typowe zadania:
 
 ### Prostymi słowami
 
-Przed USB komputer miał wiele różnych portów: dla drukarki, modemu,
-myszy, kamery wideo. Dziś wiele z nich jest przestarzałych, ale na
-egzaminie są, bo wciąż spotyka się je w kasach, maszynach i starym
-sprzęcie. Najważniejsze — rozpoznać port po opisie lub zdjęciu i
-zrozumieć, czy jest równoległy czy szeregowy, przewodowy czy
-bezprzewodowy.
+Rozpoznać port: równoległy/szeregowy, przewodowy/bezprzewodowy.
 
 ### Przegląd
 
@@ -119,74 +88,40 @@ bezprzewodowy.
 
 ### Szczegółowo o każdym
 
-**IEEE 1394 (FireWire, i.Link)**
-
-- Przewodowy, 1394a 400 Mb/s, 1394b 800 Mb/s.
-- Używany w cyfrowych kamerach wideo.
-- Pozwala na **bezpośrednie połączenie dwóch urządzeń** bez
-  komputera-hosta (kamera ↔ kamera).
-- Trzy nazwy — jedna rzecz: IEEE 1394 = FireWire (Apple) =
-  **i.Link** (Sony).
-
-**Thunderbolt** (symbol **błyskawicy** przy porcie)
-
-- **szeregowy, dwukanałowy, dwukierunkowy, przewodowy**.
-- TB1 10 Gb/s, TB2 20, TB3/TB4 40 Gb/s (USB-C).
-- Wewnątrz przesyła PCIe + DisplayPort, dlatego podłącza się do niego
-  i monitory, i szybkie dyski.
-
-**LPT / Centronics / IEEE 1284** — port równoległy
-
-- **8 linii danych, 4 sterowania, 5 statusu, bez zasilania**: 8 bitów
-  (cały bajt) idzie jednocześnie 8 przewodami.
-- W komputerze złącze **DB-25** (25 styków, „gniazdo”), w drukarce
-  Centronics-36.
-- Tryby SPP, EPP, **ECP (do 2,4 MB/s, DMA magistrali ISA — skanery,
-  urządzenia wielofunkcyjne)**.
-
-**RS-232 / COM** — port szeregowy
-
-- Złącze **DB-9 (DE-9)**, 9 styków w 2 rzędach.
-- Kasa fiskalna DB-9M ↔ komputer (DB-9M) → kabel **DB-9F/F**: na obu
-  urządzeniach „wtyki” (M — male), więc na obu końcach kabla potrzebne
-  „gniazda” (F — female).
-
-**PS/2** — mini-DIN 6: fioletowy — klawiatura, zielony — mysz.
-
-**IrDA** — podczerwień: **bezprzewodowa optyczna** łączność, ~1 m,
-bezpośrednia widoczność (jak pilot telewizora).
-
-**Bluetooth**
-
-- **Radio 2,4 GHz ISM** — wolne pasmo, to samo, co Wi-Fi.
-- Klasy: 1 — 100 m, **2 — 10 m**, 3 — 1 m.
-- Potrzebne **parowanie (pairing)** — urządzenia raz się „znają”,
-  zwykle z kodem.
-
-**Wi-Fi** — IEEE 802.11, 2,4 / 5 GHz.
-
-**PCMCIA / ExpressCard** — karty rozszerzeń laptopa.
+- **IEEE 1394** — 1394a 400 Mb/s, 1394b 800 Mb/s; kamery cyfrowe;
+  łączy urządzenia **bez komputera** (kamera ↔ kamera).
+- **Thunderbolt** — **szeregowy, dwukanałowy, dwukierunkowy,
+  przewodowy**; TB1 10, TB2 20, TB3/TB4 40 Gb/s (USB-C); PCIe + DisplayPort → monitory i dyski.
+- **LPT** — **8 linii danych, 4 sterowania, 5 statusu, bez
+  zasilania**; PC — **DB-25**, drukarka —
+  Centronics-36; tryby SPP, EPP, **ECP (do 2,4 MB/s, DMA magistrali ISA —
+  skanery, urządzenia wielofunkcyjne)**.
+- **RS-232 / COM** — **DB-9 (DE-9)**, 9 styków; kasa
+  DB-9M ↔ PC DB-9M → kabel **DB-9F/F** (M — wtyk, F — gniazdo).
+- **PS/2** — mini-DIN 6: fioletowy klawiatura, zielony mysz.
+- **IrDA** — podczerwień, **bezprzewodowa optyczna**, ~1 m,
+  bezpośrednia widoczność.
+- **Bluetooth** — **radio 2,4 GHz ISM**; klasy 1 — 100 m, **2 —
+  10 m**, 3 — 1 m; **parowanie (pairing)**.
+- **Wi-Fi** — IEEE 802.11, 2,4 / 5 GHz. **PCMCIA / ExpressCard** —
+  karty rozszerzeń laptopa.
 
 ### Co nie jest interfejsem zewnętrznym
 
-- **AGP — wewnętrzny** interfejs (nie zewnętrzny): złącze na płycie
-  dla karty graficznej. PCI — magistrala równoległa.
-- Projektor, monitor **nie można** podłączyć przez **SATA**: SATA —
-  dla dysków.
+**AGP — wewnętrzny** (złącze na płycie dla GPU); PCI — magistrala
+równoległa; monitor **nie** przez **SATA** (dla dysków).
 
 ### Przykład: dobrać kabel
 
-Kasę fiskalną ze złączem DB-9M trzeba podłączyć do portu COM
-komputera (też DB-9M). Oba gniazda „wtyki” → potrzebny kabel z dwoma
-„gniazdami”: **DB-9F/F**.
+Kasa DB-9M → PC DB-9M: oba wtyki → kabel **DB-9F/F**.
 
 ### Pułapki na egzaminie
 
-- **i.Link = IEEE 1394 = FireWire**, a nie Bluetooth.
-- **IrDA — podczerwień (optyczny)**, a Bluetooth — radio 2,4 GHz.
-- Symbol **błyskawicy** = Thunderbolt (a nie „wysokie napięcie”).
+- **i.Link = IEEE 1394 = FireWire**, nie Bluetooth.
+- **IrDA — podczerwień (optyczny)**; Bluetooth — radio 2,4 GHz.
+- Symbol **błyskawicy** = Thunderbolt (nie „wysokie napięcie”).
 - LPT — **równoległy, DB-25, bez zasilania**; COM — szeregowy, DB-9.
-- Bluetooth **klasa 2 = 10 m**, a nie 100 m.
+- Bluetooth **klasa 2 = 10 m**, nie 100 m.
 - AGP — wewnętrzny, nie ma go wśród portów zewnętrznych.
 
 ### Sprawdź się
@@ -207,11 +142,8 @@ komputera (też DB-9M). Oba gniazda „wtyki” → potrzebny kabel z dwoma
 
 ### Prostymi słowami
 
-Interfejs wideo — to przewód między kartą graficzną a monitorem. Stare
-(VGA) przesyłają obraz sygnałem **analogowym** — jak „pływające”
-poziomy napięcia, które psują się na długim kablu. Nowe (DVI-D, HDMI,
-DisplayPort) przesyłają **liczby** — obraz albo jest i jest dokładny,
-albo go nie ma. HDMI i DisplayPort dodatkowo niosą dźwięk.
+Stare (VGA) — analog; nowe (DVI-D, HDMI, DP) — cyfra. HDMI i DP
+niosą dźwięk.
 
 ### Złącza
 
@@ -225,39 +157,21 @@ albo go nie ma. HDMI i DisplayPort dodatkowo niosą dźwięk.
 | **DisplayPort (DP)** | cyfra, wideo + audio | **jeden ścięty róg** |
 | S-Video, kompozyt (RCA), komponent | analog | sprzęt TV |
 
-Szczegóły:
-
-- **VGA (D-Sub, DE-15F)** — niebieskie złącze, 15 pinów w 3 rzędach,
-  zwykle ze śrubkami. Litera F — female, „gniazdo” na karcie
-  graficznej.
-  Telewizor/projektor/tablica interaktywna tylko z wejściem analogowym
-  → podłączamy przez VGA.
-- **DVI** — białe szerokie złącze. Trzy rodzaje:
-  - **DVI-A** — tylko analog;
-  - **DVI-D** — tylko cyfra; Single / **Dual Link** (więcej pinów,
-    wyższa rozdzielczość);
-  - **DVI-I** — **cyfra + analog**, dlatego można przejściówką na VGA.
-  - Jak rozpoznać: w DVI-I i DVI-A obok płaskiego styku są 4
-    dodatkowe szpilki — to linie analogowe.
-- **HDMI** — cyfra **wideo + audio**, bez strat, HDCP (ochrona przed
-  kopiowaniem). Rozmiary: A (standard), C (mini), D (micro).
-  Wersje: 1.4: 4K@30, 2.0: 4K@60 (18 Gb/s), 2.1: 48 Gb/s.
-- **DisplayPort (DP)** — cyfra, wideo + audio. Złącze z **jednym
-  ściętym rogiem**, zatrzask; mini-DP; DP++ → pasywna przejściówka na
+- **VGA** — niebieskie, śrubki; F = female na karcie; wejścia analogowe → VGA.
+- **DVI** — białe szerokie; Dual Link — więcej pinów, wyższa
+  rozdzielczość; w DVI-I/A obok płaskiego styku 4 szpilki — linie
+  analogowe.
+- **HDMI** — rozmiary A, C (mini), D (micro); 1.4: 4K@30; 2.0:
+  4K@60 (18 Gb/s); 2.1: 48 Gb/s.
+- **DP** — zatrzask; mini-DP; DP++ → pasywna przejściówka na
   HDMI/DVI.
 
 ### Karta graficzna i rozdzielczości
 
-- **RAMDAC** na karcie graficznej zamienia sygnał cyfrowy na
-  analogowy dla monitora VGA.
-- Pozłacane styki HDMI według CKE — **marketing**: „stworzenie
-  produktu o charakterze ekskluzywnym…” (nie wpływa na przesyłanie).
-  Sygnał cyfrowy albo dochodzi, albo nie — nie ma „czystszego”
-  sygnału cyfrowego.
-- Błąd „brak sterownika/rozdzielczość 800×600” → **zainstalować
-  sterownik karty graficznej**: bez sterownika Windows używa trybu
-  podstawowego.
-- Rozdzielczości:
+- **RAMDAC** — cyfra → analog dla VGA.
+- Pozłacane HDMI wg CKE — **marketing** („produkt ekskluzywny”):
+  cyfra dochodzi albo nie.
+- 800×600 po instalacji → **sterownik karty graficznej**.
 
 | Nazwa | Rozdzielczość |
 |---|---|
@@ -268,18 +182,17 @@ Szczegóły:
 
 ### Przykład: czym podłączyć projektor
 
-Karta graficzna: DVI-I i HDMI. Projektor w klasie: tylko wejście VGA.
-HDMI jest cyfrowe, projektor go nie rozumie. DVI-I niesie jeszcze
-analog → **przejściówka DVI-I → VGA** rozwiązuje zadanie.
+Karta DVI-I + HDMI, projektor VGA → **przejściówka DVI-I →
+VGA**.
 
 ### Pułapki na egzaminie
 
 - **DVI-I** = cyfra **i** analog; **DVI-A** — tylko analog; DVI-D —
   tylko cyfra.
-- **DE-15F = D-Sub = VGA** — analogowy, a nie cyfrowy.
-- HDMI przesyła **i dźwięk**; DVI — tylko obraz.
-- Ścięty jeden róg — **DisplayPort**, a w HDMI ścięte są dwa rogi.
-- Pozłacany HDMI nie daje „lepszego obrazu” — to marketing.
+- **DE-15F = D-Sub = VGA** — analogowy.
+- HDMI — **i dźwięk**; DVI — tylko obraz.
+- Jeden ścięty róg — **DisplayPort**; HDMI — dwa ścięte rogi.
+- Pozłacany HDMI nie daje „lepszego obrazu” — marketing.
 
 ### Sprawdź się
 
@@ -299,12 +212,8 @@ analog → **przejściówka DVI-I → VGA** rozwiązuje zadanie.
 
 ### Prostymi słowami
 
-Ekran składa się z milionów punktów — pikseli. Każdy piksel to trzy
-małe kolorowe „lampki” (subpiksele): czerwona, zielona i niebieska.
-Matryca LCD sama nie świeci, tylko przepuszcza lub zamyka światło
-podświetlenia, jak żaluzje w oknie. Typy matryc różnią się tym, jak
-dokładnie „obracają się żaluzje” — stąd różnica w kolorze, kątach
-widzenia i szybkości.
+Piksel = 3 subpiksele RGB; LCD nie świeci samo — przepuszcza
+podświetlenie.
 
 ### Typy matryc LCD
 
@@ -315,77 +224,47 @@ widzenia i szybkości.
 | VA (MVA, PVA) | wysoki kontrast | |
 | OLED | prawdziwa czerń, bez podświetlenia | wypalenie |
 
-- Grafika, zdjęcia → **IPS**. Tani szybki monitor do gier → TN.
-- OLED — każdy piksel świeci sam, dlatego czerń to po prostu
-  wyłączony piksel, a podświetlenie nie jest potrzebne.
-- Podświetlenie: CCFL (lampy + **inwerter**) lub LED. Inwerter jest
-  potrzebny lampom CCFL do wysokiego napięcia; w LED go nie ma.
-- **Plazma**: komórki z gazem; elektrody — adresujące i
-  wyświetlające.
-- CRT — lampa elektronowa; z nią działało **pióro świetlne** (light
-  pen, światłoczuła końcówka): pióro „widziało” moment, gdy wiązka
-  przechodziła pod nim, i tak określało punkt na ekranie.
+- Grafika → **IPS**; tani szybki → TN. OLED — piksel świeci sam.
+- Podświetlenie: CCFL (lampy + **inwerter**) lub LED (bez inwertera).
+- **Plazma** — komórki z gazem; elektrody adresujące i
+  wyświetlające. CRT — lampa elektronowa; **pióro świetlne** (light
+  pen) wykrywało przejście wiązki.
 
 ### Parametry
 
-- **Plamka (dot pitch)** = **odległość od początku jednego piksela do
-  początku następnego** (mm). Im mniejsza, tym ostrzejszy obraz przy
-  tym samym rozmiarze.
-- **Częstotliwość odświeżania** — ile razy na sekundę odświeża się
-  obraz: 85 razy na sekundę = 85 Hz = **0,085 kHz** (1 kHz = 1000 Hz).
-- Czas reakcji (ms) — jak szybko piksel zmienia kolor; kontrast;
-  jasność (cd/m²); kąty widzenia; rozdzielczość natywna — „rodzima”
-  rozdzielczość matrycy, na której obraz jest najostrzejszy;
-  proporcje 16:9.
-- **ISO 13406-2 — klasy wad pikseli** (na 1 mln pikseli), klasa II:
-  - typ 1 (zawsze świeci) — 2;
-  - typ 2 (zawsze ciemny) — 2;
-  - **typ 3 (subpiksel) — 5**.
-  - Obliczenie: `dopuszczalne = limit × (liczba pikseli / 1 000 000)`,
-    zaokrąglić w dół.
-  - Przykład 1400×1050 = 1 470 000 px → 5 × 1,47 = 7,35 → **7
-    pikseli** typu 3.
-
-Po co to: jeśli wadliwych pikseli nie ma więcej niż norma klasy,
-sklep ma prawo nie przyjąć monitora na gwarancję.
+- **Plamka (dot pitch)** — odległość od **początku** piksela do
+  **początku** następnego (mm); mniejsza = ostrzej.
+- **Częstotliwość odświeżania** — 85×/s = 85 Hz = **0,085 kHz**
+  (1 kHz = 1000 Hz).
+- Czas reakcji (ms), kontrast, jasność (cd/m²), kąty, rozdzielczość
+  natywna, 16:9.
+- **ISO 13406-2 — klasy wad pikseli, klasa II** (na 1 mln): typ 1 (zawsze świeci) — 2;
+  typ 2 (zawsze ciemny) — 2; **typ 3 (subpiksel) — 5**. `limit × px
+  / 1 000 000`, w dół. Np. 1400×1050 = 1 470 000 → 5 × 1,47 = 7,35
+  → **7**; norma = granica przyjęcia gwarancji.
 
 ### Obliczenia dla monitorów
 
-- Liczba pikseli: Full HD 1920 × 1080 = **2 073 600 px** (≈ 2,07
-  Mpx).
-- Objętość klatki: px × głębia kolorów.
-  1920 × 1080 × 24 bit / 8 = 6 220 800 B ≈ **5,93 MiB**.
-  Dzielimy przez 8, by zamienić bity na bajty; 1 MiB = 1 048 576 B.
-- Gęstość (PPI): `√(szer² + wys²) / przekątna` — najpierw z
-  twierdzenia Pitagorasa wiemy, ile pikseli jest na przekątnej, potem
-  dzielimy przez przekątną w calach.
-  23" Full HD: √(1920² + 1080²) ≈ 2203 px → 2203 / 23 ≈ **96 PPI**;
-  plamka ≈ 25,4 mm / 96 ≈ **0,265 mm**.
+- 1920 × 1080 = **2 073 600 px** (≈ 2,07 Mpx).
+- Klatka: 1920 × 1080 × 24 bit / 8 = 6 220 800 B ≈ **5,93 MiB**
+  (1 MiB = 1 048 576 B).
+- PPI: `√(szer² + wys²) / przekątna`; 23" FHD: √(1920² + 1080²) ≈
+  2203 → 2203/23 ≈ **96 PPI**; plamka ≈ 25,4 mm/96 ≈ **0,265 mm**.
 - Proporcje: 1920/1080 = 16:9; 1280/1024 = 5:4; 1680/1050 = 16:10.
-- Okres odświeżania: T = 1 / f → 60 Hz ≈ 16,7 ms; 85 Hz ≈ 11,8 ms.
-
-```
-PPI = √(1920² + 1080²) / 23
-    = 2203 / 23 ≈ 96
-plamka = 25,4 mm / 96
-       ≈ 0,265 mm
-```
+- T = 1/f: 60 Hz ≈ 16,7 ms; 85 Hz ≈ 11,8 ms.
 
 ### Przykład: dopuszczalne wadliwe subpiksele
 
-Monitor 1920×1080, klasa II. Ile wad typu 3 jest dopuszczalne?
-1920 × 1080 = 2 073 600 px → 2,0736 mln → 5 × 2,0736 = 10,37 →
-zaokrąglamy w dół: **10 subpikseli**.
+1920×1080, klasa II, typ 3: 2,0736 mln → 5 × 2,0736 = 10,37 →
+**10 subpikseli**.
 
 ### Pułapki na egzaminie
 
-- **TN** — **najwęższe** kąty widzenia; **IPS** — najlepsze kolory i
-  szerokie kąty.
-- **85 Hz = 0,085 kHz** (a nie 8,5 kHz).
-- Plamka — od **początku** piksela do **początku** następnego, a nie
-  od krawędzi do krawędzi i nie „rozmiar piksela”.
-- ISO 13406-2: wynik zaokrągla się **w dół**.
-- Pióro świetlne działało z **CRT**, a nie z LCD.
+- **TN** — **najwęższe** kąty; **IPS** — najlepsze kolory.
+- **85 Hz = 0,085 kHz** (nie 8,5 kHz).
+- Plamka — od **początku** do **początku** piksela.
+- ISO 13406-2: zaokrąglenie **w dół**.
+- Pióro świetlne — z **CRT**, nie LCD.
 
 ### Sprawdź się
 
@@ -405,39 +284,28 @@ zaokrąglamy w dół: **10 subpikseli**.
 
 ### Prostymi słowami
 
-Projektor — to „monitor bez ekranu”: świeci mocną lampą przez małą
-matrycę lub lustra, a obraz otrzymujemy na ścianie lub ekranie.
-Główny parametr — jasność: w jasnej sali słabego projektora nie
-widać. Lampa z czasem przygasa i wymienia się ją jak materiał
-eksploatacyjny.
+Lampa świeci przez matrycę/lustra; parametr — jasność.
 
 ### Technologie i parametry
 
-- Technologie:
-  - **LCD** (3 matryce) — światło dzieli się na trzy kolory, każdy
-    przechodzi przez swoją matrycę;
-  - **DLP** (mikrolusterka DMD + koło barw) — miliony malutkich
-    lusterek odchylają się, a koło po kolei daje kolory;
-  - LCoS — hybryda, matryca odbiciowa.
+- **LCD** — 3 matryce (po jednej na kolor); **DLP** — mikrolusterka
+  **DMD** + koło barw; LCoS — hybryda odbiciowa.
 - Jasność — **ANSI lumen**; materiał eksploatacyjny — **lampa
   projekcyjna**.
-- **Korekcja trapezowa (keystone)** — przyciski na obudowie do
-  korygowania zniekształconego (trapezowego) obrazu. Trapez powstaje,
-  gdy projektor stoi niżej lub wyżej ekranu i świeci pod kątem.
+- **Korekcja trapezowa (keystone)** — przyciski korygują obraz
+  trapezowy (świecenie pod kątem).
 - Podłączenie: VGA (DE-15F), HDMI, DP; **nie SATA**.
 
 ### Przykład: obraz szerszy u góry niż u dołu
 
-Projektor stoi na ławce i świeci w górę na ekran → obraz — trapez.
-Rozwiązanie: **korekcja trapezowa (keystone)** przyciskami na
-obudowie (lub wypoziomować projektor).
+Projektor świeci w górę → trapez → **keystone** przyciskami (lub
+wypoziomować).
 
 ### Pułapki na egzaminie
 
-- Trapez → keystone, a nie „zmiana rozdzielczości”.
-- Materiał eksploatacyjny projektora — **lampa**, a nie toner lub
-  filtr.
-- Projektora nie podłącza się przez SATA.
+- Trapez → keystone, nie „rozdzielczość”.
+- Materiał eksploatacyjny — **lampa**, nie toner/filtr.
+- Nie podłączać przez SATA.
 
 ### Sprawdź się
 
@@ -453,65 +321,44 @@ obudowie (lub wypoziomować projektor).
 
 ### Prostymi słowami
 
-Urządzenia wejściowe przekazują komputerowi to, co robi człowiek:
-naciskanie klawiszy, ruchy ręki, dotyki ekranu. Każde urządzenie
-„czuje” po swojemu: klawiatura — zwarcie styku, mysz optyczna —
-obraz powierzchni, touchpad — zmianę pojemności od palca. Znając
-zasadę, łatwo znaleźć przyczynę awarii.
+Każde „czuje” inaczej: styk, powierzchnia, pojemność.
 
 ### Klawiatura
 
-- **Klawiatura**: membranowa (**przełącznik membranowy** — częsta
-  przyczyna awarii), mechaniczna (każdy klawisz ma swój
-  przełącznik).
-- Kontroler wysyła **make code** (naciśnięcie) i **break code
-  (zwolnienie klawisza)** — zwolnienie. Tak komputer wie, że klawisz
-  jest trzymany (np. Shift).
-- Zalana słodkim napojem → odłączyć, **przemyć alkoholem
-  izopropylowym**, suszyć 24 h. Cukier po wyschnięciu skleja
-  membrany, a alkohol go rozpuszcza i szybko odparowuje.
+- Membranowa (**przełącznik membranowy** — częsta awaria) /
+  mechaniczna (własny przełącznik na klawisz).
+- Kontroler: **make code** (naciśnięcie), **break code**
+  (**zwolnienie**).
+- Zalana słodkim → odłączyć, **przemyć alkoholem izopropylowym**, suszyć 24 h.
 
 ### Mysz i urządzenia wskazujące
 
-- **Mysz optyczna**: LED → powierzchnia → czujnik CMOS → DSP.
-  Dioda podświetla blat, czujnik wiele razy na sekundę fotografuje
-  powierzchnię, a procesor DSP porównuje zdjęcia i oblicza ruch.
-  Laserowa — dioda laserowa.
-- Bezprzewodowa „skacze” → **słaba bateria** (wymiana baterii —
-  eksploatacja myszy bezprzewodowej).
-- Przewodowa reaguje tylko w określonym położeniu → **kabel**
-  (przerwany przewód w środku).
-- **Touchpad** — **wykrywanie zmiany pojemności (pojemność
-  elektryczna)**: palec przewodzi prąd i zmienia pojemność pod sobą.
-- **Trackpoint** — reaguje na **siłę i kierunek nacisku** (mały
-  „grzybek” między klawiszami G-H-B).
-- **Ekran dotykowy** — urządzenie wskazujące; rezystancyjny (nacisk) /
-  pojemnościowy (palec).
-- Tablet graficzny: pióro nie pozycjonuje kursora → **błędny
-  sterownik**.
-- Ctrl + kółko myszy — skala ikon na pulpicie.
+- **Mysz optyczna**: LED → powierzchnia → CMOS → DSP; laserowa — dioda laserowa.
+- Bezprzewodowa „skacze” → **słaba bateria** (wymiana =
+  eksploatacja); przewodowa przy zgięciu → **kabel** (przerwa).
+- **Touchpad** — **zmiana pojemności**.
+  **Trackpoint** — **siła i kierunek nacisku** (między G-H-B).
+  **Ekran dotykowy** — rezystancyjny / pojemnościowy.
+- Pióro tabletu nie pozycjonuje → **błędny sterownik**. Ctrl + kółko —
+  skala ikon.
 
 ### Inne urządzenia
 
-- Skaner biometryczny: odcisk palca, tęczówka, **rysy twarzy**.
-- **Karta telewizyjna (TV tuner)** — odbiór, przetwarzanie i
-  odtwarzanie sygnału TV.
+Biometria: odcisk palca, tęczówka, **rysy twarzy**. **Karta
+telewizyjna (TV tuner)** — odbiór, przetwarzanie, odtwarzanie TV.
 
 ### Przykład: znaleźć przyczynę
 
-1. Mysz bezprzewodowa — kursor „skacze” i zwalnia → bateria.
-2. Mysz przewodowa działa tylko, gdy zegnie się przewód → kabel.
-3. Na klawiaturę wylano colę, klawisze się kleją → odłączyć,
-   przemyć izopropanolem, suszyć 24 h.
+1. Bezprzewodowa „skacze” → bateria. 2. Przewodowa przy zgięciu →
+   kabel. 3. Zalana colą → alkohol izopropylowy, 24 h.
 
 ### Pułapki na egzaminie
 
-- **BREAK code = zwolnienie klawisza**, make code — naciśnięcie.
-- Touchpad działa na **zmianie pojemności**, a nie na nacisku lub
-  cieple.
+- **BREAK code = zwolnienie**, make code — naciśnięcie.
+- Touchpad — **zmiana pojemności**, nie nacisk/ciepło.
 - Trackpoint — **siła i kierunek nacisku**.
-- Pióro tabletu graficznego nie działa → najpierw **sterownik**.
-- Klawiaturę myje się izopropanolem, a nie wodą z mydłem.
+- Pióro tabletu → **błędny sterownik**.
+- Klawiatura — alkohol izopropylowy, nie woda z mydłem.
 
 ### Sprawdź się
 
@@ -531,28 +378,21 @@ zasadę, łatwo znaleźć przyczynę awarii.
 
 ### Prostymi słowami
 
-Dźwięk w komputerze przechowuje się jako liczby. Karta dźwiękowa
-zamienia liczby na sygnał elektryczny dla głośników (i odwrotnie dla
-mikrofonu), a głośniki zamieniają sygnał na drgania powietrza.
-Człowiek słyszy mniej więcej od 20 Hz (niski pomruk) do 20 kHz
-(cienki pisk).
+Dźwięk = liczby; karta → sygnał dla głośników/od mikrofonu. Słuch:
+~20 Hz – 20 kHz.
 
 ### Parametry i urządzenia
 
-- Głośniki:
-  - **moc (W)** („10 W”) — jak głośno mogą grać;
-  - pasmo przenoszenia **20 Hz – 20 kHz** — zakres częstotliwości,
-    który odtwarzają (jak słuch człowieka);
-  - **skuteczność (efektywność) w dB** — jak głośno przy tej samej
-    mocy.
-- Karta dźwiękowa: DAC (odtwarzanie), ADC (nagrywanie), **S/PDIF** —
-  cyfrowe wyjście audio.
+- Głośniki: **moc (W)** („10 W”), pasmo **20 Hz – 20 kHz**,
+  **skuteczność (efektywność) w dB** — głośność przy tej samej mocy.
+- Karta: DAC (odtwarzanie), ADC (nagrywanie), **S/PDIF** — cyfrowe
+  wyjście.
 
 ### Pułapki na egzaminie
 
-- Skuteczność mierzy się w **dB**, moc — w **W**: nie mylić.
+- Skuteczność w **dB**, moc w **W** — nie mylić.
 - Odtwarzanie — DAC, nagrywanie — ADC.
-- S/PDIF — **cyfrowe** wyjście, a nie analogowe wejście mikrofonu.
+- S/PDIF — **cyfrowe** wyjście, nie wejście mikrofonu.
 
 ### Sprawdź się
 
@@ -568,75 +408,48 @@ Człowiek słyszy mniej więcej od 20 Hz (niski pomruk) do 20 kHz
 
 ### Prostymi słowami
 
-Zasilacz awaryjny — to duży akumulator między gniazdkiem a
-komputerem. Jeśli prąd zniknie, komputer działa dalej z baterii kilka
-minut — wystarczy, by zapisać pracę i poprawnie się wyłączyć. Droższe
-modele jeszcze „czyszczą” napięcie, by skoki w sieci nie szkodziły
-sprzętowi.
+Akumulator między gniazdkiem a PC — kilka minut na zapis.
 
 ### Typy zasilaczy awaryjnych
 
 | Typ | Działanie | IEC 62040-3 |
 |---|---|---|
-| **Offline / Standby** | przy awarii przełącza się na baterię (czas przełączenia) | VFD |
-| **Line-interactive** | + **AVR** (stabilizacja napięcia autotransformatorem) | VI |
-| **Online (podwójna konwersja)** | falownik pracuje stale, zerowy czas przełączenia — serwery | VFI |
+| **Offline / Standby** | przy awarii przełącza na baterię (czas przełączenia) | VFD |
+| **Line-interactive** | + **AVR** (stabilizacja autotransformatorem) | VI |
+| **Online (podwójna konwersja)** | falownik stale, zero przełączenia — serwery | VFI |
 
-- **Offline** — w normie komputer zasilany jest prosto z sieci; przy
-  awarii przekaźnik przełącza na baterię, na to idzie kilka
-  milisekund.
-- **Line-interactive** — to samo, plus **AVR**: przy małym obniżeniu
-  lub podwyższeniu napięcia autotransformator je wyrównuje, nie
-  ruszając baterii.
-- **Online (podwójna konwersja)** — prąd zmienny zawsze zamienia się
-  w stały (ładuje baterię), a falownik znów robi zmienny. Komputer
-  zawsze zasilany jest z falownika, dlatego przełączania nie ma
-  wcale. Najdroższy, do serwerów.
-- Klasy wg IEC 62040-3: VFD — wyjście zależy od napięcia i
-  częstotliwości sieci; VI — zależy tylko od częstotliwości; VFI —
-  od sieci nie zależy.
+- **Offline** — normalnie z sieci; przekaźnik na baterię w kilka ms.
+- **Line-interactive** — + **AVR** wyrównuje odchylenia bez baterii.
+- **Online** — AC→DC→falownik→AC: PC zawsze z falownika → zero
+  przełączania; najdroższy, do serwerów.
+- Klasy IEC 62040-3: VFD — zależy od napięcia i częstotliwości sieci;
+  VI — tylko od częstotliwości; VFI — nie zależy.
 
 ### Moc: VA i W
 
-- Moc: VA (pozorna) i W (czynna);
-  `P[W] = S[VA] × cos φ (PF)`. UPS 1000 VA przy PF 0,6 → 600 W.
-- PF (współczynnik mocy) — jaka część mocy „pozornej” naprawdę
-  pracuje. Dlatego w watach zawsze mniej niż w VA.
-- Dobór: sumaryczna moc odbiorników + zapas; czas pracy zależy od
-  pojemności akumulatora (Ah) i obciążenia.
+- `P[W] = S[VA] × cos φ (PF)`; 1000 VA przy PF 0,6 → 600 W (W <
+  VA).
+- Dobór: suma mocy + zapas; czas — pojemność (Ah) i obciążenie.
 
 ### Przykład: dobrać zasilacz i oszacować czas
 
-- Przykład: obciążenie 400 W, PF 0,7 → potrzebne ≥ 400 / 0,7 ≈ 572 VA
-  → z zapasem ~25% ≈ **750 VA**.
-- Oszacowanie czasu: energia baterii 12 V × 9 Ah = 108 Wh; przy
-  obciążeniu 216 W (bez uwzględnienia sprawności) → 108 / 216 = **0,5
-  h**.
-
-```
-S = P / PF = 400 / 0,7 ≈ 572 VA
-572 × 1,25 ≈ 715 → bierzemy 750 VA
-
-E = 12 V × 9 Ah = 108 Wh
-t = 108 Wh / 216 W = 0,5 h
-```
+- 400 W, PF 0,7 → ≥ 572 VA → z ~25% zapasem **750 VA**.
+- Bateria 12 V × 9 Ah = 108 Wh; 216 W → 108/216 = **0,5 h** (bez
+  sprawności).
 
 ### Eksploatacja i ochrona
 
-- UPS przeszedł w **tryb awaryjny (bateryjny)** → **awaria zasilania**
-  (zniknęło lub mocno spadło napięcie w sieci).
-- Listwa przeciwprzepięciowa — ochrona przed przepięciami; dla LAN —
-  **ochronnik przepięciowy / urządzenie przeciwprzepięciowe** na
-  kabel (piorun może przyjść i po kablu sieciowym).
-- Materiał eksploatacyjny UPS — akumulator (wymiana co ~3–5 lat).
+- UPS w **trybie awaryjnym (bateryjnym)** → **awaria zasilania**.
+- Listwa przeciwprzepięciowa; LAN — **ochronnik przepięciowy /
+  urządzenie przeciwprzepięciowe** na kabel.
+- Materiał eksploatacyjny — akumulator (~3–5 lat).
 
 ### Pułapki na egzaminie
 
-- VA ≠ W: 1000 VA przy PF 0,6 — to tylko 600 W.
-- Zerowy czas przełączenia — **online (podwójna konwersja)**, a nie
-  offline.
-- AVR — cecha **line-interactive**.
-- UPS w trybie awaryjnym = problem **zasilania**, a nie sieci LAN.
+- VA ≠ W: 1000 VA przy PF 0,6 = 600 W.
+- Zero przełączenia — **online (podwójna konwersja)**.
+- AVR — **line-interactive**.
+- UPS awaryjny = problem **zasilania**, nie LAN.
 
 ### Sprawdź się
 
@@ -656,36 +469,28 @@ t = 108 Wh / 216 W = 0,5 h
 
 ### Prostymi słowami
 
-Tu zebrano urządzenia, które nie trafiły do innych sekcji, a często
-są w testach: zasilanie po kablu sieciowym, przełącznik na kilka
-komputerów i sposoby podłączenia urządzeń zewnętrznych.
+PoE, KVM, podłączanie peryferii.
 
 ### Fakty z wyjaśnieniami
 
-- **PoE** (Power over Ethernet): IEEE **802.3af** (15,4 W),
-  802.3at (30 W); **injektor PoE** podaje zasilanie po U/UTP.
-  Wygodne dla kamer i punktów dostępu pod sufitem — nie trzeba
-  gniazdka obok.
-- **Przełącznik KVM** — jeden zestaw klawiatura/monitor/mysz na kilka
-  komputerów (K — keyboard, V — video, M — mouse).
-- Dysk zewnętrzny do laptopa — **USB** (eSATA, Thunderbolt).
-- Skaner do komputera — USB (często **Mini USB**); standard skaner ↔
-  program — **TWAIN** (patrz printers.pl.md).
+- **PoE**: IEEE **802.3af** (15,4 W), 802.3at (30 W); **injektor
+  PoE** — zasilanie po U/UTP (kamery, AP bez gniazdka).
+- **KVM** — jedna klawiatura/monitor/mysz na kilka PC (K —
+  keyboard, V — video, M — mouse).
+- Dysk zewnętrzny — **USB** (eSATA, Thunderbolt).
+- Skaner — USB (często **Mini USB**); standard skaner ↔ program —
+  **TWAIN** (patrz printers.pl.md).
 
 ### Przykład: kamera pod sufitem
 
-Trzeba powiesić kamerę IP tam, gdzie nie ma gniazdka, a przełącznik
-nie ma PoE. Rozwiązanie: **injektor PoE** między przełącznikiem a
-kamerą — zasilanie pójdzie tym samym kablem U/UTP. Kamerze do 15,4 W
-wystarczy 802.3af.
+Brak gniazdka i PoE → **injektor PoE** między przełącznik a kamerę
+(do 15,4 W wystarczy 802.3af).
 
 ### Pułapki na egzaminie
 
 - 802.3**af** = 15,4 W, 802.3**at** = 30 W — nie mylić liter.
-- KVM — to nie „maszyna wirtualna”, tylko przełącznik klawiatury,
-  monitora i myszy.
-- TWAIN — standard połączenia skanera z programem, a nie format
-  pliku.
+- KVM — przełącznik, nie „maszyna wirtualna”.
+- TWAIN — standard skaner ↔ program, nie format pliku.
 
 ### Sprawdź się
 
@@ -701,9 +506,7 @@ wystarczy 802.3af.
 
 ### Prostymi słowami
 
-Krótkie podsumowanie najczęstszych błędów dotyczących peryferii. Dla
-każdego punktu spróbuj powiedzieć „dlaczego”; jeśli nie wychodzi —
-wróć do sekcji.
+Najczęstsze błędy.
 
 ### Podsumowanie
 
@@ -711,19 +514,18 @@ wróć do sekcji.
   tylko cyfra.
 - **DE-15F = D-Sub = VGA** (analog); HDMI — cyfrowe audio+wideo bez
   strat.
-- Symbol **błyskawicy** = **Thunderbolt**: szeregowy, dwukanałowy,
+- **Błyskawica** = **Thunderbolt**: szeregowy, dwukanałowy,
   dwukierunkowy, przewodowy.
 - **i.Link = IEEE 1394 = FireWire**; IrDA — **podczerwień
   (optyczny)**, Bluetooth — radio 2,4 GHz.
 - Bluetooth **klasa 2 = 10 m**; LPT = **DB-25**, równoległy, 8 linii
   danych, bez zasilania; ECP — do 2,4 MB/s.
-- **TN** — najwęższe kąty widzenia; **IPS** — najlepsze kolory i
-  szerokie kąty.
-- **85 Hz = 0,085 kHz**; plamka — odległość od **początku** piksela
-  do **początku** następnego.
+- **TN** — najwęższe kąty; **IPS** — najlepsze kolory.
+- **85 Hz = 0,085 kHz**; plamka — od **początku** do **początku**
+  piksela.
 - **BREAK code = zwolnienie klawisza**; touchpad — zmiana
   pojemności.
-- UPS w trybie awaryjnym = problem **zasilania**, a nie sieci.
+- UPS awaryjny = problem **zasilania**, nie sieci.
 - USB 3.0 = 3.1 Gen 1 = **5 Gb/s**; USB 3.1 Gen 2 = **10 Gb/s**;
   USB 2.0 = 480 Mb/s.
 
