@@ -363,4 +363,6 @@ Enable, Remove, Wear, Update.
 **Проверь себя**
 
 1. Что означает ошибка 404 Not Found?
-   <details><summary>Ответ</summary>Ресурс не найден (запрошенная страница/файл отсутствует на сервере).</details>
+   <details><summary>Ответ</summary>Ресурс не найден (запрошенная страница/файл отсутствует на сервере; 403 — ресурс есть, но нет прав).</details>
+2. Является ли CAM вредоносным ПО?
+   <details><summary>Ответ</summary>Нет, это легальные программы управления производством (computer aided manufacturing).</details>
