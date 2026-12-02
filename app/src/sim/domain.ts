@@ -264,7 +264,20 @@ export function signIn(m: NetworkModel, key: NetKey, pc: PcState, input: string,
     return { ok: false, msg: 'Nie można skontaktować się z kontrolerem domeny. Spróbuj ponownie później lub zaloguj się kontem lokalnym (pierwsze logowanie kontem domenowym wymaga dostępu do kontrolera domeny).' }
   }
   const r = authAd(f.dc, input, pw)
-  if (r.ok) return { ok: true, logon: r.logon, user: r.user }
+  if (r.ok) {
+    const u = r.user
+    if (u.accountExpires) {
+      const m2 = u.accountExpires.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/)
+      const t = m2 ? new Date(Number(m2[3]), Number(m2[2]) - 1, Number(m2[1])) : new Date(u.accountExpires)
+      if (!isNaN(t.getTime()) && t.getTime() < Date.now() - 86400000) return { ok: false, msg: 'Twoje konto wygasło. Skontaktuj się z administratorem systemu.' }
+    }
+    if (u.logonHours && u.logonHours.length === 168) {
+      const now = new Date()
+      if (u.logonHours[now.getDay() * 24 + now.getHours()] !== '1') return { ok: false, msg: 'Twoje konto ma ograniczenia czasowe, które nie pozwalają na zalogowanie się w tej chwili. Spróbuj ponownie później.' }
+    }
+    if (u.logonTo && !u.logonTo.some((c) => norm(c) === norm(pc.hostname))) return { ok: false, msg: 'Nie możesz zalogować się z tej stacji roboczej. Skontaktuj się z administratorem systemu.' }
+    return { ok: true, logon: r.logon, user: r.user }
+  }
   if (r.why === 'mustchange') return { ok: false, msg: 'Hasło użytkownika musi zostać zmienione przed zalogowaniem po raz pierwszy.', mustChange: r.user }
   if (r.why === 'disabled') return { ok: false, msg: 'Twoje konto zostało wyłączone. Skontaktuj się z administratorem systemu.' }
   if (r.why === 'domain') return { ok: false, msg: 'Nie można znaleźć domeny podanej w nazwie użytkownika.' }
