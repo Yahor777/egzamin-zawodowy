@@ -86,7 +86,7 @@ Plama co ~94 mm → bęben Ø 30 mm (π × 30 ≈ 94) → **wymienić bęben św
 <details><summary>Odpowiedź</summary>Wywoływanie — wałek magnetyczny przenosi toner na bęben.</details>
 **2.** Toner zabiera się palcem z gotowej strony. Co jest uszkodzone?
 <details><summary>Odpowiedź</summary>Fuser (zespół utrwalający, utrwalacz) — nie grzeje.</details>
-**3.** Jakie środki ochrony przy czyszczeniu drukarki laserowej?
+**3.** Jakie środki ochrony przy czyszczeniu drukarki **laserowej**?
 <details><summary>Odpowiedź</summary>Rękawice ochronne (i maska), drukarka wyłączona.</details>
 ## Drukarka atramentowa
 ### Prostymi słowami
@@ -187,7 +187,7 @@ A4 = 21 × 29,7 cm
 2481 × 3507 × 3 B ≈ 26 MB
 ```
 ### Przykład: czas i rozmiar
-45 stron przy 15 ppm → 45/15 = **3 min**. 10×15 cm @600 dpi: 3,94" i 5,91" → 3,94×600 ≈ 2362 px, 5,91×600 ≈ 3543 px.
+45 stron przy 15 ppm → 45/15 = **3 min**. Zdjęcie 10×15 cm @600 dpi: 10 cm = 3,94", 15 cm = 5,91" → 3,94×600 ≈ 2362 px, 5,91×600 ≈ 3543 px.
 ### Pułapki na egzaminie
 - PPM — szybkość, DPI — rozdzielczość; nie odwrotnie.
 - **PostScript** niezależny od urządzenia/systemu; PCL — język HP.
