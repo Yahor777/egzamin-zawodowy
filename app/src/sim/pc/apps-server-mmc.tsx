@@ -589,6 +589,10 @@ function UserProps({ u, domain, netbios, groups, onClose, onSave }: { u: AdUser;
   const [email, setEmail] = useState(u.email ?? '')
   const [web, setWeb] = useState(u.web ?? '')
   const [expires, setExpires] = useState(u.accountExpires ?? '')
+  const [hoursVal, setHoursVal] = useState<string | undefined>(u.logonHours)
+  const [logonToVal, setLogonToVal] = useState<string[] | undefined>(u.logonTo)
+  const [neverExp, setNeverExp] = useState(!!u.neverExpires)
+  const [disabled2, setDisabled2] = useState(!!u.disabled)
   const [hours, setHours] = useState<string | null>(null)
   const [logonTo, setLogonTo] = useState<'open' | null>(null)
   if (!u) return null
@@ -605,9 +609,13 @@ function UserProps({ u, domain, netbios, groups, onClose, onSave }: { u: AdUser;
       email: email.trim() || undefined,
       web: web.trim() || undefined,
       accountExpires: expires.trim() || undefined,
+      logonHours: hoursVal,
+      logonTo: logonToVal,
+      neverExpires: neverExp || undefined,
+      disabled: disabled2 || undefined,
     }))
   const inp = (id: string, val: string, set: (v: string) => void, autoFocus?: boolean) => <input id={id} className="w-input" autoFocus={autoFocus} value={val} onChange={(e) => set(e.target.value)} />
-  const hoursStr = u.logonHours ?? '1'.repeat(168)
+  const hoursStr = hoursVal ?? '1'.repeat(168)
   return (
     <>
       <SvModal
@@ -679,8 +687,8 @@ function UserProps({ u, domain, netbios, groups, onClose, onSave }: { u: AdUser;
                     <input
                       type="checkbox"
                       disabled={!['Hasło nigdy nie wygasa', 'Konto jest wyłączone'].includes(o)}
-                      checked={o === 'Hasło nigdy nie wygasa' ? !!u.neverExpires : o === 'Konto jest wyłączone' ? !!u.disabled : false}
-                      onChange={(e) => o === 'Hasło nigdy nie wygasa' && onSave((x) => ({ ...x, neverExpires: e.target.checked }))}
+                      checked={o === 'Hasło nigdy nie wygasa' ? neverExp : o === 'Konto jest wyłączone' ? disabled2 : false}
+                      onChange={(e) => (o === 'Hasło nigdy nie wygasa' ? setNeverExp(e.target.checked) : o === 'Konto jest wyłączone' ? setDisabled2(e.target.checked) : undefined)}
                     />
                     <span>{o}</span>
                   </div>
@@ -716,8 +724,8 @@ function UserProps({ u, domain, netbios, groups, onClose, onSave }: { u: AdUser;
         )}
         {tab !== 0 && tab !== 2 && tab !== 6 && <p className="sv-sub">Karta „{UPROPS_TABS[tab]}” nie jest dostępna w symulatorze.</p>}
       </SvModal>
-      {hours === 'open' && <LogonHoursDlg full={u.full} hours={hoursStr} onClose={() => setHours(null)} onOk={(h) => onSave((x) => ({ ...x, logonHours: h }))} />}
-      {logonTo === 'open' && <LogonToDlg list={u.logonTo} onClose={() => setLogonTo(null)} onOk={(l) => onSave((x) => (l ? { ...x, logonTo: l } : { ...x, logonTo: undefined }))} />}
+      {hours === 'open' && <LogonHoursDlg full={u.full} hours={hoursStr} onClose={() => setHours(null)} onOk={setHoursVal} />}
+      {logonTo === 'open' && <LogonToDlg list={logonToVal} onClose={() => setLogonTo(null)} onOk={setLogonToVal} />}
     </>
   )
 }
