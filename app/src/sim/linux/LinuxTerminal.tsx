@@ -183,6 +183,29 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
   }
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
     const k = e.key.toLowerCase()
+    if (ed.askOver) {
+      if (k === 'y' || k === 't') {
+        e.preventDefault()
+        doSave(ed.name.trim())
+      } else if (k === 'n' || (e.ctrlKey && k === 'c') || k === 'escape') {
+        e.preventDefault()
+        setEd({ ...ed, askOver: false })
+      }
+      return
+    }
+    if (ed.askSave) {
+      if (k === 'y' || k === 't') {
+        e.preventDefault()
+        save(true)
+      } else if (k === 'n') {
+        e.preventDefault()
+        close()
+      } else if ((e.ctrlKey && k === 'c') || k === 'escape') {
+        e.preventDefault()
+        setEd({ ...ed, askSave: false, status: '' })
+      }
+      return
+    }
     if (e.ctrlKey && (k === 'o' || k === 's')) {
       e.preventDefault()
       save()
@@ -191,19 +214,6 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
     if (e.ctrlKey && k === 'x') {
       e.preventDefault()
       exit()
-      return
-    }
-    if (ed.askOver) {
-      e.preventDefault()
-      if (k === 'y' || k === 't') doSave(ed.name.trim())
-      else if (k === 'n' || (e.ctrlKey && k === 'c') || k === 'escape') setEd({ ...ed, askOver: false })
-      return
-    }
-    if (ed.askSave) {
-      e.preventDefault()
-      if (k === 'y' || k === 't') save(true)
-      else if (k === 'n') close()
-      else if ((e.ctrlKey && k === 'c') || k === 'escape') setEd({ ...ed, askSave: false, status: '' })
       return
     }
     if (e.key === 'Tab' && e.target === taRef.current) {
