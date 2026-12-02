@@ -2287,3 +2287,83 @@ html.phone .row-btns .btn {
 html.phone .start-hint {
   margin-bottom: 4px;
 }
+
+/* Practice: the workbench with drawn devices */
+.workbench {
+  margin-bottom: 16px;
+}
+.wb-head h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+.wb-head .hint {
+  margin: 0 0 12px;
+}
+.wb-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+html.phone .wb-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .wb-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.wb-dev {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--sunken);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    transform 0.15s,
+    background 0.15s;
+}
+.wb-dev:hover {
+  border-color: var(--pen);
+  background: var(--pen-soft);
+  transform: translateY(-2px);
+}
+.wb-dev:active {
+  transform: translateY(0);
+}
+.wb-art {
+  width: 84px;
+  height: 63px;
+}
+html.phone .wb-art {
+  width: 70px;
+  height: 52px;
+}
+.wb-name {
+  font-weight: 600;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.2;
+}
+.wb-sub {
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: center;
+  line-height: 1.25;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-dev {
+    transition: none;
+  }
+}
+.dock-help .icon {
+  color: var(--pen);
+}

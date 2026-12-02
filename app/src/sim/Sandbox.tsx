@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon'
 import { useLang } from '../lib/store'
 import { go } from '../router'
 import { Bench } from './bench/Bench'
+import { DeviceDock, artOf, deviceStatus, type DockItem } from './bench/DeviceDock'
 import { useStation, type BenchLab } from './bench/station'
 import { defaultServerState, type LabSave } from './labs/ctx'
 import { clearTerminalScreen, LinuxTab, PcTab } from './labs/LabPage'
@@ -130,8 +131,8 @@ function LinuxSandbox() {
 
 // ---------- "Сеть": router + switch + Linux + Windows on one desk ----------
 const NET_LAB: BenchLab = {
-  devices: { router: {}, switch: {}, pc: {} },
-  ports: { router: ['wan', 'lan1', 'lan2', 'lan3', 'lan4'], switch: ['1', '2', '3', '4', '5', '6', '7', '8'], linux: ['enp0s3', 'enp0s8'], pc: ['eth0'] },
+  devices: { router: {}, switch: {}, pc: {}, server: {} },
+  ports: { router: ['wan', 'lan1', 'lan2', 'lan3', 'lan4'], switch: ['1', '2', '3', '4', '5', '6', '7', '8'], linux: ['enp0s3', 'enp0s8'], pc: ['eth0'], server: ['eth0'] },
 }
 const freshNet = (): LabSave => ({
   v: 1,
@@ -139,10 +140,14 @@ const freshNet = (): LabSave => ({
   switch: defaultSwitchState({ model: preferredModels().switch }),
   linux: sandboxLinux(),
   pc: defaultPcState(),
+  server: defaultServerState(),
   links: [],
   startedAt: null,
   checked: null,
 })
+
+/** device the Practice page asked to open first (one-shot) */
+export const SANDBOX_TAB_KEY = 'inf02.sandbox.tab'
 
 // ---------- "Домен": switch + Windows Server + Windows 11 + Linux, cabled to the switch ----------
 const DOMAIN_LAB: BenchLab = {
@@ -172,10 +177,22 @@ function NetSandbox({ domain = false }: { domain?: boolean }) {
   const NET = domain ? DOMAIN_LAB : NET_LAB
   const fresh = domain ? freshDomain : freshNet
   const sid = domain ? 'sandbox.domain' : 'sandbox.net'
-  const migrateNet = (x: LabSave): LabSave => (x.switch ? { ...x, switch: sealJetstreamStartup(x.switch) } : x)
+  const migrateNet = (x: LabSave): LabSave => {
+    const y = !domain && !x.server ? { ...x, server: defaultServerState() } : x
+    return y.switch ? { ...y, switch: sealJetstreamStartup(y.switch) } : y
+  }
   const [s, setS] = useSaved<LabSave>(`inf02.${sid}`, fresh, migrateNet)
   const [srvView, setSrvView] = useState<PcView>('adapters')
-  const [tab, setTab] = useState<NetTab>('bench')
+  const [tab, setTab] = useState<NetTab>(() => {
+    try {
+      const t = sessionStorage.getItem(SANDBOX_TAB_KEY)
+      sessionStorage.removeItem(SANDBOX_TAB_KEY)
+      if (t === 'bench' || t === 'linux' || t === 'pc' || t === 'server') return t
+    } catch {
+      /* ignore */
+    }
+    return 'bench'
+  })
   const [pcView, setPcView] = useState<PcView>('adapters')
   const [confirm, setConfirm] = useState(false)
   // panes stay mounted once opened (a tab switch must not reset the terminal / PC); `gen` remounts on reset
@@ -188,8 +205,9 @@ function NetSandbox({ domain = false }: { domain?: boolean }) {
   const st = useStation(NET, s, update)
   const tabs: [NetTab, string][] = [
     ['bench', ru ? 'Стол' : 'Stanowisko'],
-    ...(domain ? ([['server', 'Windows Server']] as [NetTab, string][]) : []),
-    ...((domain ? [['pc', 'Windows 11'], ['linux', 'Linux']] : [['linux', 'Linux'], ['pc', 'Windows 11']]) as [NetTab, string][]),
+    ['server', 'Windows Server'],
+    ['pc', 'Windows 11'],
+    ['linux', 'Linux'],
   ]
   const cur = tabs.some(([t]) => t === tab) ? tab : 'bench'
   if (!opened.has(cur)) setOpened(new Set(opened).add(cur))
@@ -197,7 +215,7 @@ function NetSandbox({ domain = false }: { domain?: boolean }) {
     <div className="lab">
       <div className="lab-head">
         <button className="back-link" onClick={() => go('/practice')}>
-          <Icon name="back" size={18} /> {domain ? (ru ? 'Домен: Windows Server + клиент' : 'Domena: Windows Server i klient') : ru ? 'Сеть на столе' : 'Sieć na stanowisku'}
+          <Icon name="back" size={18} /> {domain ? (ru ? 'Домен: Windows Server + клиент' : 'Domena: Windows Server i klient') : ru ? 'Рабочее место' : 'Stanowisko'}
         </button>
         {!confirm ? (
           <button className="btn small" onClick={() => setConfirm(true)}>
@@ -222,13 +240,25 @@ function NetSandbox({ domain = false }: { domain?: boolean }) {
           </>
         )}
       </div>
-      <div className="lab-tabs" role="tablist">
-        {tabs.map(([t, label]) => (
-          <button key={t} role="tab" aria-selected={cur === t} className={cur === t ? 'on' : ''} onClick={() => setTab(t)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <DeviceDock
+        label={ru ? 'Устройства на столе' : 'Urządzenia na stanowisku'}
+        current={cur}
+        onSelect={(k) => {
+          if (k === 'router' || k === 'switch') {
+            setTab('bench')
+            requestAnimationFrame(() => document.querySelector(`[data-dev="${k}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+          } else setTab(k as NetTab)
+        }}
+        items={tabs.flatMap(([t, label]): DockItem[] => {
+          if (t === 'bench') {
+            const dev: DockItem[] = []
+            if (s.router) dev.push({ key: 'router', label: ru ? 'Роутер' : 'Ruter', art: 'router', ...deviceStatus('router', s, st, ru) })
+            if (s.switch) dev.push({ key: 'switch', label: ru ? 'Свитч' : 'Przełącznik', art: 'switch', ...deviceStatus('switch', s, st, ru) })
+            return [{ key: t, label: ru ? 'Кабели' : 'Kable', art: 'bench' }, ...dev]
+          }
+          return [{ key: t, label, art: artOf(t, s), ...deviceStatus(t, s, st, ru) }]
+        })}
+      />
       {domain && (
         <p className="hint">
           {ru
@@ -262,9 +292,9 @@ function NetSandbox({ domain = false }: { domain?: boolean }) {
             <PcTab pcKey="pc" s={s} st={st} update={update} view={pcView} onView={setPcView} memKey={domain ? 'sandbox.domain' : 'sandbox'} />
           </div>
         )}
-        {domain && s.server && opened.has('server') && (
+        {s.server && opened.has('server') && (
           <div className="lab-pane" hidden={cur !== 'server'}>
-            <PcTab pcKey="server" s={s} st={st} update={update} view={srvView} onView={setSrvView} memKey="sandbox.domain" />
+            <PcTab pcKey="server" s={s} st={st} update={update} view={srvView} onView={setSrvView} memKey={domain ? 'sandbox.domain' : 'sandbox'} />
           </div>
         )}
       </div>

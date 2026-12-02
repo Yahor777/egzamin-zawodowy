@@ -1,3 +1,4 @@
+import { DeviceDock, artOf, deviceStatus, type DockItem } from '../bench/DeviceDock'
 import { NotFound } from '../../components/NotFound'
 import { TermHelpOn } from '../help/TermHelp'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
@@ -46,7 +47,9 @@ export function freshState(lab: Lab): LabSave {
     router: d.router ? defaultRouterState({ model: preferredModels().router, ...d.router }) : undefined,
     switch: d.switch ? defaultSwitchState({ model: preferredModels().switch, ...d.switch }) : undefined,
     linux: d.linux ? createLinuxState(d.linux) : undefined,
-    pc: d.pc ? defaultPcState(d.pc) : undefined,
+    // Without a server in the task, the Windows machine is a Windows Server 2022 (Menedżer serwera, roles);
+    // full CKE sheets keep the Windows 11 station the sheet asks for.
+    pc: d.pc ? (d.server || lab.id.startsWith('inf02-') || d.pc.os ? defaultPcState(d.pc) : defaultPcState({ ...d.pc, os: 'server2022', server: { roles: [], features: [], pending: [] } })) : undefined,
     server: d.server ? defaultServerState(d.server) : undefined,
     laptop: d.pc || !(d.router || d.switch) ? undefined : serviceLaptop(),
     links: [],
@@ -354,7 +357,7 @@ export function LabRun({ lab, progressKey, back, timer, docs: docsIn, intro_pl, 
     ['tasks', ru ? 'Задание' : 'Zadanie'],
     ...(showBench ? ([['bench', ru ? 'Стол' : 'Stanowisko']] as [Tab, string][]) : []),
     ...(s.linux ? ([['linux', 'Linux']] as [Tab, string][]) : []),
-    ...(pcKey ? ([['pc', pcKey === 'pc' ? 'Windows 11' : ru ? 'Ноутбук' : 'Laptop']] as [Tab, string][]) : []),
+    ...(pcKey ? ([['pc', pcKey === 'pc' ? (s.pc?.os === 'server2022' ? 'Windows Server' : 'Windows 11') : ru ? 'Ноутбук' : 'Laptop']] as [Tab, string][]) : []),
     ...(s.server ? ([['server', 'Windows Server']] as [Tab, string][]) : []),
   ]
   const curTab = tabs.some(([t]) => t === tab) ? tab : 'tasks'
@@ -491,18 +494,41 @@ export function LabRun({ lab, progressKey, back, timer, docs: docsIn, intro_pl, 
           {ru ? 'Проверить' : 'Sprawdź'}
         </button>
       </div>
-      <div className="lab-tabs" role="tablist">
-        {tabs.map(([t, label]) => (
-          <button key={t} role="tab" aria-selected={curTab === t} className={curTab === t ? 'on' : ''} onClick={() => setTab(t)}>
-            {label}
-          </button>
-        ))}
-        {hasDocs && (
-          <button className={`lab-tabs-docs${panelOpen && view === 'docs' ? ' on' : ''}`} aria-pressed={panelOpen && view === 'docs'} onClick={() => togglePanel('docs')}>
-            {ru ? 'Справка' : 'Pomoc'}
-          </button>
-        )}
-      </div>
+      <DeviceDock
+        label={ru ? 'Устройства на столе' : 'Urządzenia na stanowisku'}
+        current={curTab}
+        onSelect={(k) => {
+          if (k === 'router' || k === 'switch') {
+            setTab('bench')
+            requestAnimationFrame(() => document.querySelector(`[data-dev="${k}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+          } else setTab(k as Tab)
+        }}
+        items={[
+          ...tabs.flatMap(([t, label]): DockItem[] => {
+            if (t === 'tasks') return [{ key: t, label, art: 'task' }]
+            if (t === 'bench') {
+              const dev: DockItem[] = []
+              if (s.router) dev.push({ key: 'router', label: ru ? 'Роутер' : 'Ruter', art: 'router', ...deviceStatus('router', s, st, ru) })
+              if (s.switch) dev.push({ key: 'switch', label: ru ? 'Свитч' : 'Przełącznik', art: 'switch', ...deviceStatus('switch', s, st, ru) })
+              return [{ key: t, label: ru ? 'Кабели' : 'Kable', art: 'bench' }, ...dev]
+            }
+            const dk = (t === 'pc' ? pcKey : t) as DeviceKey
+            return [{ key: t, label, art: artOf(dk, s), ...deviceStatus(dk, s, st, ru) }]
+          }),
+        ]}
+        extra={
+          <>
+            {hasDocs && (
+              <button className={`dock-tile dock-help${panelOpen && view === 'docs' ? ' on' : ''}`} aria-pressed={panelOpen && view === 'docs'} onClick={() => togglePanel('docs')}>
+                <span className="dock-art" aria-hidden="true">
+                  <Icon name="learn" size={30} />
+                </span>
+                <span className="dock-name">{ru ? 'Справка' : 'Pomoc'}</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       <div className={`lab-work${sideShown ? ' with-side' : ''}`}>
         <div className="lab-body" key={gen}>
@@ -520,7 +546,7 @@ export function LabRun({ lab, progressKey, back, timer, docs: docsIn, intro_pl, 
                     <li key={x}>{x}</li>
                   ))}
                   {lab.devices.linux && <li>Serwer Linux: konto administrator, hasło ZAQ!2wsx.</li>}
-                  {lab.devices.pc && <li>Stacja Windows: konto Administrator, hasło ZAQ!2wsx.</li>}
+                  {lab.devices.pc && <li>{s.pc?.os === 'server2022' ? 'Serwer Windows Server 2022' : 'Stacja Windows'}: konto Administrator, hasło ZAQ!2wsx.</li>}
                   {lab.devices.server && <li>Serwer Windows Server 2022: konto Administrator, hasło ZAQ!2wsx.</li>}
                   {(lab.devices.router || (lab.devices.switch && !lab.devices.server)) && <li>Ruter i przełącznik konfigurujesz przez przeglądarkę na stacji roboczej.</li>}
                   <li>Numer stanowiska X = {lab.station}.</li>

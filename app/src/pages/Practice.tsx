@@ -1,3 +1,5 @@
+import { DeviceArt, type DockArt } from '../sim/bench/DeviceDock'
+import { SANDBOX_TAB_KEY } from '../sim/Sandbox'
 import { useEffect, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { Markdown } from '../components/Markdown'
@@ -64,6 +66,15 @@ const TAG_PL: Record<string, string> = {
   backup: 'kopia zapasowa',
 }
 
+const WORKBENCH: { key: string; tab: string; art: DockArt; ru: string; pl: string; sub_ru: string; sub_pl: string }[] = [
+  { key: 'router', tab: 'bench', art: 'router', ru: 'Роутер', pl: 'Ruter', sub_ru: 'WAN, LAN, DHCP, Wi‑Fi', sub_pl: 'WAN, LAN, DHCP, Wi‑Fi' },
+  { key: 'switch', tab: 'bench', art: 'switch', ru: 'Свитч', pl: 'Przełącznik', sub_ru: 'VLAN, IP управления', sub_pl: 'VLAN, IP zarządzania' },
+  { key: 'server', tab: 'server', art: 'winserver', ru: 'Windows Server', pl: 'Windows Server', sub_ru: 'роли, AD, DHCP, DNS', sub_pl: 'role, AD, DHCP, DNS' },
+  { key: 'pc', tab: 'pc', art: 'win11', ru: 'Windows 11', pl: 'Windows 11', sub_ru: 'станция ученика', sub_pl: 'stacja robocza' },
+  { key: 'linux', tab: 'linux', art: 'linux', ru: 'Linux', pl: 'Linux', sub_ru: 'Ubuntu Server', sub_pl: 'Ubuntu Server' },
+  { key: 'bench', tab: 'bench', art: 'bench', ru: 'Кабели и питание', pl: 'Kable i zasilanie', sub_ru: 'соединить всё', sub_pl: 'połącz wszystko' },
+]
+
 export function Practice() {
   const t = useT()
   const lang = useLang()
@@ -82,6 +93,35 @@ export function Practice() {
   return (
     <div className="page">
       <h1>{t('practice')}</h1>
+
+      <section className="card workbench">
+        <div className="wb-head">
+          <h2>{ru ? 'Твоё рабочее место' : 'Twoje stanowisko'}</h2>
+          <p className="hint">{ru ? 'Всё оборудование как в классе. Нажми на устройство — и работай с ним. Кабели, питание и адреса сохраняются.' : 'Cały sprzęt jak w pracowni. Dotknij urządzenia, żeby na nim pracować.'}</p>
+        </div>
+        <div className="wb-grid">
+          {WORKBENCH.map((w) => (
+            <button
+              key={w.key}
+              className="wb-dev"
+              onClick={() => {
+                try {
+                  sessionStorage.setItem(SANDBOX_TAB_KEY, w.tab)
+                } catch {
+                  /* ignore */
+                }
+                go('/sim/net')
+              }}
+            >
+              <span className="wb-art" aria-hidden="true">
+                <DeviceArt art={w.art} />
+              </span>
+              <span className="wb-name">{ru ? w.ru : w.pl}</span>
+              <span className="wb-sub">{ru ? w.sub_ru : w.sub_pl}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <div className="two-col">
         <button className="card big-link" onClick={() => go('/drills')}>
@@ -119,13 +159,6 @@ export function Practice() {
 
       <h2 className="sec">{ru ? 'Свободная практика' : 'Wolna praktyka'}</h2>
       <div className="list card flush">
-        <button className="list-row" onClick={() => go('/sim/net')}>
-          <span className="lr-main">
-            <span className="lr-title">{ru ? 'Сеть на столе' : 'Sieć na stanowisku'}</span>
-            <span className="lr-sub">{ru ? 'Роутер, свитч, Linux и Windows: кабели, питание, браузер — без задания' : 'Ruter, przełącznik, Linux i Windows bez zadania'}</span>
-          </span>
-          <Icon name="chevron" size={18} />
-        </button>
         <button className="list-row" onClick={() => go('/sim/linux')}>
           <span className="lr-main">
             <span className="lr-title">{ru ? 'Терминал Linux' : 'Terminal Linux'}</span>

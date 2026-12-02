@@ -286,13 +286,14 @@ function DeviceCard({ d, lab, s, st, pick, sel, onPort, hintKey }: { d: DeviceKe
   const boot = st.boot[d]
   const state = !on ? 'off' : boot ? 'boot' : 'on'
   const links = s.links
-  const name = (ru ? DEV_RU : DEV_PL)[d]
-  const model = d === 'router' ? (s.router ? routerFullName(s.router.model) : undefined) : d === 'switch' ? (s.switch ? switchFullName(s.switch.model) : undefined) : d === 'linux' ? 'Ubuntu Server 24.04' : d === 'printer' ? 'LaserJet M404 (symulator)' : d === 'laptop' ? 'Windows 11 — nie jest częścią zadania' : d === 'server' ? 'Windows Server 2022 Standard' : 'Windows 11'
+  const srvPc = d === 'pc' && s.pc?.os === 'server2022'
+  const name = srvPc ? (ru ? 'Windows Server' : 'Serwer Windows') : (ru ? DEV_RU : DEV_PL)[d]
+  const model = srvPc ? 'Windows Server 2022 Standard' : d === 'router' ? (s.router ? routerFullName(s.router.model) : undefined) : d === 'switch' ? (s.switch ? switchFullName(s.switch.model) : undefined) : d === 'linux' ? 'Ubuntu Server 24.04' : d === 'printer' ? 'LaserJet M404 (symulator)' : d === 'laptop' ? 'Windows 11 — nie jest częścią zadania' : d === 'server' ? 'Windows Server 2022 Standard' : 'Windows 11'
   const ports = portsOf(lab, d, s)
   const faceCls = d === 'switch' && ports.length > 8 ? ' face-switch10' : d === 'router' && ports.length > 5 ? ' face-router6' : ''
 
   return (
-    <section className={`bd-card st-${state}`} aria-label={name}>
+    <section className={`bd-card st-${state}`} aria-label={name} data-dev={d}>
       <header className="bd-head">
         <span className={`bd-pled ${state}`} aria-hidden="true" />
         <div className="bd-title">
