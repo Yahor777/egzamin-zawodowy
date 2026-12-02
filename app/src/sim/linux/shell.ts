@@ -26,6 +26,7 @@ export interface EditRequest {
   status?: string // initial status-bar message (e.g. read error)
   note?: string
   save(text: string, path?: string): { ok: boolean; msg: string; path?: string }
+  resolve?(name: string): { path: string; exists: boolean } | null // resolve a "File Name to Write" entry to an absolute path
 }
 
 export interface TermIO {

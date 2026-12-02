@@ -121,6 +121,7 @@ interface EditorState {
   status: string
   askSave: boolean
   askName: boolean
+  askOver?: boolean
   name: string
   exitAfterSave: boolean
   done: () => void
@@ -129,18 +130,22 @@ interface EditorState {
 function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null) => void }) {
   const taRef = useRef<HTMLTextAreaElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
+  const yesRef = useRef<HTMLButtonElement>(null)
+  const overRef = useRef<HTMLButtonElement>(null)
   const dirty = ed.text !== ed.saved
   useEffect(() => {
-    if (ed.askName) nameRef.current?.focus()
-    else if (!ed.askSave) taRef.current?.focus()
-  }, [ed.askName, ed.askSave])
+    if (ed.askOver) overRef.current?.focus()
+    else if (ed.askName) nameRef.current?.focus()
+    else if (ed.askSave) yesRef.current?.focus()
+    else taRef.current?.focus()
+  }, [ed.askName, ed.askSave, ed.askOver])
   const close = () => {
     setEd(null)
     ed.done()
   }
   const doSave = (name?: string): boolean => {
     const r = ed.req.save(ed.text, name)
-    const next = { ...ed, status: r.msg, askName: false, askSave: false }
+    const next = { ...ed, status: r.msg, askName: false, askSave: false, askOver: false }
     if (r.ok) {
       next.saved = ed.text
       if (r.path) next.path = r.path
@@ -154,7 +159,7 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
   }
   const save = (exitAfter = false) => {
     if (!ed.path) {
-      setEd({ ...ed, askName: true, askSave: false, exitAfterSave: exitAfter, status: '' })
+      setEd({ ...ed, askName: true, askSave: false, askOver: false, exitAfterSave: exitAfter, status: '' })
       return
     }
     if (exitAfter) {
@@ -169,6 +174,13 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
     if (dirty) setEd({ ...ed, askSave: true, status: '' })
     else close()
   }
+  const writeName = () => {
+    const n = ed.name.trim()
+    if (!n) return
+    const r = ed.req.resolve?.(n)
+    if (r?.exists && r.path !== ed.path) setEd({ ...ed, askOver: true })
+    else doSave(n)
+  }
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
     const k = e.key.toLowerCase()
     if (e.ctrlKey && (k === 'o' || k === 's')) {
@@ -179,6 +191,12 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
     if (e.ctrlKey && k === 'x') {
       e.preventDefault()
       exit()
+      return
+    }
+    if (ed.askOver) {
+      e.preventDefault()
+      if (k === 'y' || k === 't') doSave(ed.name.trim())
+      else if (k === 'n' || (e.ctrlKey && k === 'c') || k === 'escape') setEd({ ...ed, askOver: false })
       return
     }
     if (ed.askSave) {
@@ -223,12 +241,14 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
       <div className="lt-ed-status">
         {ed.askSave ? (
           <span className="lt-ed-ask">Save modified buffer? (Answering No will DISCARD changes)</span>
+        ) : ed.askOver ? (
+          <span className="lt-ed-ask">File exists, OVERWRITE?</span>
         ) : ed.askName ? (
           <form
             className="lt-ed-ask"
             onSubmit={(e) => {
               e.preventDefault()
-              if (ed.name.trim()) doSave(ed.name.trim())
+              writeName()
             }}
           >
             File Name to Write:{' '}
@@ -247,7 +267,7 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
       </div>
       {ed.askSave ? (
         <div className="lt-ed-bar">
-          <button type="button" onClick={() => save(true)}>
+          <button type="button" ref={yesRef} onClick={() => save(true)}>
             <b>Y</b> Yes
           </button>
           <button type="button" onClick={close}>
@@ -257,9 +277,18 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
             <b>^C</b> Cancel
           </button>
         </div>
+      ) : ed.askOver ? (
+        <div className="lt-ed-bar">
+          <button type="button" ref={overRef} onClick={() => doSave(ed.name.trim())}>
+            <b>Y</b> Yes
+          </button>
+          <button type="button" onClick={() => setEd({ ...ed, askOver: false })}>
+            <b>N</b> No
+          </button>
+        </div>
       ) : ed.askName ? (
         <div className="lt-ed-bar">
-          <button type="button" onClick={() => ed.name.trim() && doSave(ed.name.trim())}>
+          <button type="button" onClick={writeName}>
             <b>^T</b> To Files
           </button>
           <button type="button" onClick={() => setEd({ ...ed, askName: false })}>

@@ -2577,6 +2577,15 @@ export async function openEditor(c: Ctx, file: string | undefined, note?: string
         return { ok: false, msg: `[ Error writing ${newPath || file}: ${c.fsMsg(e)} ]` }
       }
     },
+    resolve: (name: string) => {
+      const target = c.abs(name)
+      if (!target) return null
+      let exists = false
+      try {
+        exists = !!resolve(c.st, target, c.cred).node
+      } catch {}
+      return { path: target, exists }
+    },
   })
   return 0
 }
