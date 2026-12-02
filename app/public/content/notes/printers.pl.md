@@ -34,10 +34,13 @@ Każdy typ nanosi barwnik inaczej — zasada działania = materiał eksploatacyj
 ### Sprawdź się
 **1.** Która drukarka drukuje etykiety z kodami kreskowymi, stapiając powłokę taśmy?
 <details><summary>Odpowiedź</summary>Termotransferowa.</details>
+
 **2.** Jakie materiały eksploatacyjne używa drukarka 3D?
 <details><summary>Odpowiedź</summary>Filament (FDM: PLA, ABS, PETG), żywica światłoutwardzalna (SLA/DLP) lub proszek (SLS).</details>
+
 **3.** Co jest potrzebne do druku na tekstyliach metodą sublimacji?
 <details><summary>Odpowiedź</summary>Atrament sublimacyjny.</details>
+
 ## Drukarka laserowa — etapy druku
 ### Prostymi słowami
 Laser zdejmuje ładunek z bębna, toner przykleja się tam i jest wypiekany gorącymi wałkami.
@@ -84,10 +87,13 @@ Plama co ~94 mm → bęben Ø 30 mm (π × 30 ≈ 94) → **wymienić bęben św
 ### Sprawdź się
 **1.** Który etap następuje po naświetlaniu?
 <details><summary>Odpowiedź</summary>Wywoływanie — wałek magnetyczny przenosi toner na bęben.</details>
+
 **2.** Toner zabiera się palcem z gotowej strony. Co jest uszkodzone?
 <details><summary>Odpowiedź</summary>Fuser (zespół utrwalający, utrwalacz) — nie grzeje.</details>
+
 **3.** Jakie środki ochrony przy czyszczeniu drukarki **laserowej**?
 <details><summary>Odpowiedź</summary>Rękawice ochronne (i maska), drukarka wyłączona.</details>
+
 ## Drukarka atramentowa
 ### Prostymi słowami
 „Pryska” kroplami tuszu przez setki dysz; po postoju tusz zasycha → paski i braki kolorów — stąd czyszczenie głowicy.
@@ -116,10 +122,13 @@ Plama co ~94 mm → bęben Ø 30 mm (π × 30 ≈ 94) → **wymienić bęben św
 ### Sprawdź się
 **1.** Która firma używa technologii piezoelektrycznej?
 <details><summary>Odpowiedź</summary>Epson.</details>
+
 **2.** Na wydruku brakuje jednego koloru i widać paski. Co zrobić najpierw?
 <details><summary>Odpowiedź</summary>Czyszczenie głowicy drukującej (i sprawdzić dysze).</details>
+
 **3.** Na jakim papierze drukuje się „naprasowanki” na drukarce atramentowej?
 <details><summary>Odpowiedź</summary>Papier transferowy (termotransferowy).</details>
+
 ## Drukarka igłowa
 ### Prostymi słowami
 Igły uderzają w taśmę barwiącą; głośna i wolna, ale przebija kilka warstw — do faktur z kopiami.
@@ -138,8 +147,10 @@ Faktura w 3 egz. z kopią, perforowana taśma → **igłowa** z **traktorem**; m
 ### Sprawdź się
 **1.** Ile igieł ma zwykle głowica drukarki igłowej?
 <details><summary>Odpowiedź</summary>9 lub 24.</details>
+
 **2.** Jak nazywa się mechanizm podawania perforowanego papieru?
 <details><summary>Odpowiedź</summary>Traktor (podajnik traktorowy).</details>
+
 ## Plotery
 ### Prostymi słowami
 Duży format: rysuje (pióro/tusz), tnie (nóż/laser) lub frezuje — po materiale poznasz, co robi.
@@ -162,8 +173,10 @@ Baner pół roku na ulicy → **ploter solwentowy** — **farba na bazie rozpusz
 ### Sprawdź się
 **1.** Który ploter nadaje się do grawerowania w drewnie?
 <details><summary>Odpowiedź</summary>Ploter laserowy.</details>
+
 **2.** Czy ploter potrzebuje filamentu?
 <details><summary>Odpowiedź</summary>Nie, filament używany jest w drukarkach 3D.</details>
+
 ## Parametry i języki drukarek
 ### Prostymi słowami
 „Jak ostro?” — DPI, „jak szybko?” — PPM, „ile wytrzyma?” — obciążenie miesięczne; język — jak komputer opisuje stronę drukarce.
@@ -196,8 +209,10 @@ A4 = 21 × 29,7 cm
 ### Sprawdź się
 **1.** Ile minut drukuje się 100 stron na drukarce 25 ppm?
 <details><summary>Odpowiedź</summary>100 / 25 = 4 minuty.</details>
+
 **2.** Który język opisu strony jest niezależny od urządzenia/systemu?
 <details><summary>Odpowiedź</summary>PostScript.</details>
+
 ## Podłączanie i konfiguracja w Windows
 ### Prostymi słowami
 **Właściwości drukarki** — ustawienia (port, uprawnienia, harmonogram); **Preferencje drukowania** — jak drukować (orientacja, kolor, jakość).
@@ -227,10 +242,13 @@ Uczniowie drukują 8:00–15:00:
 ### Sprawdź się
 **1.** Na jakiej karcie wydrukować stronę testową?
 <details><summary>Odpowiedź</summary>Właściwości → Ogólne → strona testowa.</details>
+
 **2.** Jaki port wybrać, by zapisać wydruk do pliku?
 <details><summary>Odpowiedź</summary>FILE: — powstanie plik .prn.</details>
+
 **3.** Drukarka 192.168.5.20/24. Czy pasuje komputer 192.168.6.20/24?
 <details><summary>Odpowiedź</summary>Nie: trzecia liczba się różni, to inna sieć. Trzeba np. 192.168.5.21.</details>
+
 ## Skanery
 ### Prostymi słowami
 Lampa oświetla dokument wierszami, czujnik mierzy odbite światło → obraz.
@@ -270,10 +288,13 @@ Lampa oświetla dokument wierszami, czujnik mierzy odbite światło → obraz.
 ### Sprawdź się
 **1.** Co robi OCR?
 <details><summary>Odpowiedź</summary>Rozpoznaje tekst: skan zamienia się w edytowalny dokument tekstowy.</details>
+
 **2.** Jakie oświetlenie ma czujnik CIS?
 <details><summary>Odpowiedź</summary>Grupa trójkolorowych diod LED RGB.</details>
+
 **3.** Która rozdzielczość jest rzeczywistym parametrem skanera: optyczna czy interpolowana?
 <details><summary>Odpowiedź</summary>Optyczna (rozdzielczość optyczna).</details>
+
 ## Czyszczenie sprzętu
 ### Prostymi słowami
 Każda powierzchnia ma swój środek; najpierw wyłączyć, potem łagodny środek do materiału.
@@ -291,8 +312,10 @@ Fotodrukarka w kurzu, głowica jeździ ciężko: zewnątrz — pianka; wewnątrz
 ### Sprawdź się
 **1.** Czym usunąć kurz wewnątrz drukarki?
 <details><summary>Odpowiedź</summary>Sprężonym powietrzem w aerozolu z wydłużoną rurką.</details>
+
 **2.** Czym smaruje się prowadnice?
 <details><summary>Odpowiedź</summary>Smar syntetyczny.</details>
+
 ## Częste pułapki na egzaminie
 ### Prostymi słowami
 Przejdź po liście i dla każdego punktu powiedz „dlaczego”; nie wychodzi — wróć do sekcji.
@@ -310,7 +333,10 @@ Przejdź po liście i dla każdego punktu powiedz „dlaczego”; nie wychodzi �
 ### Sprawdź się
 **1.** Który etap druku laserowego następuje zaraz po ładowaniu?
 <details><summary>Odpowiedź</summary>Naświetlanie — laser zdejmuje ładunek w miejscach obrazu.</details>
+
 **2.** Którą drukarką wydrukować fakturę z kopiami przez kopię?
 <details><summary>Odpowiedź</summary>Igłowa.</details>
+
 **3.** Gdzie w Windows ustawić godziny, kiedy drukarka jest dostępna?
 <details><summary>Odpowiedź</summary>Właściwości → Zaawansowane.</details>
+
