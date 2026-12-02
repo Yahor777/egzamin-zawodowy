@@ -21,18 +21,22 @@ const TILES: [Feat | '', string, string, string][] = [
   ['browse', 'Przeglądanie katalogów', 'P', '#c9892b'],
   ['', 'Rejestrowanie', 'R', '#6f7f8f'],
   ['', 'Typy MIME', 'M', '#8a5a9a'],
-  ['', 'Błędy', 'B', '#b24a4a'],
+  ['', 'Strony błędów', 'B', '#b24a4a'],
   ['', 'Mapowania obsługi', 'O', '#4a8a8a'],
   ['', 'Moduły', 'Mo', '#7a8a4a'],
 ]
-const REDIRECT_TILE: [Feat, string, string, string] = ['redirect', 'Przekierowanie HTTP', '↪', '#3a8a5a']
+const REDIRECT_TILE: [Feat, string, string, string] = ['redirect', 'Przekierowywanie HTTP', '↪', '#3a8a5a']
 const URLAUTH_TILE: [Feat, string, string, string] = ['urlauth', 'Autoryzacja adresów URL', 'U', '#7a5aa6']
 const FTP_TILES: [Feat | '', string, string, string][] = [
   ['ftpauth', 'Uwierzytelnianie FTP', '🔑', '#2d6cb5'],
   ['ftprules', 'Reguły autoryzacji FTP', 'A', '#2e8b57'],
   ['', 'Rejestrowanie FTP', 'R', '#6f7f8f'],
-  ['', 'Obsługa FTP SSL', 'S', '#c9892b'],
-  ['', 'Ograniczenia adresów IP FTP', 'I', '#b24a4a'],
+  ['', 'Ustawienia SSL usługi FTP', 'S', '#c9892b'],
+  ['', 'Ograniczenia adresów IP i domen FTP', 'I', '#b24a4a'],
+  ['', 'Filtrowanie żądań FTP', 'F', '#5a7d9a'],
+  ['', 'Izolowanie użytkowników FTP', 'U', '#7a6aa6'],
+  ['', 'Obsługa zapory FTP', 'Z', '#4a8a8a'],
+  ['', 'Przeglądanie katalogów FTP', 'P', '#2e8b57'],
   ['', 'Komunikaty FTP', 'K', '#7a6aa6'],
 ]
 
@@ -86,7 +90,7 @@ export function IisManager(_p: WinProps) {
     else void show(MSG, `Przeglądarka nie jest dostępna w tym ćwiczeniu. Otwórz ręcznie adres http://${s.bindings[0]?.host || 'localhost'}:${s.bindings[0]?.port ?? 80}.`, 'info')
   }
   const siteMenu = (s: IisSite): MenuItem[] => [
-    { label: s.running ? 'Zarządzanie witryną sieci Web › Zatrzymaj' : 'Zarządzanie witryną sieci Web › Uruchom', onClick: () => (s.running ? stop(s) : void start(s)) },
+    { label: s.running ? 'Zarządzanie witryną sieci Web › Zatrzymaj' : 'Zarządzanie witryną sieci Web › Rozpocznij', onClick: () => (s.running ? stop(s) : void start(s)) },
     { label: 'Zarządzanie witryną sieci Web › Ustawienia zaawansowane...', onClick: () => void show('Ustawienia zaawansowane', `(Ogólne)\nIdentyfikator: ${s.id}\nNazwa: ${s.name}\nPoświadczenia ścieżki fizycznej:\nPowiązania: ${s.bindings.map((b) => `${b.type}:${b.ip}:${b.port}`).join(', ')}\nPula aplikacji: ${s.pool}\nŚcieżka fizyczna: ${s.path}\nTyp logowania poświadczeń ścieżki fizycznej: ClearText\nWłączone protokoły: ${[...new Set(s.bindings.map((b) => b.type === 'https' ? 'http' : b.type))].join(',')}`, 'info') },
     { label: 'Edytuj powiązania...', onClick: () => setDlg({ k: 'bind', id: s.id }) },
     { label: 'Podstawowe ustawienia...', onClick: () => setDlg({ k: 'basic', id: s.id }) },
@@ -164,7 +168,7 @@ export function IisManager(_p: WinProps) {
     <Mmc title={MSG} nodes={nodes} cur={node} onNode={go} actions={actions}>
       {node === 'root' && (
         <div className="mm-pane">
-          <h3>{host} Strona główna</h3>
+          <h3>Dom {host}</h3>
           <div className="iis-sec">IIS</div>
           {tiles(TILES, false)}
         </div>
@@ -191,7 +195,7 @@ export function IisManager(_p: WinProps) {
       )}
       {site && !feat && (
         <div className="mm-pane">
-          <h3>{site.name} Strona główna</h3>
+          <h3>Dom {site.name}</h3>
           <div className="iis-sec">{site.kind === 'ftp' ? 'FTP' : 'IIS'}</div>
           {tiles(site.kind === 'ftp' ? FTP_TILES : [...TILES, ...(hasRole(st, 'Web-Http-Redirect') ? [REDIRECT_TILE] : []), ...(hasRole(st, 'Web-Url-Auth') ? [URLAUTH_TILE] : [])], true)}
           {site.kind === 'http' && site.ftp && (
@@ -226,7 +230,7 @@ export function IisManager(_p: WinProps) {
           onClose={() => setDlg(null)}
           onOk={(s) => {
             patch(dlg.id, () => s)
-            void show(MSG, `Publikacja FTP została pomyślnie dodana do witryny „${s.name}”.`, 'info')
+            void show(MSG, `Publikacja FTP została pomyślnie dodana.`, 'info')
           }}
         />
       )}
@@ -577,7 +581,7 @@ function RedirectView({ site, patch }: { site: IisSite; patch: (id: number, f: (
   }
   return (
     <div className="mm-pane">
-      <h3>Przekierowanie HTTP</h3>
+      <h3>Przekierowywanie HTTP</h3>
       <p>Użyj tej funkcji, aby określić reguły przekierowywania żądań przychodzących do innego pliku lub adresu URL.</p>
       <Chk on={on} onChange={(v) => (setOn(v), setSaved(false))}>
         Przekieruj żądania do tego miejsca docelowego:
@@ -636,7 +640,7 @@ function UrlRule({ type, onClose, onOk }: { type: 'allow' | 'deny'; onClose: () 
   )
 }
 
-const WHO = ['Wszyscy użytkownicy', 'Wszyscy użytkownicy anonimowi', 'Określone role lub grupy użytkowników', 'Określeni użytkownicy']
+const WHO = ['Wszyscy użytkownicy', 'Użytkownicy anonimowi', 'Określone role lub grupy użytkowników', 'Określeni użytkownicy']
 function FtpRule({ onClose, onOk }: { onClose: () => void; onOk: (r: { who: string; perm: string }) => void }) {
   const [who, setWho] = useState(WHO[3])
   const [name, setName] = useState('')
@@ -713,7 +717,7 @@ function AddFtp({ iis, serverIp, onClose, onOk, existing }: { iis: IisState; ser
   const titles = ['Informacje o witrynie', 'Powiązanie i ustawienia protokołu SSL', 'Informacje o uwierzytelnianiu i autoryzacji']
   return (
     <SvModal
-      title={existing ? 'Dodawanie publikacji FTP' : 'Dodawanie witryny FTP'}
+      title={existing ? 'Dodaj publikację witryny FTP' : 'Dodawanie witryny FTP'}
       wide
       buttons={
         <>
@@ -751,10 +755,10 @@ function AddFtp({ iis, serverIp, onClose, onOk, existing }: { iis: IisState; ser
           </p>
           <BindingFields b={b} set={setB} ips={serverIp ? [serverIp] : []} ftp />
           <Chk on={false} onChange={() => {}}>
-            Włącz wirtualne nazwy hostów
+            Włącz nazwy hosta wirtualnego:
           </Chk>
           <Chk on={auto} onChange={setAuto}>
-            Uruchom witrynę FTP automatycznie
+            Uruchom automatycznie witrynę FTP
           </Chk>
           <p>
             <b>SSL</b>

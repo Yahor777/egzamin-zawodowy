@@ -64,10 +64,10 @@ export const TYPE_LABEL: Record<DnsRecord['type'], string> = {
   A: 'Host (A)',
   AAAA: 'Host IPv6 (AAAA)',
   CNAME: 'Alias (CNAME)',
-  MX: 'Serwer wymiany poczty (MX)',
+  MX: 'Usługa wymiany poczty (MX)',
   PTR: 'Wskaźnik (PTR)',
   NS: 'Serwer nazw (NS)',
-  SOA: 'Źródło nazwy (SOA)',
+  SOA: 'Adres startowy uwierzytelnienia (SOA)',
   SRV: 'Lokalizator usługi (SRV)',
   TXT: 'Tekst (TXT)',
 }

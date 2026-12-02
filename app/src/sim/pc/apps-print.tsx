@@ -42,7 +42,7 @@ export function PrintMgmt(_p: WinProps) {
     { id: 'filters', label: 'Filtry niestandardowe', icon: <IcFolder size={14} />, depth: 1 },
     { id: 'f:all', label: 'Wszystkie drukarki', icon: <IcFolder size={14} />, depth: 2 },
     { id: 'f:drv', label: 'Wszystkie sterowniki', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'f:notready', label: 'Drukarki nie gotowe', icon: <IcFolder size={14} />, depth: 2 },
+    { id: 'f:notready', label: 'Drukarki niegotowe', icon: <IcFolder size={14} />, depth: 2 },
     { id: 'f:jobs', label: 'Drukarki z zadaniami', icon: <IcFolder size={14} />, depth: 2 },
     { id: 'servers', label: 'Serwery wydruku', icon: <IcFolder size={14} />, depth: 1 },
     { id: 'srv', label: `${host} (lokalny)`, icon: <IcMgmt size={14} />, depth: 2 },

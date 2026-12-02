@@ -152,6 +152,19 @@ export interface AdUser {
   cannotChange?: boolean
   /** password set in ADUC / at the first logon (missing = unknown, any password is rejected) */
   password?: string
+  /** Konto tab: expiry date as typed (dd.mm.rrrr); missing = Nigdy */
+  accountExpires?: string
+  /** Konto tab → Godziny logowania: 168 chars '0'/'1' (7 days × 24 h); missing = all allowed */
+  logonHours?: string
+  /** Konto tab → Zaloguj do: NetBIOS names of allowed computers; missing = Wszystkie komputery */
+  logonTo?: string[]
+  /** Ogólne tab fields */
+  initials?: string
+  description?: string
+  office?: string
+  phone?: string
+  email?: string
+  web?: string
 }
 /** computer account created by "Zmień → Członek domeny" on a client */
 export interface AdComputer {

@@ -62,8 +62,25 @@ export function Mmc({ nodes, cur, onNode, children, actions, title, nodeMenu }: 
   return (
     <div className={`mmc ${api.compact ? 'compact' : ''}`}>
       <div className="mmc-menu">
-        {['Plik', 'Akcja', 'Widok', 'Pomoc'].map((m) => (
-          <span key={m}>{m}</span>
+        {(['Plik', 'Akcja', 'Widok', 'Pomoc'] as const).map((m) => (
+          <button
+            key={m}
+            className="mmc-menu-btn"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              const items: MenuItem[] =
+                m === 'Plik'
+                  ? [{ label: 'Zamknij', onClick: () => {} }]
+                  : m === 'Akcja'
+                    ? [{ label: 'Odśwież', onClick: () => {} }, { label: 'Pomoc', disabled: true }]
+                    : m === 'Widok'
+                      ? [{ label: 'Dostosuj', disabled: true }, { label: 'Odśwież', onClick: () => {} }]
+                      : [{ label: `Pomoc — ${title}`, onClick: () => {} }, { sep: true }, { label: 'Informacje', onClick: () => {} }]
+              api.menuAt(r.left, r.bottom, items)
+            }}
+          >
+            {m}
+          </button>
         ))}
       </div>
       <div className="mmc-tool">

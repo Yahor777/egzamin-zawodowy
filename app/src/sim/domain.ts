@@ -254,6 +254,32 @@ export type SignIn =
   | { ok: true; logon: string; user: AdUser }
   | { ok: false; msg: string; mustChange?: AdUser }
 
+const PL_MONTHS: Record<string, number> = { stycznia: 0, lutego: 1, marca: 2, kwietnia: 3, maja: 4, czerwca: 5, lipca: 6, sierpnia: 7, września: 8, 'wrzesnia': 8, października: 9, 'pazdziernika': 9, listopada: 10, grudnia: 11 }
+
+/** parse the account expiry date as typed in ADUC: dd.mm.rrrr, dd-mm-rrrr or the Polish long form „poniedziałek, 15 czerwca 2026” */
+function parseExpiry(s: string): Date | null {
+  const d = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/)
+  if (d) return new Date(Number(d[3]), Number(d[2]) - 1, Number(d[1]))
+  const long = s.toLowerCase().replace(/^[^,]+,\s*/, '').match(/(\d{1,2})\s+([a-ząćęłńóśźż]+)\s+(\d{4})/u)
+  if (long && PL_MONTHS[long[2]] !== undefined) return new Date(Number(long[3]), PL_MONTHS[long[2]], Number(long[1]))
+  const t = new Date(s)
+  return isNaN(t.getTime()) ? null : t
+}
+
+/** null when the account may log on from this computer right now, else the Polish rejection message */
+function accountRestriction(u: AdUser, hostname: string): string | null {
+  if (u.accountExpires) {
+    const t = parseExpiry(u.accountExpires)
+    if (t && t.getTime() < Date.now() - 86400000) return 'Twoje konto wygasło. Skontaktuj się z administratorem systemu.'
+  }
+  if (u.logonHours && u.logonHours.length === 168) {
+    const now = new Date()
+    if (u.logonHours[now.getDay() * 24 + now.getHours()] !== '1') return 'Twoje konto ma ograniczenia czasowe, które nie pozwalają na zalogowanie się w tej chwili. Spróbuj ponownie później.'
+  }
+  if (u.logonTo && !u.logonTo.some((c) => norm(c) === norm(hostname))) return 'Nie możesz zalogować się z tej stacji roboczej. Skontaktuj się z administratorem systemu.'
+  return null
+}
+
 export function signIn(m: NetworkModel, key: NetKey, pc: PcState, input: string, pw: string): SignIn {
   const mem = pc.member
   if (!mem?.active) return { ok: false, msg: 'Ten komputer nie jest członkiem domeny.' }
@@ -264,6 +290,11 @@ export function signIn(m: NetworkModel, key: NetKey, pc: PcState, input: string,
     return { ok: false, msg: 'Nie można skontaktować się z kontrolerem domeny. Spróbuj ponownie później lub zaloguj się kontem lokalnym (pierwsze logowanie kontem domenowym wymaga dostępu do kontrolera domeny).' }
   }
   const r = authAd(f.dc, input, pw)
+  const u = r.ok ? r.user : r.why === 'mustchange' ? r.user : undefined
+  if (u) {
+    const restr = accountRestriction(u, pc.hostname)
+    if (restr) return { ok: false, msg: restr }
+  }
   if (r.ok) return { ok: true, logon: r.logon, user: r.user }
   if (r.why === 'mustchange') return { ok: false, msg: 'Hasło użytkownika musi zostać zmienione przed zalogowaniem po raz pierwszy.', mustChange: r.user }
   if (r.why === 'disabled') return { ok: false, msg: 'Twoje konto zostało wyłączone. Skontaktuj się z administratorem systemu.' }
