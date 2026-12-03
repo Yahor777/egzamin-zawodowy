@@ -8,6 +8,7 @@ import { dnsOf, resolveIp, resolveName, serverFqdn } from './pc/dns'
 import { gpoOf, POLICIES } from './pc/gpo'
 import { adOf, hasRole, srv, withSrv } from './pc/server'
 import { iisOf, IIS_START_HTM, urlAuthAllows } from './pc/iis'
+import { svcActive } from './pc/services'
 import { children, isDir, readFile, resolvePath } from './pc/fs'
 
 export type NetKey = 'pc' | 'laptop' | 'server'
@@ -92,7 +93,7 @@ function pickDns(m: NetworkModel, key: NetKey, via?: string): { t: PcState; ip: 
   if (!servers.length || !servers.some((s) => ownedByServer(m, s) || s.startsWith('127.'))) return null
   for (const ip of servers) {
     const t = serverAt(m, key, ip)
-    if (t && hasRole(t, 'DNS') && fwAllows(t, 'udp', 53, true)) return { t, ip }
+    if (t && hasRole(t, 'DNS') && svcActive(t, 'DNS') && fwAllows(t, 'udp', 53, true)) return { t, ip }
   }
   return { timeout: servers[0] }
 }
@@ -475,7 +476,7 @@ function iisFile(srvPc: PcState, full: string): string | null {
 }
 
 export function serveHttp(srvPc: PcState, r: HttpReq, hops = 0): HttpOutcome {
-  if (!hasRole(srvPc, 'IIS')) return { kind: 'refused' }
+  if (!hasRole(srvPc, 'IIS') || !svcActive(srvPc, 'W3SVC')) return { kind: 'refused' }
   const iis = iisOf(srvPc)
   const want = r.https ? 'https' : 'http'
   const listening = iis.sites.filter((s) => s.kind === 'http' && s.running && s.bindings.some((b) => b.type === want && b.port === r.port && (r.local || b.ip === '*' || b.ip === r.ip)))

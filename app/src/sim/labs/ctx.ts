@@ -5,6 +5,7 @@ import { canPing, defaultPcState, serverForwards, ipToInt, networkOf, prefixToMa
 import type { RouterState, SwitchState } from '../types'
 import { browse } from '../bench/diagnose'
 import type { Lab, LabCtx } from './labs'
+import { svcActive } from '../pc/services'
 
 export interface LabSave {
   v: 1
@@ -124,7 +125,7 @@ export function buildDhcpServers(s: LabSave): DhcpServer[] {
  */
 export function windowsDhcpServers(srvPc: PcState | undefined): DhcpServer[] {
   const d = srvPc?.server?.dhcp
-  if (!srvPc || srvPc.os !== 'server2022' || !d?.authorized || !srvPc.server!.roles.includes('DHCP')) return []
+  if (!srvPc || srvPc.os !== 'server2022' || !d?.authorized || !srvPc.server!.roles.includes('DHCP') || !svcActive(srvPc, 'DHCPServer')) return []
   const out: DhcpServer[] = []
   for (const a of srvPc.adapters) {
     const cfg = a.enabled && !a.dhcp ? pcAddress(a) : null

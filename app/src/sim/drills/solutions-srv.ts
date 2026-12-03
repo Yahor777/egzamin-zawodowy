@@ -5,6 +5,8 @@ import type { H, P } from './solutions'
 import { mkdirs, writeFile } from '../pc/fs'
 import { EVERYONE, FULL, MODIFY, ADMINS, SYSTEM } from '../pc/smb'
 import { configureRras } from '../pc/rras'
+import { createVolume, disksOf, freeRegions, initDisk, type DiskOp } from '../pc/disk'
+import { setStartType, startSvc, stopSvc, type SvcOp } from '../pc/services'
 import { P_DOCS, addPrinter, addTcpPort, grantPrint } from '../pc/print'
 import { addAdUser, addGpo, addOu, addRoles, addScope, addSite, allowPort, clientRun, clientTestPrint, connectClientPrinter, connectClientVpn, finishDhcp, gpupdateClient, joinClient, promote, saveClientVpn, setNtfsOnly, setStaticIp, shareFolder, signInClient } from './srvkit'
 
@@ -140,5 +142,37 @@ export const SRV_SOLVE: Record<string, (p: P, h: H) => Promise<void> | void> = {
     saveClientVpn(b, 'pc', { name: `VPN-${X}`, server: ip, protocol: String(p.proto) as 'Automatycznie' | 'PPTP' | 'SSTP', username: String(p.login), password: String(p.pw) })
     const e = connectClientVpn(b, 'pc', `VPN-${X}`)
     if (e) throw new Error(`ws-vpn: ${e}`)
+  },
+  'win-disk'(p, h) {
+    // Zarządzanie dyskami: Inicjowanie dysku → Nowy wolumin prosty… (the same functions the console calls)
+    const { s } = h
+    const must = (r: DiskOp) => {
+      if (!r.ok) throw new Error(`win-disk: ${r.err}`)
+      return r.st
+    }
+    let pc = must(initDisk(s.pc!, 1, 'gpt'))
+    if (p.v === 0) {
+      const size = disksOf(pc)[1].size
+      pc = must(createVolume(pc, 1, { size: Math.round(size * 0.4), letter: 'P', fs: 'NTFS', label: 'Dysk2_1' }))
+      const rest = freeRegions(disksOf(pc)[1])[0]
+      pc = must(createVolume(pc, 1, { start: rest.start, size: rest.size, letter: 'R', fs: 'NTFS', label: 'Dysk2_2' }))
+    } else {
+      const all = freeRegions(disksOf(pc)[1])[0]
+      pc = must(createVolume(pc, 1, { start: all.start, size: all.size, letter: 'X', fs: 'NTFS', label: 'Dane' }))
+    }
+    s.pc = pc
+  },
+  'ws-services'(p, h) {
+    // services.msc → Właściwości: Typ uruchomienia + Zatrzymaj / Uruchom
+    const { s } = h
+    const must = (r: SvcOp) => {
+      if (!r.ok) throw new Error(`ws-services: ${r.err}`)
+      return r.st
+    }
+    let st = must(setStartType(s.server!, String(p.off), 'disabled'))
+    st = must(stopSvc(st, String(p.off), true))
+    st = must(setStartType(st, String(p.on), 'auto'))
+    st = must(startSvc(st, String(p.on)))
+    s.server = st
   },
 }

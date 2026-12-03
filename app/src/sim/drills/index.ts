@@ -9,10 +9,11 @@ import { WS_RRAS_DRILLS } from './winserver-rras'
 import { WS_PRINT_DRILLS } from './winserver-print'
 import { WS_VPN_DRILLS } from './winserver-vpn'
 import { WS_FTP_DRILLS } from './winserver-ftp'
+import { WIN_DISK_DRILLS } from './windows-disk'
 
 export { TOPICS, type DrillDef, type DrillLab, type DrillTopic }
 
-export const DRILLS: DrillDef[] = [...LINUX_DRILLS, ...NET_DRILLS, ...EXTRA_DRILLS, ...WS_DRILLS, ...SHARE_DRILLS, ...WS_RRAS_DRILLS, ...WS_PRINT_DRILLS, ...WS_VPN_DRILLS, ...WS_FTP_DRILLS]
+export const DRILLS: DrillDef[] = [...LINUX_DRILLS, ...NET_DRILLS, ...EXTRA_DRILLS, ...WS_DRILLS, ...SHARE_DRILLS, ...WS_RRAS_DRILLS, ...WS_PRINT_DRILLS, ...WS_VPN_DRILLS, ...WS_FTP_DRILLS, ...WIN_DISK_DRILLS]
 
 export const drillById = (id: string) => DRILLS.find((d) => d.id === id)
 

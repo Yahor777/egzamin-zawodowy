@@ -4,6 +4,7 @@
 import type { IisSite, PcFtpSession, PcState } from '../net'
 import { iisOf } from './iis'
 import { hasRole } from './server'
+import { svcActive } from './services'
 import { baseName, children, fileKey, fileSize, isDir, mkdirs, parentOf, readFile, writeFile } from './fs'
 import { authenticate, fsrmWriteError, has, ntfsBits, RD, WR, LS, DEL, EVERYONE, USERS, type Token } from './smb'
 
@@ -24,7 +25,7 @@ export const ftpRulesOf = (s: IisSite) => (s.kind === 'ftp' ? (s.rules ?? []) : 
 
 /** The running FTP site/publication listening on target ip:port. */
 export function ftpSiteAt(server: PcState, ip: string, port: number, local = false): FtpSiteHit | null {
-  if (!hasRole(server, 'IIS') || !hasRole(server, 'Web-Ftp-Service')) return null
+  if (!hasRole(server, 'IIS') || !hasRole(server, 'Web-Ftp-Service') || !svcActive(server, 'ftpsvc')) return null
   for (const s of iisOf(server).sites) {
     if (!s.running) continue
     const ftpReady = s.kind === 'ftp' || !!s.ftp

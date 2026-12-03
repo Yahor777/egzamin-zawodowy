@@ -7,6 +7,7 @@ import { baseName, children, fileKey, HOME, isDir, mkdirs, parentOf, readFile, r
 import type { ExecResult, Line, ShellCtx } from './shell'
 import { remoteFileCmd, remoteRedirect } from './smb-cmd'
 import { toUnc } from './smb'
+import { volByLetter, volUsed } from './disk'
 
 export type Exec = (ctx: ShellCtx, raw: string) => ExecResult
 const L = (...t: string[]): Line[] => t.map((x) => ({ t: x }))
@@ -98,6 +99,13 @@ export function cmdFiles(ctx: ShellCtx, raw: string, exec: Exec): ExecResult | n
   // "cd.." / "cd\"
   if (/^cd(\.\.|\\)$/.test(c)) return ok([], st, { cwd: resolvePath(cwd, c.slice(2)) })
   if (c === 'echo.') return ok(L(''))
+  // "P:" — switch to another drive (a volume made in Zarządzanie dyskami / diskpart)
+  if (/^[a-z]:$/.test(c) && !rest) {
+    const root = `${c.toUpperCase()}\\`
+    if (cwd.toUpperCase().startsWith(c.toUpperCase())) return ok([])
+    if (!isDir(st, root)) return ok(L('System nie może odnaleźć określonego dysku.'))
+    return ok([], st, { cwd: root })
+  }
   const rf = remoteFileCmd(ctx, c, args, rest, cwd)
   if (rf) return rf
   switch (c) {
@@ -123,21 +131,24 @@ export function cmdFiles(ctx: ShellCtx, raw: string, exec: Exec): ExecResult | n
         pat = wild(baseName(dir))
         dir = parentOf(dir)
       }
-      if (!isDir(st, dir)) return ok(L(' Wolumin w stacji C nie ma etykiety.', ' Numer seryjny woluminu: 6A2E-1F0B', '', FILE_NOT_FOUND))
+      // the volume of the drive (label, free space) from Zarządzanie dyskami; C: keeps the classic numbers
+      const vol = volByLetter(st, dir[0])
+      const volHead = [vol?.p.label ? ` Wolumin w stacji ${dir[0].toUpperCase()} to ${vol.p.label}` : ` Wolumin w stacji ${dir[0].toUpperCase()} nie ma etykiety.`, ` Numer seryjny woluminu: ${dir[0].toUpperCase() === 'C' ? '6A2E-1F0B' : '9C4D-' + (0x1a2b + dir.charCodeAt(0)).toString(16).toUpperCase()}`]
+      const freeB = vol && !vol.p.boot ? pl((vol.p.size - volUsed(st, vol.p)) * 1048576) : '41 873 412 096'
+      if (!isDir(st, dir)) return ok(L(...volHead, '', FILE_NOT_FOUND))
       const items = children(st, dir).filter((x) => !pat || pat.test(x.name))
       if (bare) return ok(L(...items.map((x) => x.name)))
       const d = dateStr()
       const files = items.filter((x) => !x.dir)
       return ok(
         L(
-          ' Wolumin w stacji C nie ma etykiety.',
-          ' Numer seryjny woluminu: 6A2E-1F0B',
+          ...volHead,
           '',
           ` Katalog: ${dir}`,
           '',
           ...items.map((x) => `${d}  09:12    ${x.dir ? '<DIR>         ' : pl(x.size).padStart(14)} ${x.name}`),
           `${String(files.length).padStart(16)} plików ${pl(files.reduce((a, b) => a + b.size, 0)).padStart(14)} bajtów`,
-          `${String(items.length - files.length).padStart(16)} katalogów  41 873 412 096 bajtów wolnych`,
+          `${String(items.length - files.length).padStart(16)} katalogów  ${freeB} bajtów wolnych`,
         ),
       )
     }

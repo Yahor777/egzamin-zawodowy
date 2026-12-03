@@ -31,6 +31,8 @@ import { Devmgmt } from './apps-hw'
 import { FsBrowser, isPathArg, normPath, ThisPcDrives, thisPcCount } from './apps-files'
 import { HOME } from './fs'
 import { fpsOn } from './smb'
+import { useDiskMgmt } from './apps-disk'
+import { useServices } from './apps-svc'
 import { useSharedFolders } from './apps-shared'
 import { Buttons, Group, Tabs, useLongPress, useMsg, usePc, type MenuItem, type WinProps } from './ui'
 
@@ -954,6 +956,8 @@ export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
   const [msg, show] = useMsg()
   const shNode = (node.startsWith('sh:') || node === 'shared' ? node : 'shared') as 'sh:shares' | 'sh:sessions' | 'sh:files' | 'shared'
   const sh = useSharedFolders(shNode)
+  const dm = useDiskMgmt()
+  const sv = useServices()
   const nodes: Node[] = full
     ? [
         { id: 'root', label: 'Zarządzanie komputerem (lokalne)', icon: <IcMgmt size={16} />, depth: 0 },
@@ -966,8 +970,10 @@ export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
         { id: 'users', label: 'Użytkownicy', icon: <IcFolder size={14} />, depth: 3 },
         { id: 'groups', label: 'Grupy', icon: <IcFolder size={14} />, depth: 3 },
         { id: 'devmgmt', label: 'Menedżer urządzeń', icon: <IcSystem size={14} />, depth: 2 },
-        { id: 'disk', label: 'Zarządzanie dyskami', icon: <IcDrive size={14} />, depth: 1 },
-        { id: 'svc', label: 'Usługi i aplikacje', icon: <IcControl size={14} />, depth: 1 },
+        { id: 'storage', label: 'Magazyn', icon: <IcDrive size={14} />, depth: 1 },
+        { id: 'disk', label: 'Zarządzanie dyskami', icon: <IcDrive size={14} />, depth: 2 },
+        { id: 'svcapps', label: 'Usługi i aplikacje', icon: <IcControl size={14} />, depth: 1 },
+        { id: 'svc', label: 'Usługi', icon: <IcControl size={14} />, depth: 2 },
       ]
     : [
         { id: 'lusr', label: 'Użytkownicy i grupy lokalne (Lokalny)', icon: <IcUsers size={16} />, depth: 0 },
@@ -1014,6 +1020,8 @@ export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
         </>
       )}
       {(node.startsWith('sh:') || node === 'shared') && sh.actions}
+      {node === 'disk' && dm.actions}
+      {node === 'svc' && sv.actions}
       {sel && node === 'users' && findUser(st, sel) && (
         <>
           <div className="mmc-act-g sel">{sel}</div>
@@ -1065,7 +1073,11 @@ export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
       {(node === 'root' || node === 'tools') && <p className="mmc-empty">Wybierz element w drzewie konsoli: Narzędzia systemowe › Użytkownicy i grupy lokalne.</p>}
       {(node.startsWith('sh:') || node === 'shared') && sh.center}
       {node === 'devmgmt' && <Devmgmt />}
-      {(node === 'disk' || node === 'svc') && <p className="mmc-empty">Ta przystawka nie jest dostępna w symulatorze.</p>}
+      {node === 'disk' && dm.center}
+      {node === 'disk' && dm.dialogs}
+      {node === 'svc' && sv.center}
+      {node === 'svc' && sv.dialogs}
+      {(node === 'storage' || node === 'svcapps') && <p className="mmc-empty">{node === 'storage' ? 'Wybierz w drzewie konsoli: Magazyn › Zarządzanie dyskami.' : 'Wybierz w drzewie konsoli: Usługi i aplikacje › Usługi.'}</p>}
       {msg}
       {sh.dialogs}
     </Mmc>
@@ -1567,6 +1579,7 @@ const TOOLS: [string, string, ReactNode][] = [
   ['explorer', 'Eksplorator plików', <IcFolder key="k7" size={32} />],
   ['msinfo32', 'Informacje o systemie', <IcSystem key="k8" size={32} />],
   ['devmgmt.msc', 'Menedżer urządzeń', <IcMgmt key="k9" size={32} />],
+  ['services.msc', 'Usługi', <IcMgmt key="k12" size={32} />],
   ['taskmgr', 'Menedżer zadań', <IcSystem key="k10" size={32} />],
   ['dxdiag', 'dxdiag', <IcTools key="k11" size={32} />],
 ]

@@ -9,8 +9,40 @@ import { gpoOf, polOf } from '../pc/gpo'
 import { iisOf } from '../pc/iis'
 import { bitsText, fmtSize, levelLabel, shortWho } from '../pc/smb'
 import { srv } from '../pc/server'
+import { disksOf, fmtMB } from '../pc/disk'
+import { allSvcStates, START_LABEL } from '../pc/services'
+
 import type { DrillLab } from './kit'
 import type { P, T } from './solutions'
+
+/** Zarządzanie dyskami and Usługi: what changed, as the console steps */
+function diskSvcLines(a: PcState, b: PcState): string[] {
+  const out: string[] = []
+  if (a.disks !== b.disks && JSON.stringify(disksOf(a)) !== JSON.stringify(disksOf(b))) {
+    const da = disksOf(a)
+    disksOf(b).forEach((d, i) => {
+      const old = da[i]
+      if (!old) return
+      if (d.style && !old.style) out.push(`Zarządzanie dyskami (Win+X) → Inicjowanie dysku: Dysk ${i}, ${d.style === 'gpt' ? 'GPT (Tabela partycji GUID)' : 'MBR (Główny rekord rozruchowy)'} → OK`)
+      for (const p of [...d.parts].sort((x, y) => x.start - y.start)) {
+        if (p.kind || old.parts.some((q) => q.start === p.start && q.size === p.size && q.letter === p.letter && q.label === p.label && q.fs === p.fs)) continue
+        out.push(`ПКМ «Nieprzydzielone» на Dysk ${i} → Nowy wolumin prosty… → rozmiar ${p.size} MB (${fmtMB(p.size)}) → litera ${p.letter ? p.letter + ':' : '—'} → ${p.fs ? `${p.fs}, etykieta «${p.label ?? ''}», szybkie formatowanie` : 'nie formatuj'} → Zakończ`)
+      }
+    })
+  }
+  if (a.services !== b.services) {
+    const sa = new Map(allSvcStates(a).map((s) => [s.def.name, s]))
+    for (const s of allSvcStates(b)) {
+      const o = sa.get(s.def.name)
+      if (!o || (o.start === s.start && o.run === s.run)) continue
+      const parts: string[] = []
+      if (o.start !== s.start) parts.push(`Typ uruchomienia: ${START_LABEL[s.start]} → Zastosuj`)
+      if (o.run !== s.run) parts.push(s.run ? 'Uruchom' : 'Zatrzymaj')
+      out.push(`services.msc → «${s.def.display}» → Właściwości → ${parts.join(' → ')} → OK`)
+    }
+  }
+  return out
+}
 
 export type SolDevice = 'linux' | 'pc' | 'server' | 'router' | 'switch' | 'cabling'
 export interface SolLine {
@@ -136,6 +168,7 @@ function pcLines(a: LabSave['pc'], b: LabSave['pc']): SolLine[] {
     out.push({ device: 'pc', kind: 'set', text: 'Брандмауэр (wf.msc) → Reguły przychodzące: включить «Udostępnianie plików i drukarek (Żądanie echa — ICMPv4 — ruch przychodzący)»' })
   if (b.member && !a.member) out.push({ device: 'pc', kind: 'set', text: `sysdm.cpl → Nazwa komputera → Zmień… → Członek: Domeny: ${b.member.name} → OK → konto Administrator / ZAQ!2wsx → «Witamy w domenie» → Uruchom ponownie` })
   if (b.signedIn && !a.signedIn) out.push({ device: 'pc', kind: 'set', text: `Ekran logowania → Inny użytkownik → ${b.signedIn} (przy pierwszym logowaniu: nowe hasło dwa razy)` })
+  for (const t of diskSvcLines(a, b)) out.push({ device: 'pc', kind: 'set', text: t })
   for (const c of b.history.slice(a.history.length)) out.push({ device: 'pc', kind: 'cmd', text: c })
   return out
 }
@@ -191,6 +224,7 @@ function serverLines(a: PcState | undefined, b: PcState | undefined, clientCmds:
   for (const r of (b.fwRules ?? []).slice(a.fwRules?.length ?? 0)) set(`wf.msc → Reguły przychodzące → Nowa reguła → Port: ${r.protocol.toUpperCase()} ${r.ports ?? ''} → Zezwalaj na połączenie (nazwa «${r.name}»)`)
   if (b.firewallIcmp && !a.firewallIcmp) set('wf.msc → Reguły przychodzące: włącz «Udostępnianie plików i drukarek (Żądanie echa — ICMPv4)»')
   for (const [path, text] of Object.entries(b.files ?? {})) if (!a.files?.[path] && !/iisstart\.htm$/i.test(path) && !clientCmds.some((c) => c.toLowerCase().includes(path.slice(path.lastIndexOf('\\') + 1).toLowerCase()))) out.push({ device: 'server', kind: 'file', text: `Notatnik → Plik → Zapisz jako → «Wszystkie pliki» → ${path}`, body: text.replace(/\r\n/g, '\n') })
+  for (const t of diskSvcLines(a, b)) set(t)
   for (const c of b.history.slice(a.history.length)) out.push({ device: 'server', kind: 'cmd', text: c })
   return out
 }

@@ -30,6 +30,8 @@ import { cim, systeminfo, wlan, wmic } from './hwcmd'
 import { cmdFiles, cwdOf, expandVars, type BatchRun } from './batch'
 import { serverCmd, clientCmd } from './shell-srv'
 import { smbCmd } from './smb-cmd'
+import { svcCmd } from './svc-cmd'
+import { diskpartCmd, storageCmd } from './diskpart'
 import { addAdUser, dnsLookup, dnsReverse, domainPasswordPolicy, fwAllows, policyOn, pwViolation, serverAt } from '../domain'
 import { isServer, srv, hasRole } from './server'
 import { resolveHost } from './smb'
@@ -841,6 +843,8 @@ export const GUI_CMDS: Record<string, string> = {
   'fsrm.msc': 'fsrm',
   'rrasmgmt.msc': 'rras',
   'printmanagement.msc': 'printmgmt',
+  'diskmgmt.msc': 'diskmgmt',
+  'services.msc': 'services',
 }
 
 
@@ -1026,6 +1030,7 @@ export function exec(ctx: ShellCtx, raw: string): ExecResult {
   const st = ctx.state
   if (!line) return { out: [], state: st }
   if (st.ftp) return ftpCommand(ctx, raw)
+  if (st.diskpart) return diskpartCmd(ctx, raw)
   // files, folders, variables, redirection, running .bat
   const fr = cmdFiles(ctx, line, exec)
   if (fr) return fr
@@ -1035,7 +1040,7 @@ export function exec(ctx: ShellCtx, raw: string): ExecResult {
   const args = t.slice(1)
   const ps = ctx.kind === 'ps'
   const ok = (out: Line[], state = st): ExecResult => ({ out, state })
-  const sr = smbCmd(ctx, t, cwdOf(ctx)) ?? serverCmd(ctx, t, ps) ?? clientCmd(ctx, t, ps, exec)
+  const sr = svcCmd(ctx, t, ps, line) ?? storageCmd(ctx, t, ps) ?? smbCmd(ctx, t, cwdOf(ctx)) ?? serverCmd(ctx, t, ps) ?? clientCmd(ctx, t, ps, exec)
   if (sr) return sr
 
   if ((c === 'explorer' || c === 'start') && args[0] && /^"?(\\\\|[a-z]:)/i.test(args[c === 'start' ? args.length - 1 : 0]) && !/\.(exe|bat|cmd|msc)$/i.test(args[args.length - 1])) return { out: [], state: st, open: 'explorer:' + args[c === 'start' ? args.length - 1 : 0] }
