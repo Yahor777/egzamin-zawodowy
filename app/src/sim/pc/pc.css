@@ -4011,3 +4011,77 @@ textarea.w-input {
 html.phone .addpr-f .w-btn, html.phone .set-btns .w-btn { min-height: 44px }
 .compact .set-row { flex-wrap: wrap }
 .compact .set-row > .w-btn { flex: 1 1 100% }
+
+/* ---- DNS: zone properties (SOA tab) and indented option descriptions ---- */
+.sv-ind {
+  margin-left: 26px !important;
+}
+.sv-soa {
+  grid-template-columns: 200px minmax(0, 1fr);
+}
+.sv-soa .sv-fillrow select.w-input {
+  flex: 0 0 auto;
+  width: 110px;
+}
+.compact .sv-ind {
+  margin-left: 12px !important;
+}
+
+/* ---- DHCP: Opcje zakresu ---- */
+.dhcp-opts {
+  height: 130px;
+}
+.dhcp-opts > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dhcp-opt-desc {
+  margin-left: auto;
+  padding-left: 12px;
+  color: #555;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.compact .dhcp-opt-desc {
+  display: none;
+}
+.compact .dhcp-opts > div {
+  min-height: 40px;
+}
+.compact .dhcp-opts input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+}
+.compact .sv-2col {
+  grid-template-columns: 1fr;
+}
+.compact .sv-btncol {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/* ---- phone: console dialogs cover the whole console (chips + action bar), not only the list area ---- */
+.mmc.compact {
+  position: relative;
+}
+.mmc.compact .mmc-center {
+  position: static;
+}
+.mmc.compact .sv-modal {
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.mmc.compact .sv-modal-body {
+  max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.sv-f > *,
+.sv-soa > * {
+  min-width: 0;
+}
+.sv-modal select.w-input {
+  max-width: 100%;
+}

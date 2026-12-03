@@ -92,11 +92,11 @@ Rola: *Dodaj rolę i funkcje* → **Usługi plików i magazynowania → Usługi 
 **Limit** (*Zarządzanie przydziałami → Przydziały → Utwórz przydział…*):
 
 * *Ścieżka przydziału*: folder (np. `C:\Dane`).
-* „**Utwórz przydział na ścieżce**” – jeden limit na folder; „**Automatycznie zastosuj szablon i utwórz przydziały dla istniejących i nowych podfolderów**” - oddzielny limit dla każdego podkatalogu (folderów użytkownika).
-* „Pochodzi od tego szablonu” (na przykład **Limit 100 MB**; *Szablony przydziałów* - gotowy: Limit 100 MB, Limit 200 MB z reportami dla użytkownika, rozszerzony limit 250 MB, Monitorowanie udziału 500 MB ...) lub „**Zdefiniuj niestandardowe właściwości**”: *Limit* + **Limit twardy** (bloki) / **Limit miękki** (tylko raport).
+* „**Utwórz przydział w ścieżce**” – jeden limit na folder; „**Automatycznie zastosuj szablon i utwórz przydziały dla istniejących i nowych podfolderów**” - oddzielny limit dla każdego podkatalogu (folderów użytkownika).
+* „**Utwórz właściwości pochodne od tego szablonu przydziału (zalecane)**” (na przykład **100 MB Limit**; wbudowane *Szablony przydziałów* także w polskim systemie mają angielskie nazwy: 10 GB Limit, 100 MB Limit, 2 GB Limit, 200 MB Limit Reports to User, 200 MB Limit with 50 MB Extension, 250 MB Extended Limit, Monitor 500 MB Share ...) lub „**Zdefiniuj właściwości niestandardowe przydziału**” → przycisk *Właściwości niestandardowe…*: *Limit* + **Przydział sztywny** (blokuje) / **Przydział elastyczny** (tylko raport). Po *Utwórz* system zaproponuje *Zapisz właściwości niestandardowe jako szablon*.
 * Klient przekroczył twardy limit → **„Brak wystarczającej ilości miejsca na dysku”**. Limit miękki tylko rejestruje przekroczenie.
 
-**Ekran pliku** (*Zarządzanie osłanianiem plików → Osłony plików → Utwórz osłonę pliku…*): folder, szablon (*Zablokuj pliki audio i wideo*, *Zablokuj pliki wykonywanelne*…) lub własny: **Osłanianie aktywne** (bloki - klient widzi „Odmowa dostępu”) / **pasywne** (tylko dziennik), grupowe pola wyboru (*Pliki audio i wideo*, *Pliki wykonywanelne*, *Pliki obrazy*…).
+**Osłona plików** (*Zarządzanie osłonami plików → Osłony plików → Utwórz osłonę plików…*): folder, szablon (*Blokuj pliki audio i wideo*, *Blokuj pliki wykonywalne*…) lub *Zdefiniuj właściwości niestandardowe osłony plików* → *Właściwości niestandardowe…*: **Aktywne osłanianie** (blokuje - klient widzi „Odmowa dostępu”) / **Pasywne osłanianie** (tylko dziennik), pola wyboru grup (*Pliki audio i wideo*, *Pliki wykonywalne*, *Pliki obrazów*…).
 
 ```
 dirquota quota add /Path:C:\Dane /Limit:100mb /Type:Hard

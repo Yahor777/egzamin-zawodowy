@@ -13,9 +13,10 @@ import { WINSET_DRILLS } from './winsettings'
 
 export { TOPICS, type DrillDef, type DrillLab, type DrillTopic }
 
-export const DRILLS: DrillDef[] = [...LINUX_DRILLS, ...NET_DRILLS, ...EXTRA_DRILLS, ...WS_DRILLS, ...SHARE_DRILLS, ...WS_RRAS_DRILLS, ...WS_PRINT_DRILLS, ...WS_VPN_DRILLS, ...WS_FTP_DRILLS, ...WINSET_DRILLS, ...WS_SECPOL_DRILLS, ...WIN_DISK_DRILLS]
+export const DRILLS: DrillDef[] = [...LINUX_DRILLS, ...NET_DRILLS, ...EXTRA_DRILLS, ...WS_DRILLS, ...SHARE_DRILLS, ...WS_RRAS_DRILLS, ...WS_PRINT_DRILLS, ...WS_VPN_DRILLS, ...WS_FTP_DRILLS, ...WINSET_DRILLS, ...WS_SECPOL_DRILLS, ...WIN_DISK_DRILLS, ...WS_DNS_DRILLS]
 import { WS_SECPOL_DRILLS } from './winserver-secpol'
 import { WIN_DISK_DRILLS } from './windows-disk'
+import { WS_DNS_DRILLS } from './winserver-dns'
 
 export const drillById = (id: string) => DRILLS.find((d) => d.id === id)
 

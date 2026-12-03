@@ -1,5 +1,5 @@
 // DNS server model (Menedżer DNS, nslookup, PowerShell): zones, records, name resolution. Pure, no React.
-import { ipToInt, type DnsRecord, type DnsState, type DnsZone, type PcState } from '../net'
+import { ipToInt, type DnsRecord, type DnsSoa, type DnsState, type DnsZone, type PcState } from '../net'
 import { hasRole, srv } from './server'
 
 export const serverFqdn = (st: PcState) => `${st.hostname.toLowerCase()}${srv(st).domain ? `.${srv(st).domain!.name}` : ''}`
@@ -8,6 +8,8 @@ export const serverIp = (st: PcState) => st.adapters.find((a) => !a.dhcp && ipTo
 export function newZone(name: string, st: PcState, o: Partial<DnsZone> = {}): DnsZone {
   const host = `${serverFqdn(st)}.`
   const z: DnsZone = { name, ad: false, dynamic: 'none', records: [], ...o }
+  // a secondary / stub zone has no data of its own until a transfer from the masters
+  if (!isPrimary(z)) return z
   z.records = [
     { name: '@', type: 'SOA', data: `[1], ${host}, hostmaster.${name}.` },
     { name: '@', type: 'NS', data: host },
@@ -30,8 +32,8 @@ export function dnsOf(st: PcState): DnsState {
         scope: 'domain',
         dynamic: 'secure',
         records: [
-          { name: '@', type: 'A', data: serverIp(st), ts: 'statyczny' },
-          { name: st.hostname.toLowerCase(), type: 'A', data: serverIp(st), ts: 'statyczny' },
+          { name: '@', type: 'A', data: serverIp(st), ts: 'statyczna' },
+          { name: st.hostname.toLowerCase(), type: 'A', data: serverIp(st), ts: 'statyczna' },
         ],
       }),
     )
@@ -60,6 +62,32 @@ export function zoneNameError(n: string, zones: DnsZone[]): string | null {
   return null
 }
 
+// ------------------------------------------------------------------ SOA («Adres startowy uwierzytelnień (SOA)»)
+/** defaults of a new zone on Windows Server 2022: refresh 15 min, retry 10 min, expire 1 day, minimum TTL 1 h */
+export function soaOf(z: DnsZone, primary = ''): DnsSoa {
+  if (z.soa) return z.soa
+  const m = /^\[(\d+)\],\s*([^,]+),\s*(\S+)/.exec(z.records.find((r) => r.type === 'SOA')?.data ?? '')
+  return { serial: m ? Number(m[1]) : 1, primary: m?.[2] ?? primary, contact: m?.[3] ?? `hostmaster.${z.name}.`, refresh: 900, retry: 600, expire: 86400, minTtl: 3600, ttl: 3600 }
+}
+/** the SOA record data as the console shows it: "[serial], primary, contact" */
+export const soaData = (s: DnsSoa) => `[${s.serial}], ${s.primary}, ${s.contact}`
+/** a change of the zone data: the serial number goes up by one (as on the real server) */
+export function bumpSerial(z: DnsZone): DnsZone {
+  const soa = { ...soaOf(z), serial: soaOf(z).serial + 1 }
+  return withSoa(z, soa)
+}
+export const withSoa = (z: DnsZone, soa: DnsSoa): DnsZone => ({ ...z, soa, records: z.records.map((r) => (r.type === 'SOA' ? { ...r, data: soaData(soa) } : r)) })
+
+/** time units of the SOA tab: [value, unit] → seconds and back (largest unit that divides exactly) */
+export const UNITS: [string, number][] = [['sekundy', 1], ['minuty', 60], ['godziny', 3600], ['dni', 86400]]
+export function splitSecs(s: number): [number, string] {
+  for (const [u, k] of [...UNITS].reverse()) if (s % k === 0 && s >= k) return [s / k, u]
+  return [s, 'sekundy']
+}
+/** "0:1:0:0" — the TTL field (DDDDD:HH.MM.SS) */
+export const fmtTtl = (s: number) => `${Math.floor(s / 86400)} :${Math.floor((s % 86400) / 3600)} :${Math.floor((s % 3600) / 60)} :${s % 60}`
+export const isPrimary = (z: DnsZone) => (z.kind ?? 'primary') === 'primary'
+
 export const TYPE_LABEL: Record<DnsRecord['type'], string> = {
   A: 'Host (A)',
   AAAA: 'Host IPv6 (AAAA)',
@@ -79,7 +107,7 @@ export const dotted = (s: string) => (s.endsWith('.') ? s : `${s}.`)
 /** the reverse zone covering an IPv4 address (longest match) */
 export function reverseZoneFor(zones: DnsZone[], ip: string): { zone: DnsZone; rel: string } | null {
   const rev = `${reverseOf(ip)}.in-addr.arpa`
-  const z = zones.filter((x) => x.reverse && rev.endsWith(`.${x.name}`)).sort((a, b) => b.name.length - a.name.length)[0]
+  const z = zones.filter((x) => x.reverse && isPrimary(x) && rev.endsWith(`.${x.name}`)).sort((a, b) => b.name.length - a.name.length)[0]
   return z ? { zone: z, rel: rev.slice(0, rev.length - z.name.length - 1) } : null
 }
 
@@ -89,7 +117,7 @@ export function addPtr(zones: DnsZone[], hostFqdn: string, ip: string): { zones:
   if (!t) return { zones, ok: false }
   return {
     ok: true,
-    zones: zones.map((z) => (z === t.zone ? { ...z, records: [...z.records.filter((r) => !(r.type === 'PTR' && r.name === t.rel)), { name: t.rel, type: 'PTR' as const, data: dotted(hostFqdn), ts: 'statyczny' }] } : z)),
+    zones: zones.map((z) => (z === t.zone ? bumpSerial({ ...z, records: [...z.records.filter((r) => !(r.type === 'PTR' && r.name === t.rel)), { name: t.rel, type: 'PTR' as const, data: dotted(hostFqdn), ts: 'statyczna' }] }) : z)),
   }
 }
 
@@ -102,7 +130,7 @@ export function resolveName(st: PcState, raw: string): { name: string; ips: stri
     let cur = c.toLowerCase()
     const aliases: string[] = []
     for (let i = 0; i < 8; i++) {
-      const z = zones.filter((x) => !x.reverse && (cur === x.name.toLowerCase() || cur.endsWith(`.${x.name.toLowerCase()}`))).sort((a, b) => b.name.length - a.name.length)[0]
+      const z = zones.filter((x) => !x.reverse && isPrimary(x) && (cur === x.name.toLowerCase() || cur.endsWith(`.${x.name.toLowerCase()}`))).sort((a, b) => b.name.length - a.name.length)[0]
       if (!z) break
       const rel = cur === z.name.toLowerCase() ? '@' : cur.slice(0, cur.length - z.name.length - 1)
       const recs = z.records.filter((r) => r.name.toLowerCase() === rel)
@@ -121,4 +149,26 @@ export function resolveIp(st: PcState, ip: string): string | null {
   const t = reverseZoneFor(dnsOf(st).zones, ip)
   const r = t?.zone.records.find((x) => x.type === 'PTR' && x.name === t.rel)
   return r ? r.data.replace(/\.$/, '') : null
+}
+
+// ------------------------------------------------------------------ state changes (the same patches the dialogs make)
+const setDnsSt = (st: PcState, f: (d: DnsState) => DnsState): PcState => ({ ...st, server: { ...srv(st), dns: f(dnsOf(st)) } })
+
+/** Kreator nowych stref (primary, file-backed unless `ad`) */
+export function createZone(st: PcState, name: string, o: Partial<DnsZone> = {}): PcState {
+  return setDnsSt(st, (d) => ({ ...d, zones: [...d.zones, newZone(name.toLowerCase(), st, o)] }))
+}
+
+/** Nowy host / Nowy alias / Nowy wskaźnik …: one record in `zone` (+ PTR for an A record when `ptr`) */
+export function createRecord(st: PcState, zone: string, r: DnsRecord, ptr = false): PcState {
+  return setDnsSt(st, (d) => {
+    let zones = d.zones.map((z) => (z.name === zone ? bumpSerial({ ...z, records: [...z.records, { ts: 'statyczna', ...r }] }) : z))
+    if (ptr && r.type === 'A') zones = addPtr(zones, absName(zone, r.name), r.data).zones
+    return { ...d, zones }
+  })
+}
+
+/** Właściwości strefy → SOA (partial: only the fields given; a change without an explicit serial bumps it) */
+export function setSoa(st: PcState, zone: string, p: Partial<DnsSoa>): PcState {
+  return setDnsSt(st, (d) => ({ ...d, zones: d.zones.map((z) => (z.name === zone ? withSoa(z, { ...soaOf(z), ...p, serial: p.serial ?? soaOf(z).serial + 1 }) : z)) }))
 }

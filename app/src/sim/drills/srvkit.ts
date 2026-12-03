@@ -172,12 +172,13 @@ export { addAutoQuota, addQuota, addScreen }
 /** a command typed on the client (cmd), through the same shell the GUI terminal uses; returns its output and records the history line */
 export function clientRun(b: Bench, key: NetKey, line: string, kind: 'cmd' | 'ps' = 'cmd'): string {
   const pc = b.s[key]!
-  const r = exec(
-    { state: pc, network: { renew: () => null, ping: () => ({ ok: false }), bench: { model: model(b), key, setServer: (f) => (b.s.server = f(b.s.server!)) } }, kind, arp: new Set() },
-    line,
-  )
+  const network = { renew: () => null, ping: () => ({ ok: false as const }), bench: { model: model(b), key, setServer: (f: (s: PcState) => PcState) => (b.s.server = f(b.s.server!)) } }
+  const r = exec({ state: pc, network, kind, arp: new Set() }, line)
+  const out = r.out.map((x) => x.t)
+  // a running job (ping, tracert …) is drained at once: only its text matters headless (at most 64 chunks)
+  for (let i = 0, c = r.job?.next(r.state, network); c && i < 64; i++, c = r.job!.next(r.state, network)) out.push(...c.lines.map((x) => x.t))
   b.s[key] = { ...r.state, history: [...r.state.history, line] }
-  return r.out.map((x) => x.t).join('\n')
+  return out.join('\n')
 }
 
 /** Ustawienia → Drukarki i skanery → Dodaj nowe urządzenie ręcznie → Wybierz drukarkę udostępnioną według nazwy */
