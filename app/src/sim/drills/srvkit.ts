@@ -13,6 +13,8 @@ import { withFw } from '../pc/model'
 import { exec } from '../pc/shell'
 import { clientTestPage, connectPrinter } from '../pc/print'
 import { connectVpn, saveVpn } from '../pc/vpn'
+import { createHomeFolder, expandUser, profileLogoff, profileLogon } from '../pc/profiles'
+import { setLocalSec } from '../pc/secpol'
 import { addAutoQuota, addQuota, addScreen, createShare, disableInheritance, setExplicitRows } from '../pc/smb'
 
 const uniq = <T,>(a: T[]) => [...new Set(a)]
@@ -101,6 +103,7 @@ export function joinClient(b: Bench, key: NetKey, domain: string, user: string, 
 export function signInClient(b: Bench, key: NetKey, user: string, pw: string, newPw?: string): string | null {
   let pc = b.s[key]!
   let r = signIn(model(b), key, pc, user, pw)
+  if (r.apply) b.s.server = r.apply(b.s.server!)
   let password = pw
   if (!r.ok && r.mustChange && newPw) {
     const c = changePassword(model(b), key, pc, user.includes('\\') ? user.split('\\')[1] : user, pw, newPw)
@@ -108,12 +111,34 @@ export function signInClient(b: Bench, key: NetKey, user: string, pw: string, ne
     b.s.server = c.apply(b.s.server!)
     password = newPw
     r = signIn(model(b), key, pc, user, password)
+    if (r.apply) b.s.server = r.apply(b.s.server!)
   }
   if (!r.ok) return r.msg
   pc = { ...pc, signedIn: `${pc.member!.netbios}\\${r.logon}` }
   const ap = clientGpo(model(b), key, pc)
-  b.s[key] = { ...pc, applied: ap ?? pc.applied }
+  // the Profil tab of the account: roaming profile folder on the server, home drive on the client
+  const prof = profileLogon({ model: model(b), key }, pc)
+  if (prof.server) b.s.server = prof.server(b.s.server!)
+  b.s[key] = { ...prof.pc, applied: ap ?? pc.applied }
   return null
+}
+
+/** Start → konto → Wyloguj się: the roaming profile is written to the server, the home drive goes away */
+export function signOutClient(b: Bench, key: NetKey): void {
+  const out = profileLogoff({ model: model(b), key }, b.s[key]!)
+  if (out.server) b.s.server = out.server(b.s.server!)
+  b.s[key] = out.pc
+}
+
+/** secpol.msc → Właściwości of a policy → OK (the local policy of this machine) */
+export const setLocalPolicy = (pc: PcState, values: Record<string, GpoVal>): PcState => Object.entries(values).reduce((s, [id, v]) => setLocalSec(s, id, v), pc)
+
+/** dsa.msc → user → Właściwości → Profil: Ścieżka profilu / Folder macierzysty (Połącz Z: z …) — ADUC creates the home folder */
+export function setUserProfile(pc: PcState, logon: string, p: { profilePath?: string; scriptPath?: string; homeDrive?: string; homeDirectory?: string }): PcState {
+  const ad = srv(pc).ad ?? initialAd(pc.hostname)
+  const nu = { ...ad.users.find((u) => u.logon === logon)!, ...p, ...(p.profilePath ? { profilePath: expandUser(p.profilePath, logon) } : {}), ...(p.homeDirectory ? { homeDirectory: expandUser(p.homeDirectory, logon) } : {}) }
+  const next = withSrv(pc, (x) => ({ ...x, ad: { ...ad, users: ad.users.map((u) => (u.logon === logon ? nu : u)) } }))
+  return createHomeFolder(next, nu).next
 }
 
 /** gpupdate /force on the client */

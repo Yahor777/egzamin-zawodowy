@@ -250,6 +250,55 @@
   font-size: 12px;
   opacity: 0.8;
 }
+/* other local accounts: the tiles in the lower-left corner of the sign-in screen */
+.signin-tiles {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+}
+.signin-tile {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px !important;
+  color: #fff !important;
+  background: transparent !important;
+  border-radius: 4px;
+  text-align: left;
+}
+.signin-tile svg * {
+  fill: #fff;
+}
+.signin-tile.on {
+  background: rgba(255, 255, 255, 0.22) !important;
+}
+/* Logowanie interakcyjne: tytuł / tekst komunikatu */
+.logon-notice {
+  padding: 16px;
+  text-align: center;
+}
+.logon-notice-t {
+  max-width: 520px;
+  white-space: pre-line;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.sec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sec-audit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 8px;
+}
 
 /* ---------- desktop icons ---------- */
 .pc-icons {

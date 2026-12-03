@@ -326,7 +326,7 @@ const TOOLS: ToolDef[] = [
   { label: 'Zarządzanie drukowaniem', req: 'PRINT', app: 'printmgmt' },
   { label: 'Zarządzanie komputerem', app: 'compmgmt' },
   { label: 'Zarządzanie zasadami grupy', req: 'GPMC', app: 'gpmc' },
-  { label: 'Zasady zabezpieczeń lokalnych' },
+  { label: 'Zasady zabezpieczeń lokalnych', app: 'secpol' },
   { label: 'Źródła danych ODBC (64-bitowe)' },
 ]
 export function serverTools(st: PcState): ToolDef[] {

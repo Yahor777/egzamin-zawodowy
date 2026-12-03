@@ -41,6 +41,8 @@ export const HOWTO: DocRef[] = [
   h('winserver-shares', 'Windows Server: общие папки — udział, NTFS, net use, FSRM', 'Windows Server: udziały, uprawnienia NTFS, net use, FSRM'),
   h('winserver-iis', 'Windows Server: IIS — сайт, порт, привязка, брандмауэр', 'Windows Server: IIS — witryna, port, powiązanie, zapora'),
   h('winserver-ftp', 'Windows Server: FTP — witryna FTP, права, ftp.exe', 'Windows Server: FTP — witryna FTP, uprawnienia, ftp.exe'),
+  h('winserver-secpol', 'Windows: политика паролей, блокировка, secpol.msc, Ctrl+Alt+Del, аудит', 'Windows: zasady haseł, blokada konta, zasady zabezpieczeń lokalnych'),
+  h('winserver-roaming', 'Windows Server: перемещаемые профили и домашняя папка', 'Windows Server: profile mobilne i folder macierzysty'),
 ]
 const by = (slug: string) => HOWTO.find((x) => x.to === `doc/${slug}`)!
 
@@ -74,6 +76,8 @@ export const D = {
   winserverGpo: by('winserver-gpo'),
   winserverIis: by('winserver-iis'),
   winserverFtp: by('winserver-ftp'),
+  winserverSecpol: by('winserver-secpol'),
+  winserverRoaming: by('winserver-roaming'),
   winserverShares: by('winserver-shares'),
   winserverRras: by('winserver-rras'),
   winserverVpn: by('winserver-vpn'),

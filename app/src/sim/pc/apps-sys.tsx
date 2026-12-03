@@ -25,6 +25,7 @@ import {
   IcUser,
   IcUsers,
 } from './icons'
+import { pwPolicyOf, pwProblem, PW_POLICY_MSG } from './secpol'
 import { addToGroup, addUser, deleteUser, ECHO_RULE, echoRuleOn, findGroup, findUser, fwProfiles, groupsOf, protoLabel, removeFromGroup, userGroups, validUserName, withFw, withGroups } from './model'
 import { hostnameError } from './settings'
 import { prefsOf, setPrefs } from './prefs'
@@ -1164,6 +1165,7 @@ export function NewUser({ close }: WinProps) {
     if (findUser(st, f.name.trim()) || findGroup(st, f.name.trim())) return void show('Użytkownicy i grupy lokalne', `Wystąpił następujący błąd podczas próby utworzenia użytkownika ${f.name.trim()} na komputerze ${st.hostname}:\n\nKonto użytkownika już istnieje.`, 'error')
     if (f.p1 !== f.p2) return void show('Użytkownicy i grupy lokalne', 'Hasła wpisane w polach Hasło i Potwierdź hasło nie są zgodne.', 'error')
     if (f.must && f.cannot) return void show('Użytkownicy i grupy lokalne', 'Zaznaczono opcje „Użytkownik musi zmienić hasło przy następnym logowaniu” i „Użytkownik nie może zmienić hasła”. Dla tego użytkownika można zaznaczyć tylko jedną z nich.', 'error')
+    if (pwProblem(pwPolicyOf(st), f.p1, f.name.trim(), f.full)) return void show('Użytkownicy i grupy lokalne', `Wystąpił następujący błąd podczas próby utworzenia użytkownika ${f.name.trim()} na komputerze ${st.hostname}:\n\n${PW_POLICY_MSG}`, 'error')
     const u: PcUser = { name: f.name.trim(), admin: false, password: f.p1, fullName: f.full || undefined, description: f.desc || undefined, mustChange: f.must, cannotChange: f.cannot, neverExpires: f.never, disabled: f.off }
     api.update((s) => addUser(s, u))
     setF(blank)
@@ -1546,6 +1548,8 @@ export function SetPassword({ arg = '', close }: WinProps) {
           className="w-btn primary"
           onClick={async () => {
             if (p1 !== p2) return void show('Użytkownicy i grupy lokalne', 'Hasła wpisane w polach Nowe hasło i Potwierdź hasło nie są zgodne.', 'error')
+            const who = api.state.users.find((u) => u.name === arg)
+            if (pwProblem(pwPolicyOf(api.state), p1, arg, who?.fullName ?? '')) return void show('Użytkownicy i grupy lokalne', `Wystąpił następujący błąd podczas próby ustawienia hasła dla użytkownika ${arg}:\n\n${PW_POLICY_MSG}`, 'error')
             api.update((s) => ({ ...s, users: s.users.map((u) => (u.name === arg ? { ...u, password: p1 } : u)) }))
             await show('Użytkownicy i grupy lokalne', 'Hasło zostało ustawione.', 'info')
             close()
@@ -1569,6 +1573,7 @@ const TOOLS: [string, string, ReactNode][] = [
   ['control', 'Panel sterowania', <IcControl key="k3" size={32} />],
   ['run', 'Uruchom', <IcRun key="k4" size={32} />],
   ['compmgmt.msc', 'Zarządzanie komputerem', <IcMgmt key="k5" size={32} />],
+  ['secpol.msc', 'Zasady zabezpieczeń lokalnych', <IcShield key="k12" size={32} />],
   ['wf.msc', 'Zapora Windows Defender z zabezpieczeniami zaawansowanymi', <IcFirewall key="k6" size={32} />],
   ['explorer', 'Eksplorator plików', <IcFolder key="k7" size={32} />],
   ['msinfo32', 'Informacje o systemie', <IcSystem key="k8" size={32} />],
