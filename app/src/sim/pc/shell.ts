@@ -34,7 +34,8 @@ import { addAdUser, dnsLookup, dnsReverse, domainPasswordPolicy, fwAllows, polic
 import { isServer, srv, hasRole } from './server'
 import { resolveHost } from './smb'
 import { ftpCd, ftpDelete, ftpGet, ftpList, ftpLogin, ftpMkdir, ftpPut, ftpSiteAt, ftpUser, type FtpSiteHit } from './ftp'
-import { fileKey, isDir, parentOf, readFile, resolvePath, writeFile } from './fs'
+import { children, fileKey, isDir, parentOf, readFile, resolvePath, writeFile } from './fs'
+import { cipherCmd, compactCmd, powercfgCmd, prefsOf, setPrefs, tzutilCmd } from './prefs'
 
 export type ShellKind = 'cmd' | 'ps'
 export interface Line {
@@ -841,6 +842,21 @@ export const GUI_CMDS: Record<string, string> = {
   'fsrm.msc': 'fsrm',
   'rrasmgmt.msc': 'rras',
   'printmanagement.msc': 'printmgmt',
+  'main.cpl': 'mousecpl',
+  mouse: 'mousecpl',
+  folders: 'folderopts',
+  optionalfeatures: 'optfeatures',
+  'optionalfeatures.exe': 'optfeatures',
+  'powercfg.cpl': 'settings-power',
+  desktop: 'settings-person',
+  'ms-settings:personalization': 'settings-person',
+  'ms-settings:personalization-background': 'settings-bg',
+  'ms-settings:colors': 'settings-colors',
+  'ms-settings:taskbar': 'settings-taskbar',
+  'ms-settings:mousetouchpad': 'settings-mouse',
+  'ms-settings:easeofaccess-cursor': 'settings-cursor',
+  'ms-settings:powersleep': 'settings-power',
+  'ms-settings:dateandtime': 'settings-time',
 }
 
 
@@ -1035,12 +1051,14 @@ export function exec(ctx: ShellCtx, raw: string): ExecResult {
   const args = t.slice(1)
   const ps = ctx.kind === 'ps'
   const ok = (out: Line[], state = st): ExecResult => ({ out, state })
+  const pr = prefsCmd(ctx, c, args)
+  if (pr) return pr
   const sr = smbCmd(ctx, t, cwdOf(ctx)) ?? serverCmd(ctx, t, ps) ?? clientCmd(ctx, t, ps, exec)
   if (sr) return sr
 
   if ((c === 'explorer' || c === 'start') && args[0] && /^"?(\\\\|[a-z]:)/i.test(args[c === 'start' ? args.length - 1 : 0]) && !/\.(exe|bat|cmd|msc)$/i.test(args[args.length - 1])) return { out: [], state: st, open: 'explorer:' + args[c === 'start' ? args.length - 1 : 0] }
   // GUI tools
-  const gui = GUI_CMDS[c0] ?? GUI_CMDS[c] ?? (c === 'start' && args[0] ? GUI_CMDS[args[0].toLowerCase()] : undefined)
+  const gui = (c === 'control' && args[0] ? GUI_CMDS[args[0].toLowerCase()] : undefined) ?? GUI_CMDS[c0] ?? GUI_CMDS[c] ?? (c === 'start' && args[0] ? GUI_CMDS[args[0].toLowerCase()] : undefined)
   if (gui) return { out: [], state: st, open: gui }
   if ((c === 'start' || c === 'msedge') && args[0] && /^(https?:\/\/|\d)/i.test(args[args.length - 1])) return { out: [], state: st, open: 'edge:' + args[args.length - 1] }
   if (c === 'control' && args[0]) return { out: [], state: st, open: GUI_CMDS[args[0].toLowerCase()] ?? 'control' }
@@ -1179,6 +1197,29 @@ export function exec(ctx: ShellCtx, raw: string): ExecResult {
   }
   if (ps) return ok(psNotFound(t[0], line))
   return ok(L(`'${t[0]}' nie jest rozpoznawane jako polecenie wewnętrzne lub zewnętrzne,`, 'program wykonywalny lub plik wsadowy.'))
+}
+
+/** cipher, compact, powercfg, tzutil, net config server /srvcomment */
+function prefsCmd(ctx: ShellCtx, c: string, args: string[]): ExecResult | null {
+  const st = ctx.state
+  const cwd = cwdOf(ctx)
+  const res = (p: string) => resolvePath(cwd, p.replace(/^"|"$/g, ''))
+  const exists = (p: string) => fileKey(st, p) !== undefined
+  const wrap = (r: { out: string[]; state: PcState }): ExecResult => ({ out: L(...r.out), state: r.state })
+  if (c === 'cipher') return wrap(cipherCmd(st, cwd, args, res, exists, (d) => children(st, d)))
+  if (c === 'compact') return wrap(compactCmd(st, cwd, args, res, exists))
+  if (c === 'powercfg') return wrap(powercfgCmd(st, args))
+  if (c === 'tzutil') return wrap(tzutilCmd(st, args))
+  if (c === 'net' && /^config$/i.test(args[0] ?? '') && /^server$/i.test(args[1] ?? '')) {
+    const f = args.slice(2).join(' ')
+    const m = /\/srvcomment:\s*"?([^"]*)"?/i.exec(f)
+    if (m) return { out: L('Polecenie zostało wykonane pomyślnie.', ''), state: setPrefs(st, { description: m[1].trim() }) }
+    return {
+      out: L(`Nazwa serwera                          \\\\${st.hostname}`, `Komentarz serwera                     ${prefsOf(st).description}`, '', 'Wersja oprogramowania                 Windows 11 Pro', '', 'Polecenie zostało wykonane pomyślnie.', ''),
+      state: st,
+    }
+  }
+  return null
 }
 
 function apipaOf(a: PcAdapter) {

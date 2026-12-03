@@ -1,7 +1,11 @@
 // Every drill, for several seeds: a fresh setup scores < 75%, the reference solution 100%.
 // Run: node --import ./src/sim/labs/__tests__/register.mjs src/sim/drills/__tests__/drills.test.ts
 import { createLinuxState, createShell, Interrupt, type TermIO, type EditRequest, type LinuxState } from '../../linux/engine'
-import { canPing, defaultPcState, leaseFor, type NetworkModel } from '../../net'
+import { canPing, defaultPcState, leaseFor, type NetworkModel, type PcState } from '../../net'
+import { stateLines } from '../solutionText'
+import { applyAttrs, attrsOf, colorName, cplToSpeed, inheritAttrs, isEncrypted, prefsOf, speedToCpl } from '../../pc/prefs'
+import { exec } from '../../pc/shell'
+import { writeFile } from '../../pc/fs'
 import { defaultRouterState } from '../../router/defaults'
 import { defaultSwitchState } from '../../switch/defaults'
 import { labScore, type Lab } from '../../labs/labs'
@@ -220,6 +224,65 @@ for (const def of DRILLS) {
   ok('binary → 200 Type set to I', clientRun(b, 'pc', 'binary').includes('200 Type set to I'))
   ok('ascii → 200 Type set to A', clientRun(b, 'pc', 'ascii').includes('200 Type set to A'))
   ok('bye → 221', clientRun(b, 'pc', 'bye').includes('221 Goodbye'))
+}
+
+// ---------- Windows 11 settings: every variant of win-settings / win-system, alternative ways, cmd output
+{
+  const ok = (what: string, v: boolean) => {
+    if (!v) failures++
+    console.log(`${v ? 'ok  ' : 'FAIL'} winset: ${what}`)
+  }
+  for (const id of ['win-settings', 'win-system']) {
+    const def = DRILLS.find((d) => d.id === id)!
+    const seen = new Set<number>()
+    for (let seed = 1; seed < 200 && seen.size < 3; seed++) {
+      const lab = makeDrillLab(def, seed)
+      const v = Number(lab.params.v)
+      if (seen.has(v)) continue
+      seen.add(v)
+      const f = fresh(lab)
+      const r0 = labScore(lab, buildCtx(f, buildModel(lab, f)))
+      const s = fresh(lab)
+      const h = { s, lab, cmd: (...c: string[]) => s.pc!.history.push(...c) } as unknown as H
+      await SOLVE[id](lab.params as P, h)
+      const r = labScore(lab, buildCtx(s, buildModel(lab, s)))
+      ok(`${id} v${v}: fresh ${r0.pct}% < 75, solved ${r.pct}% = 100`, r0.pct < 75 && r.pct === 100)
+      const lines = stateLines(f, s).filter((l) => l.device === 'pc' && l.kind === 'set')
+      ok(`${id} v${v}: full solution lists the settings (${lines.length})`, lines.length >= lab.tasks.length)
+    }
+    ok(`${id}: all 3 variants seen`, seen.size === 3)
+  }
+  // old saves without prefs open with Windows defaults
+  const old = defaultPcState()
+  const d = prefsOf(old)
+  ok('defaults: screen 10 min, speed 10, letters on, extensions hidden', d.screenAc === 10 && d.mouseSpeed === 10 && d.driveLetters && d.hideExt && d.bg.kind === 'picture')
+  // main.cpl slider: 11 positions ↔ 1..20
+  ok('main.cpl position 3 = speed 6, speed 6 = position 3', cplToSpeed(3) === 6 && speedToCpl(6) === 3 && cplToSpeed(0) === 1 && cplToSpeed(10) === 20)
+  ok('colour names: #00FF00 zielony, #10893E zielony, #FFFF00 żółty, #0078D4 niebieski', colorName('#00FF00') === 'zielony' && colorName('#10893E') === 'zielony' && colorName('#FFFF00') === 'żółty' && colorName('#0078D4') === 'niebieski')
+  // cmd: cipher / powercfg / tzutil / net config server
+  const ctx = (st: PcState) => ({ state: st, network: { renew: () => null, ping: () => ({ ok: false }) }, kind: 'cmd' as const, arp: new Set<string>(), cwd: 'C:\\' })
+  let pc = writeFile({ ...defaultPcState(), dirs: ['C:\\A'] }, 'C:\\A\\x.txt', 'x')
+  pc = writeFile(pc, 'C:\\A\\y.txt', 'y')
+  let r = exec(ctx(pc), 'cipher /e C:\\A\\x.txt')
+  pc = r.state
+  ok('cipher /e → [OK] and the file is encrypted', r.out.some((l) => /x\.txt\s+\[OK\]/.test(l.t)) && isEncrypted(pc, 'C:\\A\\x.txt') && !isEncrypted(pc, 'C:\\A\\y.txt'))
+  r = exec(ctx(pc), 'cipher C:\\A')
+  ok('cipher lists E/U', r.out.some((l) => l.t === 'E x.txt') && r.out.some((l) => l.t === 'U y.txt'))
+  r = exec(ctx(pc), 'cipher /d C:\\A\\x.txt')
+  ok('cipher /d decrypts', !isEncrypted(r.state, 'C:\\A\\x.txt'))
+  ok('folder scope "one" leaves files alone, "all" encrypts them', !isEncrypted(applyAttrs(pc, 'C:\\A', { enc: true }), 'C:\\A\\y.txt') && isEncrypted(applyAttrs(pc, 'C:\\A', { enc: true }, 'all'), 'C:\\A\\y.txt'))
+  ok('compression and encryption exclude each other', (() => { const a = applyAttrs(applyAttrs(pc, 'C:\\A\\y.txt', { comp: true }), 'C:\\A\\y.txt', { enc: true }); return isEncrypted(a, 'C:\\A\\y.txt') && !attrsOf(a, 'C:\\A\\y.txt').comp })())
+  ok('a new file in an encrypted folder inherits EFS', isEncrypted(inheritAttrs(applyAttrs(pc, 'C:\\A', { enc: true }), 'C:\\A\\nowy.txt'), 'C:\\A\\nowy.txt'))
+  {
+    const usb = writeFile({ ...pc, dirs: [...(pc.dirs ?? []), 'E:\\', 'E:\\PLIKI'] }, 'E:\\PLIKI\\tapeta.jpg', 'JFIF')
+    const u = exec(ctx(usb), 'cipher /e E:\\PLIKI\\tapeta.jpg')
+    ok('cipher on the FAT32 USB medium E: → not supported', u.out.some((l) => /Żądanie nie jest obsługiwane/.test(l.t)) && !isEncrypted(u.state, 'E:\\PLIKI\\tapeta.jpg'))
+  }
+  ok('powercfg /change monitor-timeout-dc 7', prefsOf(exec(ctx(pc), 'powercfg /change monitor-timeout-dc 7').state).screenDc === 7)
+  ok('powercfg with a bad setting → error, nothing changes', exec(ctx(pc), 'powercfg /change monitor-off 7').out[0].t.startsWith('Nieprawidłowe') )
+  ok('tzutil /s + /g', exec(ctx(exec(ctx(pc), 'tzutil /s "GMT Standard Time"').state), 'tzutil /g').out[0].t === 'GMT Standard Time')
+  ok('net config server /srvcomment', prefsOf(exec(ctx(pc), 'net config server /srvcomment:"Komputer ucznia"').state).description === 'Komputer ucznia')
+  ok('control main.cpl / folders / optionalfeatures open the dialogs', exec(ctx(pc), 'main.cpl').open === 'mousecpl' && exec(ctx(pc), 'control folders').open === 'folderopts' && exec(ctx(pc), 'optionalfeatures').open === 'optfeatures')
 }
 
 console.log(`\n${DRILLS.length} drills`)

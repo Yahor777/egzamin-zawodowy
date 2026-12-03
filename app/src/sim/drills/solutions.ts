@@ -9,6 +9,7 @@ import { ethYaml, netplanYaml, ip4, ipn, maskOf } from './kit'
 import { EXTRA_SOLVE } from './solutions-extra'
 import { SRV_SOLVE } from './solutions-srv'
 import { SHARE_SOLVE } from './solutions-shares'
+import { WINSET_SOLVE } from './solutions-winset'
 import { saveJetstreamConfig } from '../jetstream/map'
 
 const PASS = 'ZAQ!2wsx'
@@ -319,4 +320,5 @@ export const SOLVE: Record<string, (p: P, h: H) => Promise<void> | void> = {
   ...EXTRA_SOLVE,
   ...SRV_SOLVE,
   ...SHARE_SOLVE,
+  ...WINSET_SOLVE,
 }

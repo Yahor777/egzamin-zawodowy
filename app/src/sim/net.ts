@@ -537,6 +537,10 @@ export interface PcState {
   vpnConnections?: PcVpnConnection[]
   /** interactive ftp.exe session; missing = the normal shell prompt */
   ftp?: PcFtpSession
+  /** Windows 11 user settings (tło, kolory, pasek zadań, mysz, kursor, zasilanie, Opcje folderów …); missing = Windows defaults (pc/prefs.ts) */
+  prefs?: import('./pc/prefs').PcPrefs
+  /** NTFS attributes set by the student (EFS, kompresja); lower-case path → flags; missing = none */
+  attrs?: Record<string, import('./pc/prefs').FileAttrs>
 }
 
 /** What Group Policy did to a domain client (computed by domain.applyGpo, cached on the client like a real one). */

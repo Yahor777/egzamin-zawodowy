@@ -126,9 +126,11 @@ function CpHome({ go }: { go: (p: string) => void }) {
   const cats: [ReactNode, string, [string, () => void][]][] = [
     [<IcShield key="k1" size={40} />, 'System i zabezpieczenia', [['Przejrzyj stan komputera', () => go('sys')], ['Zapora Windows Defender', () => go('fw')], ['Zobacz nazwę tego komputera', () => api.open('sysdm')]]],
     [<IcEthernet key="k2" size={40} />, 'Sieć i Internet', [['Wyświetl stan sieci i zadania', () => go('ncsc')], ['Połączenia sieciowe', () => go('ncpa')]]],
-    [<IcSystem key="k3" size={40} />, 'Sprzęt i dźwięk', [['Wyświetl urządzenia i drukarki', () => {}]]],
-    [<IcControl key="k4" size={40} />, 'Programy', [['Odinstaluj program', () => {}]]],
+    [<IcSystem key="k3" size={40} />, 'Sprzęt i dźwięk', [['Wyświetl urządzenia i drukarki', () => {}], ['Mysz', () => api.open('mousecpl')]]],
+    [<IcControl key="k4" size={40} />, 'Programy', [['Odinstaluj program', () => {}], ['Włącz lub wyłącz funkcje systemu Windows', () => api.open('optfeatures')]]],
     [<IcUsers key="k5" size={40} />, 'Konta użytkowników', [['Zmień typ konta', () => go('accounts')]]],
+    [<IcControl key="k6" size={40} />, 'Wygląd i personalizacja', [['Opcje Eksploratora plików', () => api.open('folderopts')], ['Pokaż ukryte pliki i foldery', () => api.open('folderopts')]]],
+    [<IcSystem key="k7" size={40} />, 'Zegar i region', [['Ustaw godzinę i datę', () => api.open('settings', 'datetime')], ['Zmień strefę czasową', () => api.open('settings', 'datetime')]]],
   ]
   const titles: Record<string, string> = { 'System i zabezpieczenia': 'sys', 'Sieć i Internet': 'net', 'Konta użytkowników': 'accounts' }
   return (
