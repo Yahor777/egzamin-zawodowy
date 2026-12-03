@@ -3,6 +3,7 @@
 import { ipToInt, pcAddress, reachableEndpoints, type NetworkModel, type PcPrinter, type PcState, type PrintAce, type PrintJob, type PrintPort, type PrintState, type Printer } from '../net'
 import type { BenchLink } from '../domain'
 import { srv, withSrv } from './server'
+import { svcActive } from './services'
 import { ADMINS, EVERYONE, connect, findShare, parseUnc, type ConnErr, type Cred, type Session, type Token } from './smb'
 
 const norm = (s: string) => s.trim().toLowerCase()
@@ -161,6 +162,8 @@ export function openPrinter(b: BenchLink, client: PcState, unc: string, cred?: C
   if (!u || !u.share || u.rel) return { ok: false, err: E_NOPRINTER }
   const c = connect(b, client, u.host, cred)
   if (!c.ok) return c
+  // Bufor wydruku stopped on the server: no printer answers
+  if (!svcActive(c.s.server, 'Spooler')) return { ok: false, err: E_NOPRINTER }
   const p = printersOf(c.s.server).find((x) => x.shared && norm(x.shareName ?? '') === norm(u.share))
   if (!p) return { ok: false, err: E_NOPRINTER }
   if (!(printBits(p, c.s.token) & P_PRINT)) return { ok: false, err: E_PRINT_DENIED }

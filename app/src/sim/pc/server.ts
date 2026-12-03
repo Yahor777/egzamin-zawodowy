@@ -313,7 +313,7 @@ const TOOLS: ToolDef[] = [
   { label: 'Monitor zasobów' },
   { label: 'Podgląd zdarzeń' },
   { label: 'Routing i dostęp zdalny', req: 'RAS', app: 'rras' },
-  { label: 'Usługi' },
+  { label: 'Usługi', app: 'services' },
   { label: 'Usługi składowe' },
   { label: 'Użytkownicy i komputery usługi Active Directory', req: 'ADDS', app: 'aduc' },
   { label: 'Usługi wdrażania systemu Windows', req: 'WDS' },

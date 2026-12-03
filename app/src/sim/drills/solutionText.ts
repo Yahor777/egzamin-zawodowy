@@ -13,8 +13,40 @@ import { prefsDiff } from '../pc/prefs'
 import { secValueText } from '../pc/secdefs'
 
 const SEC_NODE_PATH: Record<string, string> = { 'c.pw': 'Zasady konta → Zasady haseł', 'c.lock': 'Zasady konta → Zasady blokady konta', 'c.audit': 'Zasady lokalne → Zasady inspekcji', 'c.rights': 'Zasady lokalne → Przypisywanie praw użytkownika', 'c.secopt': 'Zasady lokalne → Opcje zabezpieczeń' }
+import { disksOf, fmtMB } from '../pc/disk'
+import { allSvcStates, START_LABEL } from '../pc/services'
+
 import type { DrillLab } from './kit'
 import type { P, T } from './solutions'
+
+/** Zarządzanie dyskami and Usługi: what changed, as the console steps */
+function diskSvcLines(a: PcState, b: PcState): string[] {
+  const out: string[] = []
+  if (a.disks !== b.disks && JSON.stringify(disksOf(a)) !== JSON.stringify(disksOf(b))) {
+    const da = disksOf(a)
+    disksOf(b).forEach((d, i) => {
+      const old = da[i]
+      if (!old) return
+      if (d.style && !old.style) out.push(`Zarządzanie dyskami (Win+X) → Inicjowanie dysku: Dysk ${i}, ${d.style === 'gpt' ? 'GPT (Tabela partycji GUID)' : 'MBR (Główny rekord rozruchowy)'} → OK`)
+      for (const p of [...d.parts].sort((x, y) => x.start - y.start)) {
+        if (p.kind || old.parts.some((q) => q.start === p.start && q.size === p.size && q.letter === p.letter && q.label === p.label && q.fs === p.fs)) continue
+        out.push(`ПКМ «Nieprzydzielone» на Dysk ${i} → Nowy wolumin prosty… → rozmiar ${p.size} MB (${fmtMB(p.size)}) → litera ${p.letter ? p.letter + ':' : '—'} → ${p.fs ? `${p.fs}, etykieta «${p.label ?? ''}», szybkie formatowanie` : 'nie formatuj'} → Zakończ`)
+      }
+    })
+  }
+  if (a.services !== b.services) {
+    const sa = new Map(allSvcStates(a).map((s) => [s.def.name, s]))
+    for (const s of allSvcStates(b)) {
+      const o = sa.get(s.def.name)
+      if (!o || (o.start === s.start && o.run === s.run)) continue
+      const parts: string[] = []
+      if (o.start !== s.start) parts.push(`Typ uruchomienia: ${START_LABEL[s.start]} → Zastosuj`)
+      if (o.run !== s.run) parts.push(s.run ? 'Uruchom' : 'Zatrzymaj')
+      out.push(`services.msc → «${s.def.display}» → Właściwości → ${parts.join(' → ')} → OK`)
+    }
+  }
+  return out
+}
 
 export type SolDevice = 'linux' | 'pc' | 'server' | 'router' | 'switch' | 'cabling'
 export interface SolLine {
@@ -148,6 +180,7 @@ function pcLines(a: LabSave['pc'], b: LabSave['pc']): SolLine[] {
     const def = polOf(id)
     if (def) out.push({ device: 'pc', kind: 'set', text: `secpol.msc → ${SEC_NODE_PATH[def.node] ?? ''} → ${def.name} → ${secValueText(def, v)}` })
   }
+  for (const t of diskSvcLines(a, b)) out.push({ device: 'pc', kind: 'set', text: t })
   for (const c of b.history.slice(a.history.length)) out.push({ device: 'pc', kind: 'cmd', text: c })
   return out
 }
@@ -222,6 +255,7 @@ function serverLines(a: PcState | undefined, b: PcState | undefined, clientCmds:
     out.push({ device: 'pc', kind: 'set', text: `Ekran logowania → Inny użytkownik → ${B.domain?.netbios}\\${login} → po zalogowaniu: Start → konto → Wyloguj się (na serwerze powstaje ${d})` })
   }
   for (const [path, text] of Object.entries(b.files ?? {})) if (!a.files?.[path] && !/iisstart\.htm$/i.test(path) && !auto(path) && !clientCmds.some((c) => c.toLowerCase().includes(path.slice(path.lastIndexOf('\\') + 1).toLowerCase()))) out.push({ device: 'server', kind: 'file', text: `Notatnik → Plik → Zapisz jako → «Wszystkie pliki» → ${path}`, body: text.replace(/\r\n/g, '\n') })
+  for (const t of diskSvcLines(a, b)) set(t)
   for (const c of b.history.slice(a.history.length)) out.push({ device: 'server', kind: 'cmd', text: c })
   return out
 }

@@ -6,6 +6,7 @@ import { authAd, dnsLookup, fwAllows, serverAt, type BenchLink } from '../domain
 import { children, fileKey, fileSize, isDir, mkdirs, parentOf, readFile, writeFile } from './fs'
 import { BUILTIN_GROUPS, groupsOf } from './model'
 import { adOf, srv, withSrv } from './server'
+import { svcActive } from './services'
 
 const low = (s: string) => s.toLowerCase()
 const norm = (s: string) => s.trim().toLowerCase()
@@ -507,7 +508,8 @@ export function connect(b: BenchLink, client: PcState, host: string, cred?: Cred
   const ip = resolveHost(b, host)
   if (!ip) return { ok: false, err: E_NET }
   const server = serverAt(b.model, b.key, ip)
-  if (!server) return { ok: false, err: E_NET }
+  // usługa Serwer (LanmanServer) stopped: nobody answers on SMB
+  if (!server || !svcActive(server, 'LanmanServer')) return { ok: false, err: E_NET }
   const self = b.key === 'server'
   if (!self && !fwAllows(server, 'tcp', 445, fpsOn(server))) return { ok: false, err: E_NET }
   const real = ip.startsWith('127.') ? (server.adapters.map((a) => pcAddress(a)?.addr.ip).find(Boolean) ?? ip) : ip

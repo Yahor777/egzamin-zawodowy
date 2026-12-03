@@ -1,0 +1,286 @@
+/* ---------- Zarządzanie dyskami (diskmgmt.msc) ---------- */
+.dm {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dm-top {
+  flex: 0 0 38%;
+  min-height: 90px;
+  border-bottom: 3px solid #d9d9d9;
+}
+.dm-vols td svg,
+.svc-list td svg {
+  vertical-align: -2px;
+  color: #4a4a4a;
+}
+.dm-map {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #fff;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dm-disk {
+  display: flex;
+  min-height: 74px;
+  gap: 3px;
+}
+.dm-head {
+  flex: 0 0 116px;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 4px 6px !important;
+  background: #e9e9e9 !important;
+  border: 1px solid #c9c9c9 !important;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.dm-head b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dm-head.on,
+.dm-seg.on {
+  outline: 2px solid #0078d7;
+  outline-offset: -2px;
+}
+.dm-segs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 3px;
+}
+.dm-seg {
+  flex-basis: 0;
+  min-width: 84px;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 10px 6px 4px !important;
+  position: relative;
+  border: 1px solid #c9c9c9 !important;
+  background: #fff !important;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow: hidden;
+}
+.dm-seg span,
+.dm-seg b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dm-seg.on {
+  background: repeating-linear-gradient(135deg, #fff 0 4px, #eef4fb 4px 8px) !important;
+}
+.dm-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 7px;
+  background: #1b3f91;
+}
+.dm-seg.free .dm-bar {
+  background: #111;
+}
+.dm-legend {
+  flex: none;
+  display: flex;
+  gap: 16px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--w-line);
+  font-size: 12px;
+  color: #444;
+}
+.dm-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dm-sw {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  background: #1b3f91;
+}
+.dm-sw.free {
+  background: #111;
+}
+.dm-note {
+  color: #5f5f5f;
+  font-size: 12px;
+}
+.dm-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 10px;
+  align-items: center;
+  margin: 6px 0;
+}
+.dm-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.dm-letter {
+  max-width: 120px;
+  margin: 2px 0 6px 24px;
+}
+.dm-wizhead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: -10px -16px 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #dcdcdc;
+}
+.dm-welcome h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 400;
+}
+.dm-summary {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border: 1px solid #c9c9c9;
+  background: #fafafa;
+  font: inherit;
+  white-space: pre-wrap;
+}
+.mmc.compact .dm {
+  overflow: auto;
+}
+.mmc.compact .dm-top {
+  flex: none;
+  height: auto;
+  overflow: visible;
+}
+.mmc.compact .dm-map {
+  flex: none;
+  overflow: visible;
+}
+.mmc.compact .dm-vols .c1,
+.mmc.compact .dm-vols .c2,
+.mmc.compact .dm-vols .c4,
+.mmc.compact .dm-vols .c6 {
+  display: none;
+}
+.mmc.compact .dm-disk {
+  flex-direction: column;
+}
+.mmc.compact .dm-head {
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-height: 44px;
+  align-items: center;
+}
+.mmc.compact .dm-segs {
+  flex-wrap: wrap;
+}
+.mmc.compact .dm-seg {
+  min-height: 64px;
+  min-width: 120px;
+}
+.compact .dm-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- Usługi (services.msc) ---------- */
+.svc {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.svc.std,
+.mmc.compact .svc {
+  grid-template-columns: minmax(0, 1fr);
+}
+.svc-ext {
+  overflow: auto;
+  padding: 8px 10px;
+  border-right: 1px solid var(--w-line);
+  font-size: 12px;
+}
+.svc-ext h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.svc-link {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  color: #0066cc !important;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.svc-list .c1 {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.svc-tabs {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  padding: 2px 6px 4px;
+  border-top: 1px solid var(--w-line);
+}
+.svc-tabs button {
+  padding: 1px 10px !important;
+  border: 1px solid #c9c9c9 !important;
+  border-top: 0 !important;
+  background: #f3f3f3 !important;
+  font-size: 12px;
+}
+.svc-tabs button.on {
+  background: #fff !important;
+}
+.mmc.compact .svc-tabs {
+  display: none;
+}
+.mmc.compact .svc-list .c1,
+.mmc.compact .svc-list .c4 {
+  display: none;
+}
+/* the generic compact list hides the 3rd column; in Usługi it is Stan, which must stay */
+.mmc.compact .lv.svc-list .fw-table th.c2,
+.mmc.compact .lv.svc-list .fw-table td.c2 {
+  display: table-cell;
+}
+.svc-page {
+  padding: 8px 2px 0;
+}
+.svc-form .svc-span {
+  grid-column: 1 / -1;
+}
+.svc-desc {
+  height: 54px !important;
+  resize: none;
+  font: inherit;
+}
+.svc-num {
+  width: 60px;
+  display: inline-block;
+}
+.svc-tabsw .w-tabs {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}

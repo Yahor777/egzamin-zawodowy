@@ -44,7 +44,7 @@ function TerminalInner({ arg, close, setArg, data }: WinProps) {
   const [help, setHelp] = useState<Help | null>(null)
   const kind = td.stack[td.stack.length - 1]
   const ftp = api.state.ftp
-  const prompt = ftp ? (ftp.phase === 'user' ? `Użytkownik (${ftp.ip || ftp.host}:(none)): ` : ftp.phase === 'pass' ? 'Hasło: ' : 'ftp> ') : promptOf(kind, td.cwd)
+  const prompt = ftp ? (ftp.phase === 'user' ? `Użytkownik (${ftp.ip || ftp.host}:(none)): ` : ftp.phase === 'pass' ? 'Hasło: ' : 'ftp> ') : api.state.diskpart ? 'DISKPART> ' : promptOf(kind, td.cwd)
   // a running .bat waiting for input (set /p, pause); kept with the window data
   const [batch, setBatch] = useState<BatchRun | null>(() => (data.batch as BatchRun | undefined) ?? null)
   useEffect(() => {

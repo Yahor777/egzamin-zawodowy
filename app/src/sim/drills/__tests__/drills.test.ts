@@ -14,6 +14,11 @@ import { DRILLS, makeDrillLab } from '../index'
 import { SOLVE, type H, type P, type T } from '../solutions'
 import { addRoles, clientRun } from '../srvkit'
 import { EVERYONE } from '../../pc/smb'
+import { createVolume, deleteVolume, disksOf, extendVolume, formatVolume, initDisk, setActive, setLetter, shrinkVolume, visParts, volumes, withDisks } from '../../pc/disk'
+import { findSvc, startSvc, stopSvc, svcState } from '../../pc/services'
+import { configureRras } from '../../pc/rras'
+import { isDir, mkdirs } from '../../pc/fs'
+import { serveHttp } from '../../domain'
 import { P_PRINT, addPrinter, addTcpPort, clientPrinters, clientTestPage, connectPrinter, findPrinter, grantPrint, jobsOf, printerOnline, sharePrinter } from '../../pc/print'
 
 const PASS = 'ZAQ!2wsx'
@@ -192,6 +197,118 @@ for (const def of DRILLS) {
   ok('printer cable out → queue offline', !printerOnline(buildModel(lab, s), s.server, findPrinter(s.server, name)!))
 }
 
+
+// ---------- Zarządzanie dyskami: diskpart in cmd reaches the same state as the console; the volumes become drives
+{
+  const ok = (what: string, v: boolean) => {
+    if (!v) failures++
+    console.log(`${v ? 'ok  ' : 'FAIL'} disk: ${what}`)
+  }
+  for (const v of [0, 1]) {
+    const def = DRILLS.find((d) => d.id === 'win-disk')!
+    let seed = 1
+    while (makeDrillLab(def, seed).params.v !== v) seed++
+    const lab = makeDrillLab(def, seed)
+    const s = fresh(lab)
+    const b = { s, lab }
+    const size = disksOf(s.pc!)[1].size
+    ok(`v${v}: fresh Dysk 1 is not initialised`, !disksOf(s.pc!)[1].style)
+    ok(`v${v}: diskpart banner`, clientRun(b, 'pc', 'diskpart').includes('Microsoft DiskPart'))
+    ok(`v${v}: list disk shows Dysk 1`, /Dysk 1\s+Online/.test(clientRun(b, 'pc', 'list disk')))
+    ok(`v${v}: no disk selected → error`, clientRun(b, 'pc', 'create partition primary').includes('Nie wybrano dysku'))
+    ok(`v${v}: select disk 1`, clientRun(b, 'pc', 'select disk 1').includes('Dysk 1 jest teraz wybranym dyskiem'))
+    if (v === 0) {
+      ok('convert gpt', clientRun(b, 'pc', 'convert gpt').includes('format GPT'))
+      ok('create 40%', clientRun(b, 'pc', `create partition primary size=${Math.round(size * 0.4)}`).includes('pomyślnie utworzył'))
+      ok('format', clientRun(b, 'pc', 'format fs=ntfs label=Dysk2_1 quick').includes('pomyślnie sformatował'))
+      ok('assign P', clientRun(b, 'pc', 'assign letter=P').includes('pomyślnie przypisał'))
+      clientRun(b, 'pc', 'create partition primary')
+      clientRun(b, 'pc', 'format fs=ntfs label=Dysk2_2 quick')
+      ok('assign R', clientRun(b, 'pc', 'assign letter=R').includes('pomyślnie przypisał'))
+      ok('letter in use → error', clientRun(b, 'pc', 'assign letter=P').includes('błąd'))
+    } else {
+      clientRun(b, 'pc', 'create partition primary')
+      clientRun(b, 'pc', 'format fs=ntfs label=Dane quick')
+      clientRun(b, 'pc', 'assign letter=X')
+    }
+    ok(`v${v}: list volume shows the new volumes`, /Wolumin \d+\s+[PX]\s+(Dysk2_1|Dane)\s+NTFS/.test(clientRun(b, 'pc', 'list volume')))
+    ok(`v${v}: exit leaves diskpart`, clientRun(b, 'pc', 'exit').includes('Zamykanie') && !s.pc!.diskpart)
+    const r = labScore(lab, buildCtx(s, buildModel(lab, s)))
+    ok(`v${v}: diskpart solution scores 100% (${r.pct}%)`, r.pct === 100)
+    const L = v === 0 ? 'P' : 'X'
+    ok(`v${v}: the volume is a drive (dir ${L}:\\)`, clientRun(b, 'pc', `dir ${L}:\\`).includes('Katalog') || !clientRun(b, 'pc', `dir ${L}:\\`).includes('Nie można odnaleźć'))
+    ok(`v${v}: mkdir on the new drive`, (clientRun(b, 'pc', `mkdir ${L}:\\Archiwum`), isDir(s.pc!, `${L}:\\Archiwum`)))
+    ok(`v${v}: Get-Volume lists it`, clientRun(b, 'pc', 'Get-Volume', 'ps').includes(v === 0 ? 'Dysk2_1' : 'Dane'))
+  }
+  // console operations: letter change moves the folders, format wipes them, delete frees the space
+  let st = defaultPcState()
+  const must = (r: ReturnType<typeof initDisk>) => (r.ok ? r.st : (ok(`op: ${r.err}`, false), st))
+  st = must(initDisk(st, 1, 'mbr'))
+  st = must(createVolume(st, 1, { size: 4096, letter: 'E', fs: 'FAT32', label: 'PENDRIVE' }))
+  ok('FAT32 label > 11 chars refused', !createVolume(st, 1, { size: 1024, fs: 'FAT32', label: 'BARDZODLUGAETYKIETA' }).ok)
+  ok('FAT32 > 32 GB refused', !formatVolume(withDisks(st, disksOf(st).map((d, i) => (i === 1 ? { ...d, parts: d.parts.map((p) => ({ ...p, size: 40000 })) } : d))), 1, 0, 'FAT32', 'X').ok)
+  st = mkdirs(st, 'E:\\Zdjecia')
+  st = must(setLetter(st, 1, 0, 'F'))
+  ok('letter change moves the folders', isDir(st, 'F:\\Zdjecia') && !isDir(st, 'E:\\Zdjecia'))
+  st = must(formatVolume(st, 1, 0, 'NTFS', 'Dane'))
+  ok('format wipes the folders', !isDir(st, 'F:\\Zdjecia') && isDir(st, 'F:\\'))
+  st = must(setActive(st, 1, 0))
+  ok('MBR: partition marked active', !!disksOf(st)[1].parts[0].active)
+  st = must(shrinkVolume(st, 1, 0, 1024))
+  ok('shrink → 1024 MB unallocated after it', disksOf(st)[1].parts[0].size === 3072)
+  st = must(extendVolume(st, 1, 0, 1024))
+  ok('extend back', disksOf(st)[1].parts[0].size === 4096)
+  ok('C: cannot be deleted', !deleteVolume(st, 0, disksOf(st)[0].parts.findIndex((p) => p.boot)).ok)
+  st = must(deleteVolume(st, 1, 0))
+  ok('delete → drive gone, disk empty', !isDir(st, 'F:\\') && !visParts(disksOf(st)[1]).length)
+  ok('GPT disk: MSR hidden in the volume list', volumes(must(initDisk(defaultPcState(), 1, 'gpt'))).every((v) => v.p.kind !== 'msr'))
+}
+
+// ---------- Usługi: sc / net / PowerShell change the same state; stopped role services really stop working
+{
+  const ok = (what: string, v: boolean) => {
+    if (!v) failures++
+    console.log(`${v ? 'ok  ' : 'FAIL'} services: ${what}`)
+  }
+  const def = DRILLS.find((d) => d.id === 'ws-services')!
+  const lab = makeDrillLab(def, 1)
+  const s = fresh(lab)
+  const b = { s, lab }
+  const p = lab.params as P
+  const off = String(p.off)
+  const on = String(p.on)
+  ok('sc query → RUNNING', clientRun(b, 'server', `sc query ${off}`).includes('4  RUNNING'))
+  ok('sc config start= disabled', clientRun(b, 'server', `sc config ${off} start= disabled`).includes('ChangeServiceConfig POWODZENIE'))
+  ok('net stop', clientRun(b, 'server', `net stop ${off}`).includes('została pomyślnie zatrzymana'))
+  ok('net start of a disabled service → 1058', clientRun(b, 'server', `net start ${off}`).includes('1058'))
+  ok('sc start of a disabled service → 1058', clientRun(b, 'server', `sc start ${off}`).includes('1058'))
+  ok('PowerShell: sc is Set-Content', clientRun(b, 'server', `sc config ${on} start= auto`, 'ps').includes('Set-Content'))
+  ok('Set-Service -StartupType Automatic', clientRun(b, 'server', `Set-Service -Name ${on} -StartupType Automatic`, 'ps') === '')
+  ok('Start-Service', clientRun(b, 'server', `Start-Service ${on}`, 'ps') === '')
+  ok('Get-Service shows Running', new RegExp(`Running\\s+${on}`).test(clientRun(b, 'server', `Get-Service ${on}`, 'ps')))
+  ok('unknown service → 1060', clientRun(b, 'server', 'sc query brak').includes('1060'))
+  ok('net start by display name', clientRun(b, 'server', 'net start "Telefonia"').includes('Telefonia'))
+  ok('Get-Service | Select-Object → StartType', clientRun(b, 'server', `Get-Service ${off} | Select-Object *`, 'ps').includes('StartType           : Disabled'))
+  const r = labScore(lab, buildCtx(s, buildModel(lab, s)))
+  ok(`command-line solution scores 100% (${r.pct}%)`, r.pct === 100)
+  // one source of truth: role services
+  let srvSt = addRoles(defaultServerState(), ['IIS', 'DNS', 'RAS', 'Routing'])
+  ok('W3SVC listed with IIS', !!findSvc(srvSt, 'W3SVC') && !findSvc(defaultServerState(), 'W3SVC'))
+  const http = () => serveHttp(srvSt, { ip: '127.0.0.1', port: 80, host: 'localhost', path: '/', local: true, https: false } as Parameters<typeof serveHttp>[1]).kind
+  const before = http()
+  const st1 = stopSvc(srvSt, 'WAS', false)
+  ok('WAS has a running dependent (W3SVC) → needs force', !st1.ok && st1.code === 1051)
+  const st2 = stopSvc(srvSt, 'W3SVC')
+  if (st2.ok) srvSt = st2.st
+  ok(`W3SVC stopped → IIS refuses (${before} → ${http()})`, before !== 'refused' && http() === 'refused')
+  ok('RemoteAccess: disabled until RRAS is configured', svcState(srvSt, findSvc(srvSt, 'RemoteAccess')!).start === 'disabled')
+  ok('RemoteAccess cannot start unconfigured', !startSvc(srvSt, 'RemoteAccess').ok)
+  srvSt = configureRras(srvSt, { lan: true })
+  const ra = svcState(srvSt, findSvc(srvSt, 'RemoteAccess')!)
+  ok('RemoteAccess follows the RRAS console (Automatyczny, running)', ra.start === 'auto' && ra.run)
+  const st3 = stopSvc(srvSt, 'RemoteAccess')
+  ok('stopping RemoteAccess stops RRAS', st3.ok && !st3.st.server!.rras!.running)
+}
 
 // ---------- FTP: realistic IIS authentication and transfer replies through ftp.exe
 {

@@ -556,6 +556,45 @@ export interface PcState {
   attrs?: Record<string, import('./pc/prefs').FileAttrs>
   /** Zasady zabezpieczeń lokalnych (secpol.msc, net accounts): policy id → value set on this machine; missing id = default of the OS */
   secpol?: Record<string, GpoVal>
+  /** physical disks (Zarządzanie dyskami, diskpart); missing = Dysk 0 with the system + an empty, uninitialised Dysk 1 */
+  disks?: PcDisk[]
+  /** interactive diskpart session (selected disk / partition); missing = the normal shell prompt */
+  diskpart?: { disk?: number; part?: number }
+  /** services changed by the student (services.msc, sc, net start/stop, Set-Service); key = lower-case service name; missing = defaults */
+  services?: Record<string, PcSvcOverride>
+}
+
+/** a partition of a disk (sizes in MB). The MSR of a GPT disk is hidden in Zarządzanie dyskami like in the real one. */
+export interface PcPart {
+  start: number
+  size: number
+  /** missing = an ordinary data partition */
+  kind?: 'efi' | 'msr' | 'recovery'
+  letter?: string
+  label?: string
+  /** missing = RAW (not formatted) */
+  fs?: 'NTFS' | 'FAT32' | 'exFAT'
+  /** allocation unit as chosen ('Domyślne', '4096' …) */
+  alloc?: string
+  /** MBR: the active partition */
+  active?: boolean
+  /** the Windows partition (C:) */
+  boot?: boolean
+}
+export interface PcDisk {
+  /** size in MB */
+  size: number
+  /** partition style; missing = not initialised */
+  style?: 'mbr' | 'gpt'
+  parts: PcPart[]
+  /** "Trybu offline" */
+  offline?: boolean
+}
+export type PcSvcStart = 'auto' | 'delayed' | 'demand' | 'disabled'
+export interface PcSvcOverride {
+  start?: PcSvcStart
+  run?: boolean
+  paused?: boolean
 }
 
 /** What Group Policy did to a domain client (computed by domain.applyGpo, cached on the client like a real one). */

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Act, ListView, Mmc } from './apps-sys'
 import { IcFolder, IcMgmt, IcWarn } from './icons'
+import { ERR, findSvc, svcState } from './services'
 import { addRrasRoute, configureRras, disableRras, hasRouting, ifaceIp, routeError, rrasOf, setRras, setRrasRunning } from './rras'
 import { srv } from './server'
 import { vpnPoolError } from './vpn'
@@ -106,7 +107,12 @@ export function RrasConsole(_p: WinProps) {
       go('srv')
     }
   }
-  const start = () => upd((s) => setRrasRunning(s, true))
+  const start = () => {
+    // the service itself may be set to Wyłączony in services.msc
+    const d = findSvc(api.state, 'RemoteAccess')
+    if (d && svcState(api.state, d).start === 'disabled') return void show(TITLE, `System Windows nie może uruchomić usługi Routing i dostęp zdalny na Komputer lokalny.\n\nBłąd 1058: ${ERR[1058]}`, 'error')
+    upd((s) => setRrasRunning(s, true))
+  }
   const stop = () => upd((s) => setRrasRunning(s, false))
   const srvMenu: MenuItem[] = [
     { label: 'Konfiguruj i włącz routing i dostęp zdalny', disabled: r.configured, onClick: configure },

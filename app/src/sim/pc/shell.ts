@@ -30,9 +30,11 @@ import { cim, systeminfo, wlan, wmic } from './hwcmd'
 import { cmdFiles, cwdOf, expandVars, type BatchRun } from './batch'
 import { serverCmd, clientCmd } from './shell-srv'
 import { smbCmd } from './smb-cmd'
-import { addAdUser, dnsLookup, dnsReverse, fwAllows, policyOn, pwViolation, serverAt } from '../domain'
 import { adOf, isServer, srv, hasRole, withSrv } from './server'
 import { netAccountsSet, netAccountsText, pwPolicyOf, PW_POLICY_MSG, seceditExport, seceditImport } from './secpol'
+import { svcCmd } from './svc-cmd'
+import { diskpartCmd, storageCmd } from './diskpart'
+import { addAdUser, dnsLookup, dnsReverse, fwAllows, policyOn, pwViolation, serverAt } from '../domain'
 import { resolveHost } from './smb'
 import { ftpCd, ftpDelete, ftpGet, ftpList, ftpLogin, ftpMkdir, ftpPut, ftpSiteAt, ftpUser, type FtpSiteHit } from './ftp'
 import { children, fileKey, isDir, parentOf, readFile, resolvePath, writeFile } from './fs'
@@ -889,6 +891,8 @@ export const GUI_CMDS: Record<string, string> = {
   'ms-settings:dateandtime': 'settings-time',
   'secpol.msc': 'secpol',
   'gpedit.msc': 'gpedit-local',
+  'diskmgmt.msc': 'diskmgmt',
+  'services.msc': 'services',
 }
 
 
@@ -1074,6 +1078,7 @@ export function exec(ctx: ShellCtx, raw: string): ExecResult {
   const st = ctx.state
   if (!line) return { out: [], state: st }
   if (st.ftp) return ftpCommand(ctx, raw)
+  if (st.diskpart) return diskpartCmd(ctx, raw)
   // files, folders, variables, redirection, running .bat
   const fr = cmdFiles(ctx, line, exec)
   if (fr) return fr
@@ -1085,7 +1090,7 @@ export function exec(ctx: ShellCtx, raw: string): ExecResult {
   const ok = (out: Line[], state = st): ExecResult => ({ out, state })
   const pr = prefsCmd(ctx, c, args)
   if (pr) return pr
-  const sr = smbCmd(ctx, t, cwdOf(ctx)) ?? serverCmd(ctx, t, ps) ?? clientCmd(ctx, t, ps, exec)
+  const sr = svcCmd(ctx, t, ps, line) ?? storageCmd(ctx, t, ps) ?? smbCmd(ctx, t, cwdOf(ctx)) ?? serverCmd(ctx, t, ps) ?? clientCmd(ctx, t, ps, exec)
   if (sr) return sr
 
   if ((c === 'explorer' || c === 'start') && args[0] && /^"?(\\\\|[a-z]:)/i.test(args[c === 'start' ? args.length - 1 : 0]) && !/\.(exe|bat|cmd|msc)$/i.test(args[args.length - 1])) return { out: [], state: st, open: 'explorer:' + args[c === 'start' ? args.length - 1 : 0] }

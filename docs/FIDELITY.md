@@ -190,9 +190,19 @@
 | Страницы мастера | Zanim rozpoczniesz → Typ instalacji → Wybór serwera → Role → (Usługi ról) → Funkcje → Potwierdzenie → Wyniki, «Dalej/Wstecz/Zainstaluj/Anuluj», «Automatycznie uruchom ponownie serwer docelowy…» | ok |
 | Serwer lokalny — Właściwości | все ссылки (Nazwa komputera, Grupa robocza/Domena, Zapora, Zdalne zarządzanie, Pulpit zdalny, NIC Teaming, Ethernet, Wersja, Sprzęt, Aktualizacje, Defender AV, IE ESC, Strefa czasowa, RAM, Dysk, Zainstalowane role) | ok |
 | Karta «Stan» адаптера | Połączenie/Aktywność, Właściwości/Wyłącz/Diagnozuj/Zamknij, «Szczegóły…» | ok |
-| Zarządzanie komputerem | дерево Narzędzia systemowe (Podgląd zdarzeń, Foldery udostępnione, Użytkownicy i grupy lokalne, Menedżer urządzeń) + Zarządzanie dyskami + Usługi i aplikacje; вкладки пользователя Ogólne/Członek grupy/Profil | ok; **Zarządzanie dyskami и Usługi — заглушки «Ta przystawka nie jest dostępna» — НЕ сделано** |
+| Zarządzanie komputerem | дерево Narzędzia systemowe (Podgląd zdarzeń, Foldery udostępnione, Użytkownicy i grupy lokalne, Menedżer urządzeń) + Zarządzanie dyskami + Usługi i aplikacje; вкладки пользователя Ogólne/Członek grupy/Profil | ok; **Zarządzanie dyskami и Usługi — сделано (2026-12-03)**: Magazyn → Zarządzanie dyskami, Usługi i aplikacje → Usługi |
 | Zapora z zabezpieczeniami zaawansowanymi | Reguły przychodzące/wychodzące/zabezpieczeń połączeń/Monitorowanie, мастер Nowa reguła (Typ reguły → Protokół i porty → Akcja → Profil → Nazwa), обзор профилей | ok |
 | Panel sterowania / Ustawienia / Eksplorator | вид категорий, Udostępnianie/Zabezpieczenia во Właściwości папки, меню Plik/Akcja/Widok/Pomoc в MMC | ok |
 | PowerShell | баннер «Windows PowerShell / Copyright (C)… / Zainstaluj najnowszą wersję… aka.ms/PSWindows» | ok |
 
-Не сделано: содержимое приставок «Zarządzanie dyskami» и «Usługi» в Zarządzanie komputerem.
+Сделано (2026-12-03): «Zarządzanie dyskami» (diskmgmt.msc, Win+X, compmgmt → Magazyn) — список томов (Wolumin, Układ, Typ,
+System plików, Stan, Pojemność, Wolne miejsce, % wolnego), карта дисков (Dysk 0 / Dysk 1, Podstawowy/Nieznany, Online /
+Nie zainicjowano, Nieprzydzielone), окно «Inicjowanie dysku» (MBR / GPT), Kreator nowych woluminów prostych, Zmień literę
+dysku i ścieżki, Formatuj, Rozszerz / Zmniejsz wolumin, Usuń wolumin, Oznacz partycję jako aktywną, Konwertuj na dysk
+GPT/MBR; diskpart (list/select/clean/convert/create partition primary/format/assign/active/extend/delete) и Get-Disk,
+Get-Volume, Get-Partition, Initialize-Disk. «Usługi» (services.msc, compmgmt → Usługi i aplikacje → Usługi, Menedżer serwera
+→ Narzędzia → Usługi): Nazwa, Opis, Stan, Typ uruchomienia, Logowanie jako; Właściwości (Ogólne / Logowanie / Odzyskiwanie /
+Zależności); sc query/qc/start/stop/config, net start/stop, Get/Start/Stop/Restart/Set-Service. Службы ролей связаны
+с реальным состоянием (W3SVC, ftpsvc, DNS, DHCPServer, Spooler, LanmanServer; RemoteAccess = состояние RRAS).
+Не проверено по живой системе: точные польские строки вывода `sc` (NAZWA_USŁUGI, POWODZENIE/NIEPOWODZENIE) и подписи
+«Automatyczny (opóźnione uruchomienie)» — взяты по памяти, сверить на ПК в ZSE.

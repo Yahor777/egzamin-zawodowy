@@ -13,6 +13,7 @@ import {
 import { isNetPath, vcopy, vdelete, vjoin, vlist, vmkdir, vwrite, type FsEnv, type VErr } from './smb-vfs'
 import { baseName, fileKey, fileSize, isDir, mkdirs, parentOf, resolvePath } from './fs'
 import { cDrive } from './hwcmd'
+import { localDrives, usedLetters } from './disk'
 import { plNum } from '../hw'
 import { IcChevron, IcDrive, IcFolder, IcGroup, IcPc, IcSearch, IcUser } from './icons'
 import { Act, ListView, Mmc } from './apps-sys'
@@ -111,7 +112,8 @@ function NamePrompt({ title, label, init, onOk, onClose }: { title: string; labe
 export function MapDrive({ onClose, onMapped }: { onClose: () => void; onMapped: (letter: string) => void }) {
   const api = usePc()
   const used = mappedDrives(api.state)
-  const free = 'ZYXWVUTSRQPONMLKJIHGFED'.split('').filter((l) => !used[l] && !(l === 'D' && isDir(api.state, 'D:\\')))
+  const taken = usedLetters(api.state)
+  const free = 'ZYXWVUTSRQPONMLKJIHGFED'.split('').filter((l) => !used[l] && !taken.has(l) && !(l === 'D' && isDir(api.state, 'D:\\')))
   const [letter, setLetter] = useState(free[0] ?? 'Z')
   const [path, setPath] = useState('')
   const [rec, setRec] = useState(true)
@@ -182,10 +184,9 @@ export function ThisPcDrives({ setArg }: { setArg: (a: string) => void }) {
   const [map, setMap] = useState(false)
   const maps = mappedDrives(st)
   const letters = Object.keys(maps).sort()
-  const d = isDir(st, 'D:\\')
-  const e = isDir(st, 'E:\\')
+  const [msg, show] = useMsg()
   const letters0 = prefsOf(st).driveLetters
-  const lbl = (name: string, l: string) => (letters0 ? `${name} (${l}:)` : name)
+  const lbl = (name: string) => (letters0 ? name : name.replace(/ \([A-Z]:\)$/, ''))
   const tile = (key: string, icon: ReactNode, name: string, sub: string, bar: number | null, go: () => void, off = false, menu: MenuItem[] = []) => (
     <button key={key} className={`ex-drive ex-tile ${off ? 'off' : ''}`} data-letter={key} onDoubleClick={() => !api.compact && go()} onClick={() => api.compact && go()} onContextMenu={(e) => (e.preventDefault(), api.menuAt(e.clientX, e.clientY, [{ label: 'Otwórz', bold: true, onClick: go }, ...menu]))}>
       {icon}
@@ -204,16 +205,19 @@ export function ThisPcDrives({ setArg }: { setArg: (a: string) => void }) {
     <>
       <h3 className="ex-h">Urządzenia i dyski</h3>
       <div className="ex-grid">
-        {tile('C', <IcDrive size={40} />, lbl('Dysk lokalny', 'C'), `${plNum(drive.free, 1)} GB wolnych z ${drive.size} GB`, Math.round(100 - (100 * drive.free) / drive.size), () => setArg('C:\\'))}
-        {d && tile('D', <IcDrive size={40} />, lbl('Dysk lokalny', 'D'), '19,6 GB wolnych z 20,0 GB', 2, () => setArg('D:\\'))}
-        {e && tile('E', <IcDrive size={40} />, lbl('DOKUMENTACJA', 'E'), '14,2 GB wolnych z 14,4 GB', 2, () => setArg('E:\\'))}
+        {tile('C', <IcDrive size={40} />, lbl('Dysk lokalny (C:)'), `${plNum(drive.free, 1)} GB wolnych z ${drive.size} GB`, Math.round(100 - (100 * drive.free) / drive.size), () => setArg('C:\\'))}
+        {localDrives(st).map((v) =>
+          tile(v.letter, <IcDrive size={40} />, lbl(v.name), v.raw ? '' : `${plNum(v.free / 1024, 1)} GB wolnych z ${plNum(v.size / 1024, 1)} GB`, v.raw ? null : Math.round(100 - (100 * v.free) / v.size), () =>
+            v.raw ? void show('Microsoft Windows', `Musisz sformatować dysk w stacji dysków ${v.letter}:, zanim będzie można go użyć.\n\nCzy chcesz go sformatować?`, 'warn', ['Formatuj dysk', 'Anuluj']).then((b) => b === 'Formatuj dysk' && api.open('diskmgmt')) : setArg(`${v.letter}:\\`),
+          ),
+        )}
       </div>
       <h3 className="ex-h">Lokalizacje sieciowe</h3>
       <div className="ex-grid">
         {letters.map((l) => {
           const on = driveOnline(api.network.bench, st, l)
           const m = maps[l]
-          const label = lbl(parseUnc(m.unc)?.share ?? m.unc, l)
+          const label = lbl(`${parseUnc(m.unc)?.share ?? m.unc} (${l}:)`)
           return tile(l, <div className={`ex-netdrive ${on ? '' : 'off'}`}><IcDrive size={40} />{!on && <i className="ex-x" aria-label="Rozłączono">✕</i>}</div>, label, on ? m.unc : `${m.unc} — rozłączony`, null, () => setArg(`${l}:\\`), !on, [
             ...((st.mapped ?? {})[l] ? [{ label: 'Odłącz', onClick: () => api.update((s) => ({ ...s, mapped: Object.fromEntries(Object.entries(s.mapped ?? {}).filter(([k]) => k !== l)) })) }] : []),
           ])
@@ -224,10 +228,11 @@ export function ThisPcDrives({ setArg }: { setArg: (a: string) => void }) {
         </button>
       </div>
       {map && <MapDrive onClose={() => setMap(false)} onMapped={(l) => (setMap(false), setArg(`${l}:\\`))} />}
+      {msg}
     </>
   )
 }
-export const thisPcCount = (api: { state: Parameters<typeof mappedDrives>[0] }) => 7 + Object.keys(mappedDrives(api.state)).length + (isDir(api.state, 'D:\\') ? 1 : 0) + (isDir(api.state, 'E:\\') ? 1 : 0)
+export const thisPcCount = (api: { state: Parameters<typeof mappedDrives>[0] }) => 7 + Object.keys(mappedDrives(api.state)).length + localDrives(api.state).length
 
 // ================================================================== folder browser
 /** "Ukryj rozszerzenia znanych typów plików": the extensions Windows knows on a fresh system */
@@ -400,8 +405,7 @@ export function FsBrowser({ arg, setArg }: { arg: string; setArg: (a: string) =>
           <nav className="ex-nav">
             {navBtn('Ten komputer', 'thispc', <IcPc size={16} />)}
             {navBtn(pf.driveLetters ? 'Dysk lokalny (C:)' : 'Dysk lokalny', 'C:\\', <IcDrive size={16} />)}
-            {isDir(st, 'D:\\') && navBtn(pf.driveLetters ? 'Dysk lokalny (D:)' : 'Dysk lokalny', 'D:\\', <IcDrive size={16} />)}
-            {isDir(st, 'E:\\') && navBtn(pf.driveLetters ? 'DOKUMENTACJA (E:)' : 'DOKUMENTACJA', 'E:\\', <IcDrive size={16} />)}
+            {localDrives(st).filter((v) => !v.raw).map((v) => navBtn(pf.driveLetters ? v.name : v.name.replace(/ \([A-Z]:\)$/, ''), `${v.letter}:\\`, <IcDrive size={16} />))}
             {Object.keys(maps).sort().map((l) => navBtn(`${parseUnc(maps[l].unc)?.share ?? ''} (${l}:)`, `${l}:\\`, <IcDrive size={16} />))}
             {navBtn('Sieć', 'net', <IcPc size={16} />)}
           </nav>

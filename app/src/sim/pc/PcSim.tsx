@@ -40,6 +40,8 @@ import { deskLook, FolderOptions, MouseCpl, OptionalFeatures, wallpaperStyle } f
 import { zonedNow } from './prefs'
 import { Devmgmt, Dxdiag, Msinfo32, Taskmgr } from './apps-hw'
 import { Notepad } from './apps-notepad'
+import { DiskMgmt } from './apps-disk'
+import { ServicesApp } from './apps-svc'
 import { DomainSignIn, RestrictedDlg } from './apps-domain'
 import { changePassword, clientGpo, policyOn, signIn } from '../domain'
 import { cadRequired, localSignIn, logonNotice } from './secpol'
@@ -125,6 +127,8 @@ const APPS: Record<string, AppDef> = {
   explorer: { title: (a) => EXPLORER_TITLES[a ?? 'thispc'] ?? (a && isPathArg(a) ? folderTitle(a) : 'Eksplorator plików'), icon: (a) => (a === 'recycle' ? <IcBin size={16} /> : a === 'tools' ? <IcTools size={16} /> : <IcFolder size={16} />), size: [780, 480], render: (p) => <Explorer {...p} /> },
   msinfo32: { title: () => 'Informacje o systemie', icon: () => <IcSystem size={16} />, size: [860, 520], single: true, render: () => <Msinfo32 /> },
   dxdiag: { title: () => 'Narzędzie diagnostyczne DirectX', icon: () => <IcTools size={16} />, size: [640, 540], dialog: true, single: true, render: (p) => <Dxdiag {...p} /> },
+  diskmgmt: { title: () => 'Zarządzanie dyskami', icon: () => <IcMgmt size={16} />, size: [900, 560], single: true, render: (p) => <DiskMgmt {...p} /> },
+  services: { title: () => 'Usługi', icon: () => <IcMgmt size={16} />, size: [940, 560], single: true, render: (p) => <ServicesApp {...p} /> },
   devmgmt: { title: () => 'Menedżer urządzeń', icon: () => <IcMgmt size={16} />, size: [560, 520], single: true, render: () => <Devmgmt /> },
   taskmgr: { title: () => 'Menedżer zadań', icon: () => <IcSystem size={16} />, size: [820, 540], single: true, render: () => <Taskmgr /> },
   notepad: { title: (a) => `${a ? (a.split('\\').pop() ?? a) : 'Bez tytułu'} — Notatnik`, icon: () => <IcTools size={16} />, size: [640, 460], render: (p) => <Notepad {...p} /> },
@@ -193,6 +197,8 @@ const START_APPS: StartApp[] = [
   { key: 'notepad', label: 'Notatnik', icon: <IcTools size={30} />, run: 'notepad' },
   { key: 'msinfo32', label: 'Informacje o systemie', icon: <IcSystem size={30} />, run: 'msinfo32' },
   { key: 'devmgmt', label: 'Menedżer urządzeń', icon: <IcMgmt size={30} />, run: 'devmgmt.msc' },
+  { key: 'services', label: 'Usługi', icon: <IcMgmt size={30} />, run: 'services.msc' },
+  { key: 'diskmgmt', label: 'Utwórz i sformatuj partycje dysku twardego', icon: <IcMgmt size={30} />, run: 'diskmgmt.msc' },
   { key: 'taskmgr', label: 'Menedżer zadań', icon: <IcSystem size={30} />, run: 'taskmgr' },
   { key: 'dxdiag', label: 'dxdiag', icon: <IcTools size={30} />, run: 'dxdiag' },
 ]
@@ -437,6 +443,8 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
         msinfo32: ['msinfo32'],
         dxdiag: ['dxdiag'],
         devmgmt: ['devmgmt'],
+        diskmgmt: ['diskmgmt'],
+        services: ['services'],
         taskmgr: ['taskmgr'],
         srvmgr: ['srvmgr'],
         aduc: ['aduc'],
@@ -711,6 +719,7 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
     { label: 'System', onClick: () => open('settings', 'about') },
     { label: 'Menedżer urządzeń', onClick: () => open('devmgmt') },
     { label: 'Połączenia sieciowe', onClick: () => open('settings', 'net') },
+    { label: 'Zarządzanie dyskami', onClick: () => open('diskmgmt') },
     { label: 'Zarządzanie komputerem', onClick: () => open('compmgmt') },
     { label: 'Terminal', onClick: () => open('cmd', 'ps') },
     { label: 'Terminal (Administrator)', onClick: () => open('cmd', 'ps') },
