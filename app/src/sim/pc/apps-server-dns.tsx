@@ -1,21 +1,47 @@
-// Windows Server 2022: Menedżer DNS (dnsmgmt.msc) — strefy, rekordy, usługi przesyłania dalej.
+// Windows Server 2022: Menedżer DNS (dnsmgmt.msc) — strefy, rekordy, właściwości strefy (SOA, serwery nazw, transfery).
 import { useState, type ReactNode } from 'react'
-import { ipToInt, type DnsRecord, type DnsState, type DnsZone } from '../net'
+import { ipToInt, type DnsRecord, type DnsSoa, type DnsState, type DnsZone } from '../net'
 import { Act, ListView, Mmc } from './apps-sys'
-import { addPtr, dnsOf, dotted, netIdOfReverse, newZone, recData, reverseOf, reverseZoneName, serverFqdn, TYPE_LABEL, zoneNameError } from './dns'
+import { absName, addPtr, bumpSerial, dnsOf, dotted, isPrimary, netIdOfReverse, newZone, recData, reverseOf, reverseZoneFor, reverseZoneName, serverFqdn, serverIp, soaOf, splitSecs, TYPE_LABEL, UNITS, withSoa, zoneNameError } from './dns'
 import { IcFolder, IcMgmt } from './icons'
 import { srv, withSrv } from './server'
-import { Btn, Chk, Field, ListBox, OkCancel, Radio, SvModal, TabbedBody, type Node } from './sv-common'
+import { Btn, Chk, Field, ListBox, OkCancel, Radio, Sel, SvModal, TabbedBody, type Node } from './sv-common'
 import { useMsg, usePc, type MenuItem, type WinProps } from './ui'
 
-type Dlg = { k: 'zone'; reverse: boolean } | { k: 'host' } | { k: 'cname' } | { k: 'mx' } | { k: 'ptr' } | { k: 'srvprops' } | { k: 'zprops'; name: string }
+type Dlg =
+  | { k: 'zone'; reverse: boolean }
+  | { k: 'host' }
+  | { k: 'cname' }
+  | { k: 'mx' }
+  | { k: 'ptr' }
+  | { k: 'srvprops' }
+  | { k: 'zprops'; name: string; tab?: number }
+  | { k: 'rprops'; i: number }
 const SCOPES: [string, string][] = [
-  ['forest', 'Do wszystkich serwerów DNS działających na kontrolerach domeny w tym lesie'],
-  ['domain', 'Do wszystkich serwerów DNS działających na kontrolerach domeny w tej domenie'],
-  ['all', 'Do wszystkich kontrolerów domeny w tej domenie (dla zgodności z systemem Windows 2000)'],
+  ['forest', 'Do wszystkich serwerów DNS uruchomionych na kontrolerach domeny w tym lesie'],
+  ['domain', 'Do wszystkich serwerów DNS uruchomionych na kontrolerach domeny w tej domenie'],
+  ['all', 'Do wszystkich kontrolerów domeny w tej domenie (na potrzeby zgodności z systemem Windows 2000)'],
 ]
-const DYN = { none: 'Nie zezwalaj na aktualizacje dynamiczne', nonsecure: 'Zezwalaj na zabezpieczone oraz niezabezpieczone aktualizacje dynamiczne', secure: 'Zezwalaj tylko na zabezpieczone aktualizacje dynamiczne (zalecane dla Active Directory)' } as const
-const zoneType = (z: DnsZone) => (z.ad ? 'Zintegrowana z usługą Active Directory' : 'Podstawowa')
+// texts of the real wizard (ZSE Rzeszów, lekcja 9 — screenshots of a Polish Windows Server 2022)
+export const DYN = {
+  secure: 'Zezwalaj tylko na zabezpieczone aktualizacje dynamiczne (zalecane dla Active Directory)',
+  nonsecure: 'Zezwalaj na zabezpieczone oraz niezabezpieczone aktualizacje dynamiczne',
+  none: 'Nie zezwalaj na aktualizacje dynamiczne',
+} as const
+const DYN_DESC = {
+  secure: 'Ta opcja jest dostępna tylko dla stref zintegrowanych z usługą Active Directory.',
+  nonsecure: 'Aktualizacje dynamiczne rekordów zasobów są akceptowane od dowolnego klienta.',
+  none: 'Aktualizacje dynamiczne rekordów zasobów nie są akceptowane przez tę strefę. Musisz ręcznie zaktualizować te rekordy.',
+} as const
+const SAME = '(identyczny jak folder nadrzędny)'
+const DYN_SHORT = { secure: 'Tylko zabezpieczone', nonsecure: 'Niezabezpieczone i zabezpieczone', none: 'Brak' } as const
+export const zoneType = (z: DnsZone) => {
+  const k = z.kind ?? 'primary'
+  if (k === 'secondary') return 'Pomocnicza standardowa'
+  if (k === 'stub') return z.ad ? 'Skrótowa zintegrowana z usługą Active Directory' : 'Skrótowa standardowa'
+  return z.ad ? 'Podstawowa zintegrowana z usługą Active Directory' : 'Podstawowa standardowa'
+}
+const NOT_LOADED = 'Strefa nie została załadowana przez serwer DNS'
 
 export function DnsManager(_p: WinProps) {
   const api = usePc()
@@ -29,6 +55,8 @@ export function DnsManager(_p: WinProps) {
   const [msg, show] = useMsg()
   const setDns = (f: (d: DnsState) => DnsState) => api.update((s) => withSrv(s, (x) => ({ ...x, dns: f(dnsOf(s)) })))
   const setZone = (name: string, f: (z: DnsZone) => DnsZone) => setDns((d) => ({ ...d, zones: d.zones.map((z) => (z.name === name ? f(z) : z)) }))
+  /** record changes raise the serial number of the zone (Numer seryjny on the SOA tab) */
+  const addRec = (name: string, r: DnsRecord) => setZone(name, (z) => bumpSerial({ ...z, records: [...z.records, r] }))
 
   const fwd = dns.zones.filter((z) => !z.reverse)
   const rev = dns.zones.filter((z) => z.reverse)
@@ -49,47 +77,87 @@ export function DnsManager(_p: WinProps) {
   const inZone = zone && !zsub
 
   const delZone = async (z: DnsZone) => {
-    if ((await show('Menedżer DNS', `Czy na pewno chcesz usunąć strefę ${z.name}?\n\nUsunięcie strefy usunie również wszystkie jej rekordy zasobów.`, 'warn', ['Tak', 'Nie'])) === 'Tak') {
+    if ((await show('Menedżer DNS', `Czy chcesz usunąć strefę ${z.name} z serwera?`, 'warn', ['Tak', 'Nie'])) === 'Tak') {
       setDns((d) => ({ ...d, zones: d.zones.filter((x) => x.name !== z.name) }))
       setNode(z.reverse ? 'rev' : 'fwd')
     }
   }
   const delRec = async (i: number) => {
     if (!zone) return
-    if ((await show('Menedżer DNS', 'Czy na pewno chcesz usunąć wybrane rekordy zasobów?', 'warn', ['Tak', 'Nie'])) === 'Tak') {
-      setZone(zone.name, (z) => ({ ...z, records: z.records.filter((_, j) => j !== i) }))
+    const r = zone.records[i]
+    if ((await show('DNS', `Czy chcesz usunąć ${r.name === '@' ? zone.name : `${r.name}`} z serwera?`, 'warn', ['Tak', 'Nie'])) === 'Tak') {
+      setZone(zone.name, (z) => bumpSerial({ ...z, records: z.records.filter((_, j) => j !== i) }))
       setSel(null)
     }
   }
-  const newRec: MenuItem[] = [
-    { label: 'Nowy host (A lub AAAA)...', onClick: () => setDlg({ k: 'host' }) },
-    { label: 'Nowy alias (CNAME)...', onClick: () => setDlg({ k: 'cname' }) },
-    { label: 'Nowy serwer wymiany poczty (MX)...', onClick: () => setDlg({ k: 'mx' }) },
-    ...(zone?.reverse ? [{ label: 'Nowy wskaźnik (PTR)...', onClick: () => setDlg({ k: 'ptr' }) }] : []),
-    { label: 'Inne nowe rekordy...', disabled: true },
-  ]
+  const recMenu = (z: DnsZone | undefined): MenuItem[] =>
+    !z || !isPrimary(z)
+      ? []
+      : [
+          { label: 'Nowy host (A lub AAAA)...', onClick: () => (setNode(`z:${z.name}`), setDlg({ k: 'host' })) },
+          { label: 'Nowy alias (CNAME)...', onClick: () => (setNode(`z:${z.name}`), setDlg({ k: 'cname' })) },
+          { label: 'Nowa usługa wymiany poczty (MX)...', onClick: () => (setNode(`z:${z.name}`), setDlg({ k: 'mx' })) },
+          ...(z.reverse ? [{ label: 'Nowy wskaźnik (PTR)...', onClick: () => (setNode(`z:${z.name}`), setDlg({ k: 'ptr' })) }] : []),
+          { label: 'Nowa domena...', disabled: true },
+          { label: 'Nowe delegowanie...', disabled: true },
+          { label: 'Inne nowe rekordy...', disabled: true },
+        ]
   const zoneMenu = (z: DnsZone): MenuItem[] => [
+    { label: 'Aktualizuj plik danych serwera', disabled: z.ad },
+    { label: 'Załaduj ponownie', onClick: () => {} },
+    ...(isPrimary(z) ? [] : [{ label: 'Transferuj z serwera głównego', onClick: () => void show('DNS', `Serwer DNS nie może skontaktować się z serwerami głównymi strefy ${z.name} (${(z.masters ?? []).join(', ') || 'brak'}). Strefa nie została załadowana.`, 'warn') }]),
+    { sep: true },
+    ...recMenu(z),
+    { sep: true },
+    { label: 'DNSSEC', disabled: true },
+    { label: 'Wszystkie zadania', disabled: true },
+    { sep: true },
     { label: 'Usuń', onClick: () => void delZone(z) },
+    { label: 'Odśwież', onClick: () => {} },
+    { label: 'Eksportuj listę...', disabled: true },
     { sep: true },
     { label: 'Właściwości', bold: true, onClick: () => setDlg({ k: 'zprops', name: z.name }) },
   ]
-  const folderRows = (list: DnsZone[]) => list.map((z) => ({ key: `z:${z.name}`, icon: <IcFolder size={16} />, cells: [z.name, zoneType(z), 'Uruchomiona', 'Niepodpisana'], menu: zoneMenu(z) }))
+  const nodeMenu = (id: string): MenuItem[] => {
+    if (id === 'srv') return [{ label: 'Konfiguruj serwer DNS...', disabled: true }, { label: 'Nowa strefa...', onClick: () => setDlg({ k: 'zone', reverse: false }) }, { sep: true }, { label: 'Właściwości', bold: true, onClick: () => setDlg({ k: 'srvprops' }) }]
+    if (id === 'fwd' || id === 'rev') return [{ label: 'Nowa strefa...', onClick: () => setDlg({ k: 'zone', reverse: id === 'rev' }) }, { label: 'Odśwież', onClick: () => {} }]
+    const z = id.startsWith('z:') && id.split(':').length === 2 ? dns.zones.find((x) => x.name === id.slice(2)) : undefined
+    return z ? zoneMenu(z) : []
+  }
+  const folderRows = (list: DnsZone[]) => list.map((z) => ({ key: `z:${z.name}`, icon: <IcFolder size={16} />, cells: [z.name, zoneType(z), isPrimary(z) ? 'Uruchomiona' : 'Nie załadowano', 'Niepodpisana'], menu: zoneMenu(z) }))
+  const openRec = (k: string) => {
+    if (!zone) return
+    if (k.startsWith('f:')) return setNode(`z:${zone.name}:${k.slice(2)}`)
+    const i = Number(k.slice(2))
+    const r = zone.records[i]
+    if (r?.type === 'SOA') return setDlg({ k: 'zprops', name: zone.name, tab: 1 })
+    if (r?.type === 'NS') return setDlg({ k: 'zprops', name: zone.name, tab: 2 })
+    if (r) setDlg({ k: 'rprops', i })
+  }
 
   const actions = (
     <>
-      <div className="mmc-act-g">{node === 'srv' ? 'DNS' : node === 'fwd' ? 'Strefy wyszukiwania do przodu' : node === 'rev' ? 'Strefy wyszukiwania wstecznego' : zname || 'DNS'}</div>
+      <div className="mmc-act-g">{node === 'srv' ? host : node === 'fwd' ? 'Strefy wyszukiwania do przodu' : node === 'rev' ? 'Strefy wyszukiwania wstecznego' : zname || 'DNS'}</div>
       {node === 'srv' && <Act onClick={() => setDlg({ k: 'srvprops' })}>Właściwości</Act>}
       {(node === 'fwd' || node === 'rev') && <Act onClick={() => setDlg({ k: 'zone', reverse: node === 'rev' })}>Nowa strefa...</Act>}
       {inZone && (
         <>
-          {newRec.filter((m) => !m.disabled).map((m) => (
-            <Act key={m.label} onClick={m.onClick}>
-              {m.label}
-            </Act>
-          ))}
+          {recMenu(zone)
+            .filter((m) => !m.disabled)
+            .map((m) => (
+              <Act key={m.label} onClick={m.onClick}>
+                {m.label}
+              </Act>
+            ))}
           <Act onClick={() => setDlg({ k: 'zprops', name: zone.name })}>Właściwości</Act>
           <Act onClick={() => void delZone(zone)}>Usuń</Act>
-          {sel?.startsWith('r:') && <Act onClick={() => void delRec(Number(sel.slice(2)))}>Usuń rekord</Act>}
+          {sel?.startsWith('r:') && zone.records[Number(sel.slice(2))] && (
+            <>
+              <div className="mmc-act-g sel">{zone.records[Number(sel.slice(2))].name === '@' ? SAME : zone.records[Number(sel.slice(2))].name}</div>
+              <Act onClick={() => openRec(sel)}>Właściwości</Act>
+              {!['SOA', 'NS'].includes(zone.records[Number(sel.slice(2))].type) && <Act onClick={() => void delRec(Number(sel.slice(2)))}>Usuń</Act>}
+            </>
+          )}
         </>
       )}
     </>
@@ -105,8 +173,9 @@ export function DnsManager(_p: WinProps) {
         setSel(null)
       }}
       actions={actions}
+      nodeMenu={nodeMenu}
     >
-      {node === 'root' && <ListView cols={['Nazwa']} rows={[{ key: 'srv', icon: <IcMgmt size={16} />, cells: [host], menu: [] }]} sel={sel} onSel={setSel} onOpen={() => setNode('srv')} onBlankMenu={[]} />}
+      {node === 'root' && <ListView cols={['Nazwa']} rows={[{ key: 'srv', icon: <IcMgmt size={16} />, cells: [host], menu: nodeMenu('srv') }]} sel={sel} onSel={setSel} onOpen={() => setNode('srv')} onBlankMenu={[]} />}
       {node === 'srv' && (
         <ListView
           cols={['Nazwa']}
@@ -115,30 +184,53 @@ export function DnsManager(_p: WinProps) {
             ['rev', 'Strefy wyszukiwania wstecznego'],
             ['trust', 'Punkty zaufania'],
             ['cond', 'Usługi przesyłania dalej warunkowego'],
-          ].map(([k, l]) => ({ key: k, icon: <IcFolder size={16} />, cells: [l], menu: [] }))}
+          ].map(([k, l]) => ({ key: k, icon: <IcFolder size={16} />, cells: [l], menu: nodeMenu(k) }))}
           sel={sel}
           onSel={setSel}
           onOpen={setNode}
-          onBlankMenu={[{ label: 'Właściwości', onClick: () => setDlg({ k: 'srvprops' }) }]}
+          onBlankMenu={nodeMenu('srv')}
         />
       )}
-      {(node === 'fwd' || node === 'rev') && (
+      {(node === 'fwd' || node === 'rev') && !(node === 'fwd' ? fwd : rev).length && (
+        <div className="mm-pane">
+          <p>Dodawanie nowej strefy</p>
+          <p className="sv-sub">System DNS (Domain Name System - system nazw domen) umożliwia podział przestrzeni obsługiwanej przez system na strefy. Każda strefa przechowuje informacje na temat jednej lub więcej ciągłych domen DNS.</p>
+          <p className="sv-sub">Aby utworzyć nową strefę, kliknij w menu "Akcja" polecenie "Nowa strefa".</p>
+          <div className="sv-btnrow">
+            <Btn onClick={() => setDlg({ k: 'zone', reverse: node === 'rev' })}>Nowa strefa...</Btn>
+          </div>
+        </div>
+      )}
+      {(node === 'fwd' || node === 'rev') && !!(node === 'fwd' ? fwd : rev).length && (
         <ListView cols={['Nazwa', 'Typ', 'Stan', 'Stan DNSSEC']} rows={folderRows(node === 'fwd' ? fwd : rev)} sel={sel} onSel={setSel} onOpen={(k) => setNode(k)} onBlankMenu={[{ label: 'Nowa strefa...', onClick: () => setDlg({ k: 'zone', reverse: node === 'rev' }) }]} />
       )}
       {(node === 'trust' || node === 'cond') && <p className="mmc-empty">{node === 'trust' ? 'Brak punktów zaufania.' : 'Brak skonfigurowanych usług przesyłania dalej warunkowego.'}</p>}
       {zone && zsub === '_tcp' && <ListView cols={['Nazwa', 'Typ', 'Dane', 'Sygnatura czasowa']} rows={['_gc', '_kerberos', '_kpasswd', '_ldap'].map((n) => ({ key: n, icon: <IcFolder size={16} />, cells: [n, 'Lokalizator usługi (SRV)', `[0][100][${n === '_gc' ? 3268 : n === '_ldap' ? 389 : n === '_kerberos' ? 88 : 464}] ${serverFqdn(st)}.`, 'statyczna'], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={[]} />}
       {zone && zsub && zsub !== '_tcp' && <p className="mmc-empty">Brak rekordów w tym folderze.</p>}
-      {inZone && (
+      {inZone && !isPrimary(zone) && (
+        <p className="mmc-empty">
+          {NOT_LOADED}. Serwery główne: {(zone.masters ?? []).join(', ') || '—'}. W symulatorze nie ma drugiego serwera DNS, z którego można by pobrać strefę (transfer strefy).
+        </p>
+      )}
+      {inZone && isPrimary(zone) && (
         <ListView
           cols={['Nazwa', 'Typ', 'Dane', 'Sygnatura czasowa']}
           rows={[
             ...(zone.name === domZone ? ['_msdcs', '_sites', '_tcp', '_udp'].map((n) => ({ key: `f:${n}`, icon: <IcFolder size={16} />, cells: [n, '', '', ''], menu: [] as MenuItem[] })) : []),
-            ...zone.records.map((r, i) => ({ key: `r:${i}`, icon: <IcMgmt size={16} />, cells: [r.name === '@' ? '(taki sam jak folder nadrzędny)' : r.name, TYPE_LABEL[r.type], recData(r), r.ts ?? 'statyczna'], menu: r.type === 'SOA' ? [] : [{ label: 'Usuń', onClick: () => void delRec(i) }] })),
+            ...zone.records.map((r, i) => ({
+              key: `r:${i}`,
+              icon: <IcMgmt size={16} />,
+              cells: [r.name === '@' ? SAME : r.name, TYPE_LABEL[r.type], recData(r), (!r.ts || r.ts === 'statyczny' ? 'statyczna' : r.ts)],
+              menu: [
+                { label: 'Właściwości', bold: true, onClick: () => openRec(`r:${i}`) },
+                ...(r.type === 'SOA' || r.type === 'NS' ? [] : [{ label: 'Usuń', onClick: () => void delRec(i) }]),
+              ],
+            })),
           ]}
           sel={sel}
           onSel={setSel}
-          onOpen={(k) => k.startsWith('f:') && setNode(`z:${zone.name}:${k.slice(2)}`)}
-          onBlankMenu={newRec}
+          onOpen={openRec}
+          onBlankMenu={recMenu(zone)}
         />
       )}
 
@@ -156,11 +248,28 @@ export function DnsManager(_p: WinProps) {
         />
       )}
       {zone && dlg?.k === 'host' && <HostDlg zone={zone} zones={dns.zones} onClose={() => setDlg(null)} show={show} onAdd={(zs) => setDns((d) => ({ ...d, zones: zs }))} />}
-      {zone && dlg?.k === 'cname' && <CnameDlg zone={zone} onClose={() => setDlg(null)} onOk={(r) => setZone(zone.name, (z) => ({ ...z, records: [...z.records, r] }))} />}
-      {zone && dlg?.k === 'mx' && <MxDlg zone={zone} onClose={() => setDlg(null)} onOk={(r) => setZone(zone.name, (z) => ({ ...z, records: [...z.records, r] }))} />}
-      {zone && dlg?.k === 'ptr' && <PtrDlg zone={zone} onClose={() => setDlg(null)} onOk={(r) => setZone(zone.name, (z) => ({ ...z, records: [...z.records, r] }))} />}
+      {zone && dlg?.k === 'cname' && <CnameDlg zone={zone} onClose={() => setDlg(null)} onOk={(r) => addRec(zone.name, r)} />}
+      {zone && dlg?.k === 'mx' && <MxDlg zone={zone} onClose={() => setDlg(null)} onOk={(r) => addRec(zone.name, r)} />}
+      {zone && dlg?.k === 'ptr' && <PtrDlg zone={zone} zones={dns.zones} onClose={() => setDlg(null)} onOk={(r) => addRec(zone.name, r)} />}
+      {zone && dlg?.k === 'rprops' && zone.records[dlg.i] && (
+        <RecordProps
+          zone={zone}
+          zones={dns.zones}
+          rec={zone.records[dlg.i]}
+          onClose={() => setDlg(null)}
+          onOk={(r, ptr) =>
+            setDns((d) => {
+              let zones = d.zones.map((z) => (z.name === zone.name ? bumpSerial({ ...z, records: z.records.map((x, j) => (j === dlg.i ? r : x)) }) : z))
+              if (ptr && r.type === 'A') zones = addPtr(zones, absName(zone.name, r.name), r.data).zones
+              return { ...d, zones }
+            })
+          }
+        />
+      )}
       {dlg?.k === 'srvprops' && <ServerProps host={host} ips={dns.forwarders} onClose={() => setDlg(null)} onOk={(f) => setDns((d) => ({ ...d, forwarders: f }))} />}
-      {dlg?.k === 'zprops' && dns.zones.find((z) => z.name === dlg.name) && <ZoneProps z={dns.zones.find((z) => z.name === dlg.name)!} onClose={() => setDlg(null)} onOk={(dyn) => setZone(dlg.name, (z) => ({ ...z, dynamic: dyn }))} />}
+      {dlg?.k === 'zprops' && dns.zones.find((z) => z.name === dlg.name) && (
+        <ZoneProps z={dns.zones.find((z) => z.name === dlg.name)!} tab={dlg.tab ?? 0} selfFqdn={`${serverFqdn(st)}.`} selfIp={serverIp(st)} onClose={() => setDlg(null)} onOk={(z) => setZone(dlg.name, () => z)} />
+      )}
       {msg}
     </Mmc>
   )
@@ -177,37 +286,58 @@ function ZoneWizard({ reverse, dc, domain, zones, onClose, onOk }: { reverse: bo
   const [netId, setNetId] = useState('')
   const [byName, setByName] = useState(false)
   const [file, setFile] = useState(true)
+  const [masters, setMasters] = useState<string[]>([])
+  const [mIn, setMIn] = useState('')
+  const [mSel, setMSel] = useState<string | null>(null)
   const [dyn, setDyn] = useState<DnsZone['dynamic']>('none')
   const [err, setErr] = useState('')
-  const useAd = ad && kind === 'primary'
+  // a secondary zone is never stored in AD; a stub zone can be
+  const useAd = dc && ad && kind !== 'secondary'
   const zoneName = reverse && !byName ? (reverseZoneName(netId) ?? '') : name.trim().toLowerCase()
-  const steps = ['welcome', 'type', ...(useAd ? ['scope'] : []), ...(reverse ? ['revtype'] : []), 'name', ...(!useAd ? ['file'] : []), 'dyn', 'finish']
+  const steps = ['welcome', 'type', ...(useAd ? ['scope'] : []), ...(reverse ? ['revtype'] : []), 'name', ...(!useAd ? ['file'] : []), ...(kind === 'primary' ? ['dyn'] : ['masters']), 'finish']
   const idx = steps.indexOf(step)
-  const titles: Record<string, string> = { welcome: 'Kreator nowych stref - Zapraszamy!', type: 'Typ strefy', scope: 'Zakres replikacji strefy usługi Active Directory', revtype: 'Nazwa strefy wyszukiwania wstecznego', name: reverse ? 'Nazwa strefy wyszukiwania wstecznego' : 'Nazwa strefy', file: 'Plik strefy', dyn: 'Aktualizacja dynamiczna', finish: 'Kończenie pracy Kreatora nowych stref' }
+  const titles: Record<string, [string, string]> = {
+    welcome: ['Kreator nowych stref - Zapraszamy!', ''],
+    type: ['Typ strefy', 'Serwer DNS obsługuje rozmaite typy stref i sposoby magazynowania danych.'],
+    scope: ['Zakres replikacji strefy usługi Active Directory', 'Można wybrać sposób replikowania danych DNS w sieci.'],
+    revtype: ['Nazwa strefy wyszukiwania wstecznego', 'Strefa wyszukiwania wstecznego tłumaczy adresy IP na nazwy DNS.'],
+    name: reverse ? ['Nazwa strefy wyszukiwania wstecznego', 'Strefa wyszukiwania wstecznego tłumaczy adresy IP na nazwy DNS.'] : ['Nazwa strefy', 'Jaka jest nazwa nowej strefy?'],
+    file: ['Plik strefy', 'Można utworzyć nowy plik strefy lub użyć pliku skopiowanego z innego serwera DNS.'],
+    masters: ['Serwery główne DNS', 'Określ serwery DNS, z których chcesz skopiować strefę.'],
+    dyn: ['Aktualizacja dynamiczna', 'Można określić, że ta strefa DNS akceptuje dynamiczne aktualizacje zabezpieczone lub niezabezpieczone albo nie akceptuje dynamicznych aktualizacji.'],
+    finish: ['Kończenie pracy Kreatora nowych stref', ''],
+  }
   const next = () => {
     setErr('')
-    if (step === 'type' && kind !== 'primary') return setErr('Strefy dodatkowe i zastępcze nie są obsługiwane w tym symulatorze. Wybierz „Strefa podstawowa”.')
-    if (step === 'revtype' && ver === 'v6') return setErr('Strefy wyszukiwania wstecznego IPv6 nie są obsługiwane w tym symulatorze. Wybierz IPv4.')
+    if (step === 'revtype' && ver === 'v6') return setErr('Strefy wyszukiwania wstecznego IPv6 nie są obsługiwane w tym symulatorze. Wybierz „Strefa wyszukiwania wstecznego IPv4”.')
     if (step === 'name') {
       if (reverse && !byName && !reverseZoneName(netId)) return setErr('Wprowadź prawidłowy identyfikator sieci, np. 192.168.1')
+      if (reverse && byName && !zoneName.endsWith('.in-addr.arpa')) return setErr('Nazwa strefy wyszukiwania wstecznego musi kończyć się na .in-addr.arpa')
       const e = zoneNameError(zoneName, zones)
       if (e) return setErr(e)
       setDyn(useAd ? 'secure' : 'none')
     }
+    if (step === 'masters' && !masters.length) return setErr('Należy określić co najmniej jeden serwer główny.')
     setStep(steps[idx + 1])
   }
+  const addMaster = () => {
+    if (ipToInt(mIn.trim()) === null) return setErr('Wprowadź prawidłowy adres IP serwera głównego.')
+    setErr('')
+    setMasters([...masters.filter((x) => x !== mIn.trim()), mIn.trim()])
+    setMIn('')
+  }
   const finish = () => {
-    onOk({ name: zoneName, reverse, ad: useAd, scope: useAd ? scope : undefined, dynamic: dyn })
+    onOk({ name: zoneName, reverse, ad: useAd, scope: useAd ? scope : undefined, dynamic: kind === 'primary' ? dyn : 'none', ...(kind !== 'primary' ? { kind, masters } : {}) })
     onClose()
   }
-  const dynOpts = (useAd ? (['secure', 'nonsecure', 'none'] as const) : (['nonsecure', 'none'] as const))
+  const kindLabel = { primary: 'Podstawowa', secondary: 'Pomocnicza', stub: 'Skrótowa' }[kind]
   return (
     <SvModal
       title="Kreator nowych stref"
       wide
       buttons={
         <>
-          <Btn onClick={() => setStep(steps[idx - 1])} disabled={idx === 0}>
+          <Btn onClick={() => (setErr(''), setStep(steps[idx - 1]))} disabled={idx === 0}>
             &lt; Wstecz
           </Btn>
           {step === 'finish' ? (
@@ -223,39 +353,52 @@ function ZoneWizard({ reverse, dc, domain, zones, onClose, onOk }: { reverse: bo
         </>
       }
     >
-      <h3 className="sv-mh">{titles[step]}</h3>
-      {step === 'welcome' && <><p>Ten kreator pomaga utworzyć nową strefę dla serwera DNS.</p><p>Strefa dokonuje translacji nazw systemu DNS na dotyczące ich dane, takie jak adresy IP lub usługi sieciowe.</p><p>Aby kontynuować, kliknij przycisk Dalej.</p></>}
+      <h3 className="sv-mh">{titles[step][0]}</h3>
+      {titles[step][1] && <p className="sv-sub">{titles[step][1]}</p>}
+      {step === 'welcome' && (
+        <>
+          <p>Ten kreator pomaga utworzyć nową strefę dla serwera DNS.</p>
+          <p>Strefa dokonuje translacji nazw systemu DNS na dotyczące ich dane, takie jak adresy IP lub usługi sieciowe.</p>
+          <p>Aby kontynuować, kliknij przycisk Dalej.</p>
+        </>
+      )}
       {step === 'type' && (
         <>
           <p>Wybierz typ strefy, którą chcesz utworzyć:</p>
           <Radio name="zt" on={kind === 'primary'} onChange={() => setKind('primary')}>
             Strefa podstawowa
           </Radio>
+          <p className="sv-sub sv-ind">Tworzy kopię strefy, którą można aktualizować bezpośrednio na tym serwerze.</p>
           <Radio name="zt" on={kind === 'secondary'} onChange={() => setKind('secondary')}>
-            Strefa dodatkowa
+            Strefa pomocnicza
           </Radio>
+          <p className="sv-sub sv-ind">Tworzy kopię strefy istniejącej na innym serwerze. Ta opcja pomaga równoważyć obciążenia związane z przetwarzaniem danych przez serwery podstawowe i zapewnia odporność na uszkodzenia.</p>
           <Radio name="zt" on={kind === 'stub'} onChange={() => setKind('stub')}>
-            Strefa zastępcza
+            Strefa skrótowa
           </Radio>
-          <Chk on={useAd} onChange={setAd}>
-            Przechowuj strefę w usłudze Active Directory (dostępne, jeśli serwer DNS jest zapisywalnym kontrolerem domeny)
-          </Chk>
-          {!dc && <p className="sv-sub">Serwer nie jest kontrolerem domeny — pole jest nieaktywne.</p>}
+          <p className="sv-sub sv-ind">Tworzy kopię strefy zawierającą tylko rekordy zasobów Serwer nazw (NS), Adres startowy uwierzytelniania (SOA) i ewentualnie sklejek hosta (A). Serwer zawierający strefę skrótową nie jest autorytatywny dla tej strefy.</p>
+          <label className={`w-check ${!dc || kind === 'secondary' ? 'dis' : ''}`}>
+            <input type="checkbox" checked={useAd} disabled={!dc || kind === 'secondary'} onChange={(e) => setAd(e.target.checked)} />
+            <span>Przechowuj strefę w usłudze Active Directory (dostępne, jeśli serwer DNS jest zapisywalnym kontrolerem domeny)</span>
+          </label>
         </>
       )}
       {step === 'scope' && (
         <>
-          <p>Wybierz sposób replikowania danych strefy:</p>
+          <p>Wybierz, w jaki sposób mają być replikowane dane strefy:</p>
           {SCOPES.map(([k, l]) => (
             <Radio key={k} name="zs" on={scope === k} onChange={() => setScope(k)}>
-              {l}: {k === 'forest' ? domain : domain}
+              {l}: {domain}
             </Radio>
           ))}
+          <Radio name="zs" on={false} onChange={() => {}} disabled>
+            Do wszystkich kontrolerów domeny określonych w zakresie tej partycji katalogu:
+          </Radio>
         </>
       )}
       {step === 'revtype' && (
         <>
-          <p>Wybierz, czy chcesz utworzyć strefę wyszukiwania wstecznego dla adresów IPv4 czy IPv6.</p>
+          <p>Określ, czy chcesz utworzyć strefę wyszukiwania wstecznego dla adresów IPv4, czy dla adresów IPv6.</p>
           <Radio name="zv" on={ver === 'v4'} onChange={() => setVer('v4')}>
             Strefa wyszukiwania wstecznego IPv4
           </Radio>
@@ -271,8 +414,9 @@ function ZoneWizard({ reverse, dc, domain, zones, onClose, onOk }: { reverse: bo
             <Radio name="zn" on={!byName} onChange={() => setByName(false)}>
               Identyfikator sieci:
             </Radio>
-            <input className="w-input" aria-label="Identyfikator sieci" id="netid" value={netId} disabled={byName} placeholder="192.168.1" onChange={(e) => setNetId(e.target.value)} />
-            <p className="sv-sub">Identyfikator sieci to część adresu IP należąca do tej sieci. Wprowadź identyfikator sieci w normalnej kolejności (nie w odwróconej). Jeśli użyjesz zera w identyfikatorze sieci, pojawi się ono w nazwie strefy. Na przykład identyfikator sieci 10 utworzy strefę 10.in-addr.arpa, a identyfikator sieci 10.0 utworzy strefę 0.10.in-addr.arpa.</p>
+            <input className="w-input" aria-label="Identyfikator sieci" id="netid" inputMode="decimal" value={netId} disabled={byName} placeholder="192.168.1" onChange={(e) => setNetId(e.target.value)} />
+            <p className="sv-sub">Identyfikator sieci jest częścią adresu IP należącego do tej strefy. Wprowadź identyfikator sieci w zwykłej kolejności (nieodwrócony).</p>
+            <p className="sv-sub">Jeśli w identyfikatorze sieci zostanie użyte zero, pojawi się ono w nazwie strefy. Na przykład identyfikator sieci 10 utworzy strefę 10.in-addr.arpa, a identyfikator sieci 10.0 utworzy strefę 0.10.in-addr.arpa.</p>
             <Radio name="zn" on={byName} onChange={() => setByName(true)}>
               Nazwa strefy wyszukiwania wstecznego:
             </Radio>
@@ -280,34 +424,53 @@ function ZoneWizard({ reverse, dc, domain, zones, onClose, onOk }: { reverse: bo
           </>
         ) : (
           <>
-            <p>Jaka jest nazwa nowej strefy?</p>
-            <p className="sv-sub">Nazwa strefy określa część przestrzeni nazw DNS, dla której ten serwer jest autorytatywny. Może to być nazwa domeny Twojej firmy (na przykład microsoft.com) lub część nazwy domeny (na przykład nowa.microsoft.com). Nazwa strefy nie jest nazwą serwera DNS.</p>
+            <p className="sv-sub">Nazwa strefy określa część obszaru nazw DNS, dla którego ten serwer jest autorytatywny. Może to być nazwa domeny organizacji (np. microsoft.com) lub część nazwy domeny (np. nowastrefa.microsoft.com). Nazwa strefy nie jest nazwą serwera DNS.</p>
             <Field label="Nazwa strefy:">
-              <input id="zname" className="w-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+              <input id="zname" className="w-input" autoFocus autoCapitalize="off" spellCheck={false} value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
           </>
         ))}
       {step === 'file' && (
         <>
-          <p>Czy chcesz utworzyć nowy plik strefy, czy użyć pliku skopiowanego z innego serwera DNS?</p>
+          <p>Czy chcesz utworzyć nowy plik strefy, czy użyć istniejącego pliku skopiowanego z innego serwera DNS?</p>
           <Radio name="zf" on={file} onChange={() => setFile(true)}>
             Utwórz nowy plik o tej nazwie:
           </Radio>
-          <input className="w-input" readOnly value={`${zoneName}.dns`} />
-          <Radio name="zf" on={!file} onChange={() => setFile(false)}>
+          <input className="w-input" readOnly value={`${zoneName}.dns`} aria-label="Nazwa pliku strefy" />
+          <Radio name="zf" on={!file} onChange={() => setFile(false)} disabled={kind !== 'primary'}>
             Użyj tego istniejącego pliku:
           </Radio>
-          <input className="w-input" disabled={file} />
+          <input className="w-input" disabled={file} aria-label="Istniejący plik" />
+          <p className="sv-sub">Aby użyć istniejącego pliku, najpierw skopiuj go do folderu %SystemRoot%\system32\dns na tym serwerze, a następnie kliknij przycisk Dalej.</p>
+        </>
+      )}
+      {step === 'masters' && (
+        <>
+          <p>Serwery główne:</p>
+          <div className="sv-fillrow">
+            <input id="zmaster" className="w-input" inputMode="decimal" placeholder="<Kliknij tutaj, aby dodać adres IP lub nazwę DNS>" value={mIn} onChange={(e) => setMIn(e.target.value)} />
+            <Btn onClick={addMaster}>Dodaj</Btn>
+          </div>
+          <ListBox items={masters} sel={mSel} onSel={setMSel} height={80} />
+          <div className="sv-btnrow">
+            <Btn disabled={!mSel} onClick={() => (setMasters(masters.filter((x) => x !== mSel)), setMSel(null))}>
+              Usuń
+            </Btn>
+          </div>
         </>
       )}
       {step === 'dyn' && (
         <>
-          <p>Aktualizacje dynamiczne umożliwiają klientom DNS automatyczne rejestrowanie i dynamiczne aktualizowanie ich rekordów zasobów na serwerze DNS za każdym razem, gdy nastąpi zmiana.</p>
-          <p>Wybierz typ aktualizacji dynamicznych, które chcesz zezwolić:</p>
-          {dynOpts.map((k) => (
-            <Radio key={k} name="zd" on={dyn === k} onChange={() => setDyn(k)}>
-              {DYN[k]}
-            </Radio>
+          <p>Aktualizacje dynamiczne pozwalają komputerom klienckim usługi DNS na rejestrowanie i dynamiczne aktualizowanie ich rekordów zasobów przy użyciu serwera DNS za każdym razem, kiedy nastąpią jakieś zmiany.</p>
+          <p>Wybierz typ aktualizacji dynamicznych, na które chcesz zezwalać:</p>
+          {(['secure', 'nonsecure', 'none'] as const).map((k) => (
+            <div key={k}>
+              <Radio name="zd" on={dyn === k} disabled={k === 'secure' && !useAd} onChange={() => setDyn(k)}>
+                {DYN[k]}
+              </Radio>
+              <p className="sv-sub sv-ind">{DYN_DESC[k]}</p>
+              {k === 'nonsecure' && <p className="sv-sub sv-ind">Ta opcja stanowi poważne zagrożenie zabezpieczeń, ponieważ aktualizacje mogą być akceptowane z niezaufanych źródeł.</p>}
+            </div>
           ))}
         </>
       )}
@@ -316,11 +479,13 @@ function ZoneWizard({ reverse, dc, domain, zones, onClose, onOk }: { reverse: bo
           <p>Praca Kreatora nowych stref została zakończona pomyślnie. Określono następujące ustawienia:</p>
           <div className="sv-review">
             <p>Nazwa: {zoneName}</p>
-            <p>Typ: {useAd ? 'Podstawowa w usłudze Active Directory' : 'Podstawowa'}</p>
+            <p>Typ: {useAd ? `${kindLabel} zintegrowana z usługą Active Directory` : `${kindLabel} standardowa`}</p>
             <p>Typ wyszukiwania: {reverse ? 'Wstecz' : 'Do przodu'}</p>
-            <p>Aktualizacja dynamiczna: {DYN[dyn]}</p>
+            {!useAd && <p>Nazwa pliku: {zoneName}.dns</p>}
+            {kind !== 'primary' && <p>Serwery główne: {masters.join(', ')}</p>}
           </div>
-          <p>Aby zamknąć ten kreator i utworzyć nową strefę, kliknij przycisk Zakończ.</p>
+          <p>Uwaga: Należy teraz dodać rekordy do strefy lub upewnić się, że rekordy są aktualizowane dynamicznie. Można następnie zweryfikować rozpoznawanie nazw za pomocą narzędzia nslookup.</p>
+          <p>Aby zamknąć kreatora i utworzyć nową strefę, kliknij przycisk Zakończ.</p>
         </>
       )}
       {err && (
@@ -333,30 +498,50 @@ function ZoneWizard({ reverse, dc, domain, zones, onClose, onOk }: { reverse: bo
 }
 
 // ---------------- rekordy ----------------
-const fqdnOf = (zone: string, rel: string) => `${rel.trim() ? `${rel.trim()}.` : ''}${zone}`
+const fqdnOf = (zone: string, rel: string) => `${rel.trim() && rel.trim() !== '@' ? `${rel.trim()}.` : ''}${zone}`
 const dup = (z: DnsZone, name: string, type: DnsRecord['type'], data?: string) => z.records.some((r) => r.name.toLowerCase() === name.toLowerCase() && r.type === type && (type === 'CNAME' || data === undefined || r.data === data))
+const LABEL_RE = /^(@|[a-z0-9_*]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*)$/i
+const nameErr = (n: string) => (n && !LABEL_RE.test(n) ? `Nazwa „${n}” zawiera nieprawidłowe znaki. Nazwa DNS może zawierać litery, cyfry, łączniki (-) i podkreślenia (_).` : '')
+
+/** Przeglądaj... — host records (A) of the forward zones, as in the real "Przeglądaj" tree */
+function BrowseHosts({ zones, onClose, onPick }: { zones: DnsZone[]; onClose: () => void; onPick: (fqdn: string) => void }) {
+  const items = zones.filter((z) => !z.reverse && isPrimary(z)).flatMap((z) => z.records.filter((r) => r.type === 'A' || r.type === 'AAAA').map((r) => `${absName(z.name, r.name)}.`))
+  const [sel, setSel] = useState<string | null>(null)
+  return (
+    <SvModal title="Przeglądaj" buttons={<OkCancel disabled={!sel} onOk={() => (sel && onPick(sel), onClose())} onCancel={onClose} />}>
+      <p>Rekordy: hosty (rekordy A) w strefach wyszukiwania do przodu</p>
+      <ListBox items={[...new Set(items)]} sel={sel} onSel={setSel} height={140} />
+      {!items.length && <p className="sv-sub">Brak rekordów hosta (A). Najpierw dodaj hosta.</p>}
+    </SvModal>
+  )
+}
 
 function HostDlg({ zone, zones, onClose, onAdd, show }: { zone: DnsZone; zones: DnsZone[]; onClose: () => void; onAdd: (z: DnsZone[]) => void; show: ReturnType<typeof useMsg>[1] }) {
   const [name, setName] = useState('')
   const [ip, setIp] = useState('')
   const [ptr, setPtr] = useState(false)
+  const [added, setAdded] = useState(false)
   const add = async () => {
     const v6 = ip.includes(':')
-    if (!v6 && ipToInt(ip.trim()) === null) return void show('Nowy host', 'Wprowadź prawidłowy adres IP.', 'error')
+    const e = nameErr(name.trim())
+    if (e) return void show('Menedżer DNS', e, 'error')
+    if (!v6 && ipToInt(ip.trim()) === null) return void show('Menedżer DNS', 'Wprowadzony adres IP jest nieprawidłowy. Wprowadź prawidłowy adres IPv4 lub IPv6.', 'error')
     const rel = name.trim() || '@'
     const type = v6 ? 'AAAA' : 'A'
-    if (dup(zone, rel, type, ip.trim())) return void show('Nowy host', 'Rekord zasobu już istnieje.', 'error')
-    let zs = zones.map((z) => (z === zone ? { ...z, records: [...z.records, { name: rel, type: type as DnsRecord['type'], data: ip.trim(), ts: 'statyczna' }] } : z))
+    if (dup(zone, rel, type, ip.trim())) return void show('Menedżer DNS', 'Nie można utworzyć rekordu: rekord zasobu o tych samych danych już istnieje.', 'error')
+    let zs = zones.map((z) => (z === zone ? bumpSerial({ ...z, records: [...z.records, { name: rel, type: type as DnsRecord['type'], data: ip.trim(), ts: 'statyczna' }] }) : z))
     let note = ''
     if (ptr && !v6) {
       const r = addPtr(zs, fqdnOf(zone.name, name), ip.trim())
       zs = r.zones
-      if (!r.ok) note = '\n\nNie można utworzyć rekordu wskaźnika (PTR): nie istnieje odpowiednia strefa wyszukiwania wstecznego. Utwórz najpierw strefę wstecznego.'
+      if (!r.ok) note = 'Ostrzeżenie: Nie można utworzyć skojarzonego rekordu wskaźnika (PTR). Prawdopodobnie strefa wyszukiwania wstecznego nie istnieje lub nie zezwala na aktualizacje.'
     }
     onAdd(zs)
-    await show('Nowy host', `Pomyślnie utworzono rekord hosta ${fqdnOf(zone.name, name)}.${note}`, note ? 'warn' : 'info')
+    if (note) await show('Menedżer DNS', note, 'warn')
+    await show('DNS', `Rekord hosta ${fqdnOf(zone.name, name)} został pomyślnie utworzony.`, 'info')
     setName('')
     setIp('')
+    setAdded(true)
   }
   return (
     <SvModal
@@ -366,124 +551,205 @@ function HostDlg({ zone, zones, onClose, onAdd, show }: { zone: DnsZone; zones: 
           <Btn primary onClick={() => void add()}>
             Dodaj hosta
           </Btn>
-          <Btn onClick={onClose}>Anuluj</Btn>
+          <Btn onClick={onClose}>{added ? 'Gotowe' : 'Anuluj'}</Btn>
         </>
       }
     >
       <p>Nazwa (jeżeli pole pozostanie puste, użyta zostanie nazwa domeny nadrzędnej):</p>
-      <input id="host-name" className="w-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+      <input id="host-name" className="w-input" autoFocus autoCapitalize="off" spellCheck={false} value={name} onChange={(e) => setName(e.target.value)} />
       <p>W pełni kwalifikowana nazwa domeny (FQDN):</p>
-      <p>
-        <b>{fqdnOf(zone.name, name)}.</b>
-      </p>
+      <input className="w-input" readOnly value={`${fqdnOf(zone.name, name)}.`} aria-label="FQDN" />
       <p>Adres IP:</p>
-      <input id="host-ip" className="w-input" value={ip} onChange={(e) => setIp(e.target.value)} />
+      <input id="host-ip" className="w-input" inputMode="decimal" value={ip} onChange={(e) => setIp(e.target.value)} />
       <Chk on={ptr} onChange={setPtr}>
         Utwórz skojarzony rekord wskaźnika (PTR)
       </Chk>
-      <Chk on={false} onChange={() => {}}>
-        Zezwalaj każdemu uwierzytelnionemu użytkownikowi na aktualizowanie rekordów DNS z tą samą nazwą właściciela
-      </Chk>
+      {zone.ad && (
+        <Chk on={false} onChange={() => {}}>
+          Zezwalaj każdemu uwierzytelnionemu użytkownikowi na aktualizowanie rekordów DNS z tą samą nazwą właściciela
+        </Chk>
+      )}
     </SvModal>
   )
 }
 
-function CnameDlg({ zone, onClose, onOk }: { zone: DnsZone; onClose: () => void; onOk: (r: DnsRecord) => void }) {
-  const [name, setName] = useState('')
-  const [target, setTarget] = useState('')
+function CnameDlg({ zone, onClose, onOk, title = 'Nowy rekord zasobu', init }: { zone: DnsZone; onClose: () => void; onOk: (r: DnsRecord) => void; title?: string; init?: DnsRecord }) {
+  const api = usePc()
+  const [name, setName] = useState(init?.name === '@' ? '' : (init?.name ?? ''))
+  const [target, setTarget] = useState(init?.data ?? '')
+  const [browse, setBrowse] = useState(false)
   const [err, setErr] = useState('')
   const ok = () => {
     const rel = name.trim()
-    if (!rel) return setErr('Wprowadź nazwę aliasu.')
+    if (nameErr(rel)) return setErr(nameErr(rel))
     if (!target.trim()) return setErr('Wprowadź w pełni kwalifikowaną nazwę domeny (FQDN) hosta docelowego.')
     if (ipToInt(target.trim()) !== null) return setErr('Alias musi wskazywać nazwę hosta (FQDN), a nie adres IP.')
-    if (zone.records.some((r) => r.name.toLowerCase() === rel.toLowerCase())) return setErr('Rekord zasobu o tej nazwie już istnieje.')
-    onOk({ name: rel, type: 'CNAME', data: dotted(target.trim()), ts: 'statyczna' })
+    if (!init && zone.records.some((r) => r.name.toLowerCase() === (rel || '@').toLowerCase() && r.type !== 'NS' && r.type !== 'SOA')) return setErr('Nie można utworzyć rekordu: rekord zasobu o tej nazwie już istnieje. Rekord aliasu (CNAME) nie może współistnieć z innymi rekordami o tej samej nazwie.')
+    onOk({ name: rel || '@', type: 'CNAME', data: dotted(target.trim()), ts: 'statyczna' })
     onClose()
   }
   return (
-    <SvModal title="Nowy rekord zasobu" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
-      <h3 className="sv-mh">Alias (CNAME)</h3>
-      <p>Nazwa aliasu (jeśli pole puste, używana jest nazwa domeny nadrzędnej):</p>
-      <input id="cn-name" className="w-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-      <p>W pełni kwalifikowana nazwa domeny (FQDN):</p>
-      <p>
-        <b>{fqdnOf(zone.name, name)}.</b>
-      </p>
-      <p>W pełni kwalifikowana nazwa domeny (FQDN) hosta docelowego:</p>
-      <div className="sv-fillrow">
-        <input id="cn-target" className="w-input" value={target} onChange={(e) => setTarget(e.target.value)} />
-        <Btn disabled>Przeglądaj...</Btn>
-      </div>
-      {err && <p className="sv-err">{err}</p>}
-    </SvModal>
+    <>
+      <SvModal title={title} buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+        <TabbedBody tabs={['Alias (CNAME)']}>
+          {() => (
+            <>
+              <p>Nazwa aliasu (jeśli pole pozostanie puste, użyta zostanie domena nadrzędna):</p>
+              <input id="cn-name" className="w-input" autoFocus autoCapitalize="off" spellCheck={false} readOnly={!!init} value={name} onChange={(e) => setName(e.target.value)} />
+              <p>W pełni kwalifikowana nazwa domeny (FQDN):</p>
+              <input className="w-input" readOnly value={`${fqdnOf(zone.name, name)}.`} aria-label="FQDN" />
+              <p>W pełni kwalifikowana nazwa domeny (FQDN) hosta docelowego:</p>
+              <div className="sv-fillrow">
+                <input id="cn-target" className="w-input" autoCapitalize="off" spellCheck={false} value={target} onChange={(e) => setTarget(e.target.value)} />
+                <Btn onClick={() => setBrowse(true)}>Przeglądaj...</Btn>
+              </div>
+              {zone.ad && (
+                <Chk on={false} onChange={() => {}}>
+                  Zezwalaj każdemu uwierzytelnionemu użytkownikowi na aktualizowanie wszystkich rekordów DNS z tą samą nazwą. To ustawienie ma zastosowanie tylko do rekordów DNS dla nowej nazwy.
+                </Chk>
+              )}
+              {err && <p className="sv-err">{err}</p>}
+            </>
+          )}
+        </TabbedBody>
+      </SvModal>
+      {browse && <BrowseHosts zones={dnsOf(api.state).zones} onClose={() => setBrowse(false)} onPick={setTarget} />}
+    </>
   )
 }
 
-function MxDlg({ zone, onClose, onOk }: { zone: DnsZone; onClose: () => void; onOk: (r: DnsRecord) => void }) {
-  const [name, setName] = useState('')
-  const [target, setTarget] = useState('')
-  const [pref, setPref] = useState('10')
+function MxDlg({ zone, onClose, onOk, title = 'Nowy rekord zasobu', init }: { zone: DnsZone; onClose: () => void; onOk: (r: DnsRecord) => void; title?: string; init?: DnsRecord }) {
+  const api = usePc()
+  const [name, setName] = useState(init?.name === '@' ? '' : (init?.name ?? ''))
+  const [target, setTarget] = useState(init?.data ?? '')
+  const [pref, setPref] = useState(String(init?.pref ?? 10))
+  const [browse, setBrowse] = useState(false)
   const [err, setErr] = useState('')
   const ok = () => {
+    if (nameErr(name.trim())) return setErr(nameErr(name.trim()))
     if (!target.trim()) return setErr('Wprowadź w pełni kwalifikowaną nazwę domeny (FQDN) serwera poczty.')
-    if (!/^\d{1,5}$/.test(pref)) return setErr('Priorytet serwera poczty musi być liczbą z zakresu od 0 do 65535.')
+    if (!/^\d{1,5}$/.test(pref.trim()) || Number(pref) > 65535) return setErr('Priorytet serwera poczty musi być liczbą z zakresu od 0 do 65535.')
     onOk({ name: name.trim() || '@', type: 'MX', data: dotted(target.trim()), pref: Number(pref), ts: 'statyczna' })
     onClose()
   }
   return (
-    <SvModal title="Nowy rekord zasobu" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
-      <h3 className="sv-mh">Serwer wymiany poczty (MX)</h3>
-      <p>Host lub domena podrzędna:</p>
-      <input id="mx-name" className="w-input" value={name} onChange={(e) => setName(e.target.value)} />
-      <p>Jeśli pole jest puste, serwer wymiany poczty będzie obsługiwał pocztę dla domeny nadrzędnej. W pełni kwalifikowana nazwa domeny (FQDN):</p>
-      <p>
-        <b>{fqdnOf(zone.name, name)}.</b>
-      </p>
-      <p>W pełni kwalifikowana nazwa domeny (FQDN) serwera poczty:</p>
-      <input id="mx-target" className="w-input" value={target} onChange={(e) => setTarget(e.target.value)} />
-      <p>Priorytet serwera poczty:</p>
-      <input id="mx-pref" className="w-input" value={pref} onChange={(e) => setPref(e.target.value)} />
-      {err && <p className="sv-err">{err}</p>}
-    </SvModal>
+    <>
+      <SvModal title={title} buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+        <TabbedBody tabs={['Usługa wymiany poczty (MX)']}>
+          {() => (
+            <>
+              <p>Host lub domena podrzędna:</p>
+              <input id="mx-name" className="w-input" autoCapitalize="off" spellCheck={false} readOnly={!!init} value={name} onChange={(e) => setName(e.target.value)} />
+              <p className="sv-sub">Domyślnie przy tworzeniu rekordu serwera wymiany poczty system DNS używa nazwy domeny nadrzędnej. Możesz określić nazwę hosta lub domeny podrzędnej, ale w większości wdrożeń powyższe pole jest pozostawiane puste.</p>
+              <p>W pełni kwalifikowana nazwa domeny (FQDN):</p>
+              <input className="w-input" readOnly value={`${fqdnOf(zone.name, name)}.`} aria-label="FQDN" />
+              <p>W pełni kwalifikowana nazwa domeny (FQDN) serwera poczty:</p>
+              <div className="sv-fillrow">
+                <input id="mx-target" className="w-input" autoCapitalize="off" spellCheck={false} value={target} onChange={(e) => setTarget(e.target.value)} />
+                <Btn onClick={() => setBrowse(true)}>Przeglądaj...</Btn>
+              </div>
+              <p>Priorytet serwera poczty:</p>
+              <input id="mx-pref" className="w-input" inputMode="numeric" value={pref} onChange={(e) => setPref(e.target.value)} />
+              {err && <p className="sv-err">{err}</p>}
+            </>
+          )}
+        </TabbedBody>
+      </SvModal>
+      {browse && <BrowseHosts zones={dnsOf(api.state).zones} onClose={() => setBrowse(false)} onPick={setTarget} />}
+    </>
   )
 }
 
-function PtrDlg({ zone, onClose, onOk }: { zone: DnsZone; onClose: () => void; onOk: (r: DnsRecord) => void }) {
-  const [ip, setIp] = useState(netIdOfReverse(zone.name))
-  const [host, setHost] = useState('')
+function PtrDlg({ zone, zones, onClose, onOk, title = 'Nowy rekord zasobu', init }: { zone: DnsZone; zones: DnsZone[]; onClose: () => void; onOk: (r: DnsRecord) => void; title?: string; init?: DnsRecord }) {
+  const initIp = init ? `${netIdOfReverse(zone.name)}${init.name.split('.').reverse().join('.')}` : netIdOfReverse(zone.name)
+  const [ip, setIp] = useState(initIp)
+  const [host, setHost] = useState(init?.data ?? '')
+  const [browse, setBrowse] = useState(false)
   const [err, setErr] = useState('')
+  const rev = ipToInt(ip.trim()) === null ? '' : `${reverseOf(ip.trim())}.in-addr.arpa`
   const ok = () => {
-    const rev = ipToInt(ip.trim()) === null ? '' : `${reverseOf(ip.trim())}.in-addr.arpa`
-    if (!rev || !rev.endsWith(`.${zone.name}`)) return setErr(`Adres IP musi należeć do sieci strefy ${zone.name}.`)
+    if (!rev || !rev.endsWith(`.${zone.name}`)) return setErr(`Adres IP musi należeć do sieci strefy ${zone.name} (${netIdOfReverse(zone.name)}x).`)
     if (!host.trim()) return setErr('Wprowadź nazwę hosta.')
-    onOk({ name: rev.slice(0, rev.length - zone.name.length - 1), type: 'PTR', data: dotted(host.trim()), ts: 'statyczna' })
+    if (ipToInt(host.trim()) !== null) return setErr('Nazwa hosta musi być nazwą FQDN, a nie adresem IP.')
+    const rel = rev.slice(0, rev.length - zone.name.length - 1)
+    if (!init && zone.records.some((r) => r.type === 'PTR' && r.name === rel && r.data.toLowerCase() === dotted(host.trim()).toLowerCase())) return setErr('Nie można utworzyć rekordu: rekord zasobu o tych samych danych już istnieje.')
+    onOk({ name: rel, type: 'PTR', data: dotted(host.trim()), ts: 'statyczna' })
     onClose()
   }
   return (
-    <SvModal title="Nowy rekord zasobu" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
-      <h3 className="sv-mh">Wskaźnik (PTR)</h3>
-      <p>Adres IP hosta:</p>
-      <input id="ptr-ip" className="w-input" autoFocus value={ip} onChange={(e) => setIp(e.target.value)} />
-      <p>W pełni kwalifikowana nazwa domeny (FQDN):</p>
-      <p>
-        <b>{ipToInt(ip) === null ? '' : `${reverseOf(ip)}.in-addr.arpa`}</b>
-      </p>
-      <p>Nazwa hosta:</p>
-      <input id="ptr-host" className="w-input" value={host} onChange={(e) => setHost(e.target.value)} />
-      {err && <p className="sv-err">{err}</p>}
+    <>
+      <SvModal title={title} buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+        <TabbedBody tabs={['Wskaźnik (PTR)']}>
+          {() => (
+            <>
+              <p>Adres IP hosta:</p>
+              <input id="ptr-ip" className="w-input" autoFocus inputMode="decimal" readOnly={!!init} value={ip} onChange={(e) => setIp(e.target.value)} />
+              <p>W pełni kwalifikowana nazwa domeny (FQDN):</p>
+              <input className="w-input" readOnly value={rev} aria-label="FQDN" />
+              <p>Nazwa hosta:</p>
+              <div className="sv-fillrow">
+                <input id="ptr-host" className="w-input" autoCapitalize="off" spellCheck={false} value={host} onChange={(e) => setHost(e.target.value)} />
+                <Btn onClick={() => setBrowse(true)}>Przeglądaj...</Btn>
+              </div>
+              {err && <p className="sv-err">{err}</p>}
+            </>
+          )}
+        </TabbedBody>
+      </SvModal>
+      {browse && <BrowseHosts zones={zones} onClose={() => setBrowse(false)} onPick={setHost} />}
+    </>
+  )
+}
+
+/** Właściwości rekordu: A (+ «Aktualizuj skojarzony rekord wskaźnika (PTR)»), CNAME, MX, PTR */
+function RecordProps({ zone, zones, rec, onClose, onOk }: { zone: DnsZone; zones: DnsZone[]; rec: DnsRecord; onClose: () => void; onOk: (r: DnsRecord, ptr: boolean) => void }) {
+  const [ip, setIp] = useState(rec.data)
+  const [ptr, setPtr] = useState(false)
+  const [err, setErr] = useState('')
+  const title = `Właściwości: ${rec.name === '@' ? zone.name : rec.name}`
+  if (rec.type === 'CNAME') return <CnameDlg zone={zone} init={rec} title={title} onClose={onClose} onOk={(r) => onOk(r, false)} />
+  if (rec.type === 'MX') return <MxDlg zone={zone} init={rec} title={title} onClose={onClose} onOk={(r) => onOk(r, false)} />
+  if (rec.type === 'PTR') return <PtrDlg zone={zone} zones={zones} init={rec} title={title} onClose={onClose} onOk={(r) => onOk(r, false)} />
+  const editable = rec.type === 'A' || rec.type === 'AAAA'
+  const hasRev = !!reverseZoneFor(zones, ip.trim())
+  const ok = () => {
+    if (editable && !ip.includes(':') && ipToInt(ip.trim()) === null) return setErr('Wprowadzony adres IP jest nieprawidłowy.')
+    onOk({ ...rec, data: ip.trim() }, ptr)
+    onClose()
+  }
+  return (
+    <SvModal title={title} buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+      <TabbedBody tabs={[editable ? `Host (${rec.type})` : TYPE_LABEL[rec.type], ...(zone.ad ? ['Zabezpieczenia'] : [])]}>
+        {(ti) => ti === 1 ? <p className="sv-sub">Uprawnienia rekordu pozostają domyślne.</p> : (
+          <>
+            <p>Host (jeśli pole pozostanie puste, użyta zostanie domena nadrzędna):</p>
+            <input className="w-input" readOnly value={rec.name === '@' ? '' : rec.name} aria-label="Host" />
+            <p>W pełni kwalifikowana nazwa domeny (FQDN):</p>
+            <input className="w-input" readOnly value={`${fqdnOf(zone.name, rec.name)}.`} aria-label="FQDN" />
+            <p>{editable ? 'Adres IP:' : 'Dane:'}</p>
+            <input id="rp-ip" className="w-input" readOnly={!editable} value={ip} onChange={(e) => setIp(e.target.value)} />
+            {rec.type === 'A' && (
+              <label className={`w-check ${hasRev ? '' : 'dis'}`}>
+                <input type="checkbox" checked={ptr} disabled={!hasRev} onChange={(e) => setPtr(e.target.checked)} />
+                <span>Aktualizuj skojarzony rekord wskaźnika (PTR)</span>
+              </label>
+            )}
+            {err && <p className="sv-err">{err}</p>}
+          </>
+        )}
+      </TabbedBody>
     </SvModal>
   )
 }
 
-// ---------------- właściwości ----------------
+// ---------------- właściwości serwera ----------------
 function ServerProps({ host, ips, onClose, onOk }: { host: string; ips: string[]; onClose: () => void; onOk: (f: string[]) => void }) {
   const [list, setList] = useState(ips)
   const [edit, setEdit] = useState(false)
   const body = (i: number): ReactNode =>
     i === 1 ? (
       <>
-        <p>Usługi przesyłania dalej to serwery DNS, do których ten serwer przekazuje zapytania, których sam nie może rozpoznać.</p>
+        <p>Usługi przesyłania dalej to serwery DNS, przy użyciu których ten serwer może rozpoznawać zapytania DNS dla rekordów, których ten serwer nie może rozpoznać.</p>
         <div className="sv-2col">
           <div className="sv-lb" style={{ height: 90 }}>
             <div style={{ display: 'flex', gap: 24, fontWeight: 600 }}>
@@ -493,7 +759,7 @@ function ServerProps({ host, ips, onClose, onOk }: { host: string; ips: string[]
             {list.map((ip) => (
               <div key={ip} style={{ display: 'flex', gap: 24 }}>
                 <span style={{ width: 130 }}>{ip}</span>
-                <span>&lt;próba rozpoznania&gt;</span>
+                <span>&lt;Próba rozpoznania&gt;</span>
               </div>
             ))}
           </div>
@@ -505,18 +771,22 @@ function ServerProps({ host, ips, onClose, onOk }: { host: string; ips: string[]
       </>
     ) : i === 0 ? (
       <>
-        <p>Wybierz adresy IP, dla których serwer DNS będzie nasłuchiwał zapytań DNS:</p>
+        <p>Wybierz adresy IP, które będą obsługiwać zapytania DNS. Serwer może nasłuchiwać zapytań DNS na wszystkich adresach IP zdefiniowanych na tym komputerze lub możesz ograniczyć je do wybranych adresów IP.</p>
+        <p>Nasłuchuj na:</p>
         <Radio name="if" on onChange={() => {}}>
           Wszystkie adresy IP
         </Radio>
+        <Radio name="if" on={false} onChange={() => {}} disabled>
+          Tylko następujące adresy IP:
+        </Radio>
       </>
     ) : (
-      <p className="sv-sub">Ta karta nie jest dostępna w symulatorze.</p>
+      <p className="sv-sub">Ustawienia tej karty nie są potrzebne na egzaminie i w symulatorze pozostają domyślne.</p>
     )
   return (
     <>
       <SvModal title={`Właściwości: ${host}`} wide buttons={<OkCancel onOk={() => (onOk(list), onClose())} onCancel={onClose} />}>
-        <TabbedBody tabs={['Interfejsy', 'Usługi przesyłania dalej', 'Zaawansowane', 'Wskazówki dotyczące katalogu głównego']}>{body}</TabbedBody>
+        <TabbedBody tabs={['Interfejsy', 'Usługi przesyłania dalej', 'Zaawansowane', 'Wskazówki dotyczące katalogu głównego', 'Rejestrowanie debugowania', 'Rejestrowanie zdarzeń', 'Monitorowanie']}>{body}</TabbedBody>
       </SvModal>
       {edit && <EditForwarders list={list} onClose={() => setEdit(false)} onOk={setList} />}
     </>
@@ -540,7 +810,7 @@ function EditForwarders({ list, onClose, onOk }: { list: string[]; onClose: () =
       <p>Adresy IP serwerów przesyłania dalej:</p>
       <ListBox items={items} sel={pick} onSel={setPick} />
       <div className="sv-fillrow" style={{ marginTop: 6 }}>
-        <input id="fwd-ip" className="w-input" placeholder="<Kliknij tutaj, aby dodać adres IP lub nazwę DNS>" value={ip} onChange={(e) => setIp(e.target.value)} />
+        <input id="fwd-ip" className="w-input" inputMode="decimal" placeholder="<Kliknij tutaj, aby dodać adres IP lub nazwę DNS>" value={ip} onChange={(e) => setIp(e.target.value)} />
         <Btn onClick={add}>Dodaj</Btn>
         <Btn disabled={!pick} onClick={() => (setItems(items.filter((x) => x !== pick)), setPick(null))}>
           Usuń
@@ -551,30 +821,261 @@ function EditForwarders({ list, onClose, onOk }: { list: string[]; onClose: () =
   )
 }
 
-function ZoneProps({ z, onClose, onOk }: { z: DnsZone; onClose: () => void; onOk: (d: DnsZone['dynamic']) => void }) {
-  const [dyn, setDyn] = useState(z.dynamic)
-  const opts = z.ad ? (['secure', 'nonsecure', 'none'] as const) : (['nonsecure', 'none'] as const)
+// ---------------- właściwości strefy ----------------
+type SoaForm = { serial: string; primary: string; contact: string; refresh: [string, string]; retry: [string, string]; expire: [string, string]; minTtl: [string, string]; ttl: string }
+const toPair = (s: number): [string, string] => {
+  const [n, u] = splitSecs(s)
+  return [String(n), u]
+}
+const fromPair = ([n, u]: [string, string]) => {
+  const k = UNITS.find((x) => x[0] === u)?.[1] ?? 1
+  return /^\d+$/.test(n.trim()) ? Number(n) * k : NaN
+}
+/** "0 :1 :0 :0" → seconds */
+const parseTtl = (s: string) => {
+  const p = s.split(':').map((x) => x.trim())
+  if (p.length !== 4 || p.some((x) => !/^\d+$/.test(x))) return NaN
+  return Number(p[0]) * 86400 + Number(p[1]) * 3600 + Number(p[2]) * 60 + Number(p[3])
+}
+const fmtTtlField = (s: number) => `${Math.floor(s / 86400)} :${Math.floor((s % 86400) / 3600)} :${Math.floor((s % 3600) / 60)} :${s % 60}`
+
+function Interval({ id, label, v, onChange }: { id: string; label: string; v: [string, string]; onChange: (v: [string, string]) => void }) {
   return (
-    <SvModal title={`Właściwości: ${z.name}`} wide buttons={<OkCancel onOk={() => (onOk(dyn), onClose())} onCancel={onClose} />}>
-      <TabbedBody tabs={['Ogólne', 'Źródło nazwy (SOA)', 'Serwery nazw', 'Transfery stref']}>
-        {(i) =>
-          i === 0 ? (
-            <>
-              <p>Stan: Uruchomiona</p>
-              <p>Typ: {zoneType(z)}</p>
-              <p>Replikacja: {z.ad ? 'Wszystkie serwery DNS na kontrolerach domeny w tej domenie' : 'Nie dotyczy'}</p>
-              <p>Aktualizacje dynamiczne:</p>
-              {opts.map((k) => (
-                <Radio key={k} name="zpd" on={dyn === k} onChange={() => setDyn(k)}>
-                  {DYN[k]}
-                </Radio>
-              ))}
-            </>
-          ) : (
-            <p className="sv-sub">Ta karta nie jest dostępna w symulatorze.</p>
-          )
-        }
-      </TabbedBody>
+    <label className="w-field row sv-f sv-soa">
+      {label}
+      <span className="sv-fillrow">
+        <input id={id} className="w-input" inputMode="numeric" value={v[0]} onChange={(e) => onChange([e.target.value, v[1]])} aria-label={label} />
+        <Sel value={v[1]} onChange={(u) => onChange([v[0], u])} options={UNITS.map((x) => x[0])} />
+      </span>
+    </label>
+  )
+}
+
+function ZoneProps({ z, tab, selfFqdn, selfIp, onClose, onOk }: { z: DnsZone; tab: number; selfFqdn: string; selfIp: string; onClose: () => void; onOk: (z: DnsZone) => void }) {
+  const soa0 = soaOf(z, selfFqdn)
+  const [dyn, setDyn] = useState(z.dynamic)
+  const [f, setF] = useState<SoaForm>({ serial: String(soa0.serial), primary: soa0.primary, contact: soa0.contact, refresh: toPair(soa0.refresh), retry: toPair(soa0.retry), expire: toPair(soa0.expire), minTtl: toPair(soa0.minTtl), ttl: fmtTtlField(soa0.ttl) })
+  const [ns, setNs] = useState(z.ns ?? [])
+  const [nsSel, setNsSel] = useState<string | null>(null)
+  const [nsAdd, setNsAdd] = useState(false)
+  const [xfer, setXfer] = useState(z.xfer ?? { allow: false, to: 'ns' as const, list: [] })
+  const [xIn, setXIn] = useState('')
+  const [err, setErr] = useState('')
+  const set = (p: Partial<SoaForm>) => setF((x) => ({ ...x, ...p }))
+  const primary = isPrimary(z)
+  const tabs = ['Ogólne', 'Adres startowy uwierzytelnienia (SOA)', 'Serwery nazw', z.reverse ? 'WINS-R' : 'WINS', 'Transfery stref', ...(z.ad ? ['Zabezpieczenia'] : [])]
+  const ok = () => {
+    const soa: DnsSoa = { serial: Number(f.serial), primary: dotted(f.primary.trim()), contact: dotted(f.contact.trim().replace('@', '.')), refresh: fromPair(f.refresh), retry: fromPair(f.retry), expire: fromPair(f.expire), minTtl: fromPair(f.minTtl), ttl: parseTtl(f.ttl) }
+    if (!/^\d+$/.test(f.serial.trim()) || soa.serial > 4294967295) return setErr('Numer seryjny musi być liczbą z zakresu od 0 do 4294967295.')
+    if (!f.primary.trim() || !f.contact.trim()) return setErr('Pola „Serwer podstawowy” i „Osoba odpowiedzialna” nie mogą być puste.')
+    for (const [k, l] of [['refresh', 'Interwał odświeżania'], ['retry', 'Interwał ponawiania prób'], ['expire', 'Wygasa po'], ['minTtl', 'Minimalny (domyślny) czas wygaśnięcia (TTL)']] as const) if (!Number.isFinite(soa[k]) || soa[k] <= 0) return setErr(`Wartość pola „${l}” jest nieprawidłowa. Wprowadź liczbę całkowitą większą od zera.`)
+    if (!Number.isFinite(soa.ttl)) return setErr('Czas wygaśnięcia (TTL) dla tego rekordu musi mieć format DDDDD:GG.MM.SS.')
+    const changed = (['primary', 'contact', 'refresh', 'retry', 'expire', 'minTtl', 'ttl'] as const).some((k) => soa[k] !== soa0[k])
+    // like the real console: any change of the SOA data raises the serial (unless the student changed it)
+    if (changed && soa.serial === soa0.serial) soa.serial++
+    // the Serwery nazw tab edits the NS records of the zone (this server's own NS record stays)
+    const nsRecs: DnsRecord[] = ns.map((n) => ({ name: '@', type: 'NS', data: n.fqdn }))
+    const records = [...z.records.filter((r) => !(r.type === 'NS' && r.data !== selfFqdn && r.name === '@')), ...nsRecs]
+    let nz: DnsZone = { ...z, dynamic: dyn, ns, xfer, records }
+    if (primary) nz = withSoa(nz, soa)
+    onOk(nz)
+    onClose()
+  }
+  return (
+    <>
+      <SvModal title={`Właściwości: ${z.name}`} wide buttons={<><OkCancel onOk={ok} onCancel={onClose} /><button className="w-btn" onClick={ok}>Zastosuj</button></>}>
+        <TabbedBodyAt tabs={tabs} start={tab}>
+          {(i) =>
+            i === 0 ? (
+              <>
+                <div className="sv-fillrow">
+                  <span>Stan: {primary ? 'Uruchomiona' : 'Nie załadowano'}</span>
+                  <Btn disabled={!primary}>Wstrzymaj</Btn>
+                </div>
+                <div className="sv-fillrow">
+                  <span>Typ: {zoneType(z)}</span>
+                  <Btn disabled>Zmień...</Btn>
+                </div>
+                <div className="sv-fillrow">
+                  <span>Replikacja: {z.ad ? SCOPES.find((s) => s[0] === (z.scope ?? 'domain'))?.[1] ?? 'Wszystkie serwery DNS w tej domenie' : 'Nie jest zintegrowana z usługą Active Directory'}</span>
+                  <Btn disabled>Zmień...</Btn>
+                </div>
+                {!z.ad && (
+                  <Field label="Nazwa pliku strefy:">
+                    <input className="w-input" readOnly value={`${z.name}.dns`} />
+                  </Field>
+                )}
+                {primary && (
+                  <>
+                    <p>Aktualizacje dynamiczne:</p>
+                    <select id="zp-dyn" className="w-input" value={dyn} onChange={(e) => setDyn(e.target.value as DnsZone['dynamic'])} aria-label="Aktualizacje dynamiczne">
+                      {(['none', 'nonsecure', ...(z.ad ? ['secure'] : [])] as DnsZone['dynamic'][]).map((k) => (
+                        <option key={k} value={k}>
+                          {DYN_SHORT[k]}
+                        </option>
+                      ))}
+                    </select>
+                    {dyn === 'nonsecure' && <p className="sv-sub">Zezwolenie na niezabezpieczone aktualizacje dynamiczne jest istotnym zagrożeniem bezpieczeństwa, ponieważ aktualizacje mogą być akceptowane z niezaufanych źródeł.</p>}
+                    <div className="sv-btnrow">
+                      <Btn disabled>Starzenie...</Btn>
+                    </div>
+                  </>
+                )}
+                {!primary && <p>Serwery główne: {(z.masters ?? []).join(', ')}</p>}
+              </>
+            ) : i === 1 ? (
+              primary ? (
+                <>
+                  <label className="w-field row sv-f sv-soa">
+                    Numer seryjny:
+                    <span className="sv-fillrow">
+                      <input id="soa-serial" className="w-input" inputMode="numeric" value={f.serial} onChange={(e) => set({ serial: e.target.value })} />
+                      <Btn onClick={() => set({ serial: String((Number(f.serial) || 0) + 1) })}>Zwiększ</Btn>
+                    </span>
+                  </label>
+                  <label className="w-field row sv-f sv-soa">
+                    Serwer podstawowy:
+                    <span className="sv-fillrow">
+                      <input id="soa-primary" className="w-input" autoCapitalize="off" spellCheck={false} value={f.primary} onChange={(e) => set({ primary: e.target.value })} />
+                      <Btn disabled>Przeglądaj...</Btn>
+                    </span>
+                  </label>
+                  <label className="w-field row sv-f sv-soa">
+                    Osoba odpowiedzialna:
+                    <span className="sv-fillrow">
+                      <input id="soa-contact" className="w-input" autoCapitalize="off" spellCheck={false} value={f.contact} onChange={(e) => set({ contact: e.target.value })} />
+                      <Btn disabled>Przeglądaj...</Btn>
+                    </span>
+                  </label>
+                  <Interval id="soa-refresh" label="Interwał odświeżania:" v={f.refresh} onChange={(v) => set({ refresh: v })} />
+                  <Interval id="soa-retry" label="Interwał ponawiania prób:" v={f.retry} onChange={(v) => set({ retry: v })} />
+                  <Interval id="soa-expire" label="Wygasa po:" v={f.expire} onChange={(v) => set({ expire: v })} />
+                  <Interval id="soa-minttl" label="Minimalny (domyślny) czas wygaśnięcia (TTL):" v={f.minTtl} onChange={(v) => set({ minTtl: v })} />
+                  <label className="w-field row sv-f sv-soa">
+                    Czas wygaśnięcia (TTL) dla tego rekordu:
+                    <span className="sv-fillrow">
+                      <input id="soa-ttl" className="w-input" value={f.ttl} onChange={(e) => set({ ttl: e.target.value })} />
+                      <span className="sv-sub">DDDDD:GG.MM.SS</span>
+                    </span>
+                  </label>
+                </>
+              ) : (
+                <p className="sv-sub">{NOT_LOADED}.</p>
+              )
+            ) : i === 2 ? (
+              <>
+                <p>Aby dodać serwery nazw do listy, kliknij przycisk Dodaj.</p>
+                <p>Serwery nazw:</p>
+                <div className="sv-lb" style={{ height: 100 }} role="listbox" aria-label="Serwery nazw">
+                  <div style={{ display: 'flex', gap: 16, fontWeight: 600 }}>
+                    <span style={{ flex: 1 }}>W pełni kwalifikowana nazwa domeny (FQDN) serwera</span>
+                    <span style={{ width: 120 }}>Adres IP</span>
+                  </div>
+                  {[{ fqdn: selfFqdn, ip: selfIp }, ...ns].map((n, k) => (
+                    <div key={n.fqdn} role="option" aria-selected={nsSel === n.fqdn} className={nsSel === n.fqdn ? 'on' : ''} onClick={() => k > 0 && setNsSel(n.fqdn)} style={{ display: 'flex', gap: 16 }}>
+                      <span style={{ flex: 1 }}>{n.fqdn}</span>
+                      <span style={{ width: 120 }}>[{n.ip}]</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="sv-btnrow">
+                  <Btn onClick={() => setNsAdd(true)}>Dodaj...</Btn>
+                  <Btn disabled>Edytuj...</Btn>
+                  <Btn disabled={!nsSel} onClick={() => (setNs(ns.filter((n) => n.fqdn !== nsSel)), setNsSel(null))}>
+                    Usuń
+                  </Btn>
+                </div>
+                <p className="sv-sub">* Reprezentuje adres IP pobrany w wyniku zapytania DNS i może nie być rzeczywistym rekordem przechowywanym w tej strefie.</p>
+              </>
+            ) : i === 4 ? (
+              <>
+                <p>Transfer strefy wysyła kopię strefy do serwerów, które o nią poproszą.</p>
+                <Chk on={xfer.allow} onChange={(v) => setXfer({ ...xfer, allow: v })}>
+                  Zezwalaj na transfery stref:
+                </Chk>
+                <div className="sv-ind">
+                  <Radio name="xf" disabled={!xfer.allow} on={xfer.to === 'any'} onChange={() => setXfer({ ...xfer, to: 'any' })}>
+                    Do dowolnego serwera
+                  </Radio>
+                  <Radio name="xf" disabled={!xfer.allow} on={xfer.to === 'ns'} onChange={() => setXfer({ ...xfer, to: 'ns' })}>
+                    Tylko do serwerów wymienionych na karcie Serwery nazw
+                  </Radio>
+                  <Radio name="xf" disabled={!xfer.allow} on={xfer.to === 'list'} onChange={() => setXfer({ ...xfer, to: 'list' })}>
+                    Tylko do następujących serwerów
+                  </Radio>
+                  {xfer.allow && xfer.to === 'list' && (
+                    <>
+                      <div className="sv-lb" style={{ height: 60 }}>
+                        {xfer.list.map((x) => (
+                          <div key={x}>{x}</div>
+                        ))}
+                      </div>
+                      <div className="sv-fillrow">
+                        <input id="xf-ip" className="w-input" inputMode="decimal" value={xIn} placeholder="Adres IP serwera pomocniczego" onChange={(e) => setXIn(e.target.value)} />
+                        <Btn onClick={() => ipToInt(xIn.trim()) !== null && (setXfer({ ...xfer, list: [...xfer.list.filter((y) => y !== xIn.trim()), xIn.trim()] }), setXIn(''))}>Dodaj</Btn>
+                      </div>
+                    </>
+                  )}
+                </div>
+                <p className="sv-sub">Aby określić serwery pomocnicze, które mają być powiadamiane o aktualizacjach strefy, kliknij przycisk Powiadom.</p>
+                <div className="sv-btnrow">
+                  <Btn disabled={!xfer.allow}>Powiadom...</Btn>
+                </div>
+              </>
+            ) : (
+              <p className="sv-sub">{i === 3 ? 'Wyszukiwanie WINS nie jest używane w zadaniach egzaminacyjnych; w symulatorze pozostaje wyłączone.' : 'Uprawnienia strefy zintegrowanej z usługą Active Directory pozostają domyślne.'}</p>
+            )
+          }
+        </TabbedBodyAt>
+        {err && (
+          <p className="sv-err" role="alert">
+            {err}
+          </p>
+        )}
+      </SvModal>
+      {nsAdd && <NsAdd onClose={() => setNsAdd(false)} onOk={(n) => setNs([...ns.filter((x) => x.fqdn !== n.fqdn), n])} />}
+    </>
+  )
+}
+
+/** TabbedBody that can open on a given tab (SOA record → the SOA tab) */
+function TabbedBodyAt({ tabs, start, children }: { tabs: string[]; start: number; children: (i: number) => ReactNode }) {
+  const [i, setI] = useState(start)
+  return (
+    <>
+      <div className="w-tabs" role="tablist">
+        {tabs.map((t, k) => (
+          <button key={t} role="tab" aria-selected={i === k} className={i === k ? 'on' : ''} onClick={() => setI(k)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div className="sv-tabpage">{children(i)}</div>
+    </>
+  )
+}
+
+function NsAdd({ onClose, onOk }: { onClose: () => void; onOk: (n: { fqdn: string; ip: string }) => void }) {
+  const [fqdn, setFqdn] = useState('')
+  const [ip, setIp] = useState('')
+  const [err, setErr] = useState('')
+  const ok = () => {
+    if (!fqdn.trim()) return setErr('Wprowadź w pełni kwalifikowaną nazwę domeny (FQDN) serwera.')
+    if (ipToInt(ip.trim()) === null) return setErr('Wprowadź prawidłowy adres IP serwera.')
+    onOk({ fqdn: dotted(fqdn.trim()), ip: ip.trim() })
+    onClose()
+  }
+  return (
+    <SvModal title="Nowy rekord serwera nazw" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+      <p>Wprowadź nazwę serwera i co najmniej jeden adres IP.</p>
+      <p>W pełni kwalifikowana nazwa domeny (FQDN) serwera:</p>
+      <div className="sv-fillrow">
+        <input id="ns-fqdn" className="w-input" autoCapitalize="off" spellCheck={false} value={fqdn} onChange={(e) => setFqdn(e.target.value)} />
+        <Btn disabled>Rozpoznaj</Btn>
+      </div>
+      <p>Adresy IP tego rekordu NS:</p>
+      <input id="ns-ip" className="w-input" inputMode="decimal" placeholder="<Kliknij tutaj, aby dodać adres IP>" value={ip} onChange={(e) => setIp(e.target.value)} />
+      {err && <p className="sv-err">{err}</p>}
     </SvModal>
   )
 }

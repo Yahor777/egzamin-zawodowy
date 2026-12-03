@@ -169,7 +169,7 @@ net use P: /delete # отключение
 
 ## 8. Квоты
 
-Квота ограничивает размер папки. **Twardy przydział** не даёт записать больше лимита, **miękki** только отмечает превышение. В консоли `fsrm.msc` используй **Zarządzanie przydziałami**; для запрета типов файлов — **Zarządzanie osłanianiem plików**.
+Квота ограничивает размер папки. **Przydział sztywny** не даёт записать больше лимита, **elastyczny** только отмечает превышение. В консоли `fsrm.msc` используй **Zarządzanie przydziałami**; для запрета типов файлов — **Zarządzanie osłonami plików**.
 
 <!-- e2:cmd:fsrm -->
 ```cmd

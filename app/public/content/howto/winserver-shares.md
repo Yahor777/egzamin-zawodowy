@@ -92,11 +92,11 @@ Remove-SmbShare -Name Dane -Force
 **Квота** (*Zarządzanie przydziałami → Przydziały → Utwórz przydział…*):
 
 * *Ścieżka przydziału*: папка (например `C:\Dane`).
-* «**Utwórz przydział na ścieżce**» — одна квота на папку; «**Automatycznie zastosuj szablon i utwórz przydziały dla istniejących i nowych podfolderów**» — отдельная квота каждому подкаталогу (папки пользователей).
-* «Pochodzi od tego szablonu» (например **Limit 100 MB**; *Szablony przydziałów* — готовые: Limit 100 MB, Limit 200 MB z raportami dla użytkownika, Rozszerzony limit 250 MB, Monitorowanie udziału 500 MB …) или «**Zdefiniuj niestandardowe właściwości**»: *Limit* + **Limit twardy** (блокирует) / **Limit miękki** (только отчёт).
+* «**Utwórz przydział w ścieżce**» — одна квота на папку; «**Automatycznie zastosuj szablon i utwórz przydziały dla istniejących i nowych podfolderów**» — отдельная квота каждому подкаталогу (папки пользователей).
+* «**Utwórz właściwości pochodne od tego szablonu przydziału (zalecane)**» (например **100 MB Limit**; встроенные шаблоны *Szablony przydziałów* и в польской системе называются по-английски: 10 GB Limit, 100 MB Limit, 2 GB Limit, 200 MB Limit Reports to User, 200 MB Limit with 50 MB Extension, 250 MB Extended Limit, Monitor 500 MB Share …) или «**Zdefiniuj właściwości niestandardowe przydziału**» → кнопка *Właściwości niestandardowe…*: *Limit* + **Przydział sztywny** (блокирует) / **Przydział elastyczny** (только отчёт). После *Utwórz* система предложит *Zapisz właściwości niestandardowe jako szablon*.
 * Клиент превышает жёсткий лимит → **«Brak wystarczającej ilości miejsca na dysku»**. Мягкий лимит запись пропускает.
 
-**Экран файлов** (*Zarządzanie osłanianiem plików → Osłony plików → Utwórz osłonę pliku…*): папка, шаблон (*Zablokuj pliki audio i wideo*, *Zablokuj pliki wykonywalne*…) или своё: **Osłanianie aktywne** (блокирует — клиент видит «Odmowa dostępu») / **pasywne** (только журнал), галочки групп (*Pliki audio i wideo*, *Pliki wykonywalne*, *Pliki obrazów*…).
+**Экран файлов** (*Zarządzanie osłonami plików → Osłony plików → Utwórz osłonę plików…*): папка, шаблон (*Blokuj pliki audio i wideo*, *Blokuj pliki wykonywalne*…) или *Zdefiniuj właściwości niestandardowe osłony plików* → *Właściwości niestandardowe…*: **Aktywne osłanianie** (блокирует — клиент видит «Odmowa dostępu») / **Pasywne osłanianie** (только журнал), галочки групп (*Pliki audio i wideo*, *Pliki wykonywalne*, *Pliki obrazów*…).
 
 ```
 dirquota quota add /Path:C:\Dane /Limit:100mb /Type:Hard

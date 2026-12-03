@@ -241,7 +241,10 @@ function pingJob(ctx: ShellCtx, args: string[]): ExecResult {
   if (!target) return { out: L(...PING_USAGE), state: st }
   const ip = resolveName(st, n, target)
   if (!ip) return { out: L(`Żądanie ping nie może znaleźć hosta ${target}. Sprawdź nazwę i ponów próbę.`), state: st }
-  const head = ip === target ? `Badanie ${ip} z ${size} bajtami danych:` : `Badanie ${target} [${ip}] z ${size} bajtami danych:`
+  // like the real ping: a DNS name is shown as the canonical name the server answered (an alias → its host)
+  const canon = ip !== target && n.bench ? dnsLookup(n.bench.model, n.bench.key, target) : null
+  const shown = canon?.ok && canon.name ? canon.name : target
+  const head = ip === target ? `Badanie ${ip} z ${size} bajtami danych:` : `Badanie ${shown} [${ip}] z ${size} bajtami danych:`
   let sent = 0
   let recv = 0
   let lost = 0

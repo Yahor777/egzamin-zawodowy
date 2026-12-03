@@ -195,7 +195,7 @@ function setNtfsOnlyRows(st: PcState, path: string, rows: ReturnType<typeof aclR
   ok('soft quota does not block', /utworzony/.test(o), o)
   // auto-apply template to subfolders
   s.server = makeFolder(s.server!, 'C:\\Home\\jan')
-  s.server = addAutoQuota(s.server, 'C:\\Home', 'Limit 100 MB')
+  s.server = addAutoQuota(s.server, 'C:\\Home', '100 MB Limit')
   s.server = shareFolder(s.server, { name: 'Home', path: 'C:\\Home', perms: [{ who: EVERYONE, type: 'allow', level: 'full' }] })
   r = connectUnc(B(s), s.pc!, '\\\\192.168.5.1\\Home', cred)
   ok('auto quota: 150 MB into subfolder jan fails', r.ok && r.o !== null && !rWrite(r.o, 'jan\\big.bin', '', 150 * MB).ok)

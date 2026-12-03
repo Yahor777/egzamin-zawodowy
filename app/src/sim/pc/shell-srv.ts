@@ -2,7 +2,7 @@
 import { ipToInt, type PcState } from '../net'
 import { clientGpo, joinDomain, type NetKey } from '../domain'
 import { BatchRun } from './batch'
-import { addPtr, dnsOf, dotted, newZone, recData, resolveIp, resolveName, reverseZoneName, serverIp } from './dns'
+import { addPtr, bumpSerial, dnsOf, dotted, newZone, recData, resolveIp, resolveName, reverseZoneName, serverIp } from './dns'
 import { gpoLinks, gpoOf } from './gpo'
 import { hasRole, isServer, srv, withSrv } from './server'
 import { psParams, table, type ExecResult, type Line, type ShellCtx } from './shell'
@@ -107,7 +107,7 @@ export function serverCmd(ctx: ShellCtx, t: string[], ps: boolean): ExecResult |
       if (!nm || !data) return err('Brak wymaganego parametru (Name, IPv4Address / HostNameAlias / PtrDomainName).')
       if (kind === 'A' && ipToInt(data) === null) return err(`Nieprawidłowy adres IPv4: ${data}.`)
       if (z.records.some((r) => r.name.toLowerCase() === nm.toLowerCase() && r.type === kind && (kind === 'CNAME' || r.data === data))) return err(`Rekord zasobu już istnieje (${nm}).`)
-      let zones = dnsOf(st).zones.map((x) => (x === z ? { ...x, records: [...x.records, { name: nm, type: kind, data: kind === 'A' ? data : dotted(data), ts: 'statyczny' }] } : x))
+      let zones = dnsOf(st).zones.map((x) => (x === z ? bumpSerial({ ...x, records: [...x.records, { name: nm, type: kind, data: kind === 'A' ? data : dotted(data), ts: 'statyczna' }] }) : x))
       if (kind === 'A' && p.createptr) zones = addPtr(zones, `${nm}.${z.name}`, data).zones
       return ok([], setDns(st, (d) => ({ ...d, zones })))
     }

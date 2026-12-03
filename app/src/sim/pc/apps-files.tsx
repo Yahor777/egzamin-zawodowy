@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { NtAce, NtAcl, SmbShare } from '../net'
 import { driveOnline, mappedDrives, parseUnc, resolveHost, connectUnc, type Principal, type Cred } from './smb'
 import {
-  ADMINS, EVERYONE, FILE_GROUPS, FULL, GB, MB, MODIFY, RIGHTS, RX, SCREEN_TEMPLATES, SHARE_LEVELS,
+  ADMINS, EVERYONE, FILE_GROUPS, FSRM_TPL_NOTES, FULL, GB, MB, MODIFY, RIGHTS, RX, SCREEN_TEMPLATES, SHARE_LEVELS,
   addAutoQuota, addQuota, addScreen, aclRows, allPrincipals, bitsText, createShare, effAcl, fmtSize, fsrmOf, grantNtfs, has,
   inheritedFrom, ntfsBits, ownAcl, quotaInstances, removeShare, resolvePrincipal, setExplicitRows, setFsrm, setOwnAcl, shareNameError, tokenFor, userShares, usedUnder, whoLabel, type AclRow,
 } from './smb'
@@ -1071,8 +1071,15 @@ export function FsProps({ arg = '', close }: WinProps) {
 }
 
 // ================================================================== FSRM console
+// Labels as on a Polish Windows Server 2022 (ZSE Rzeszów, lekcja 10): «Tworzenie przydziału», «Przydział sztywny / elastyczny»,
+// «Utwórz właściwości pochodne od tego szablonu przydziału (zalecane)»; the built-in templates keep their English names.
 type FDlg = { k: 'quota'; edit?: string } | { k: 'screen' } | { k: 'tpl' }
-const unitMul: Record<string, number> = { KB: 1024, MB: MB, GB: GB }
+const unitMul: Record<string, number> = { KB: 1024, MB: MB, GB: GB, TB: 1024 * GB }
+const SCREEN_ACTIVE = 'Aktywne osłanianie: nie zezwalaj użytkownikom na zapisywanie nieautoryzowanych plików'
+const SCREEN_PASSIVE = 'Pasywne osłanianie: zezwalaj użytkownikom na zapisywanie plików (używane do monitorowania)'
+const QUOTA_HARD = 'Przydział sztywny: nie zezwalaj użytkownikom na przekraczanie limitu'
+const QUOTA_SOFT = 'Przydział elastyczny: zezwalaj użytkownikom na przekraczanie limitu (używane do monitorowania)'
+const qType = (hard: boolean) => (hard ? 'Sztywny' : 'Elastyczny')
 
 export function Fsrm(_p: WinProps) {
   const api = usePc()
@@ -1089,10 +1096,12 @@ export function Fsrm(_p: WinProps) {
     { id: 'qt', label: 'Szablony przydziałów', icon: <IcFolder size={14} />, depth: 2 },
     { id: 'screen', label: 'Zarządzanie osłonami plików', icon: <IcFolder size={14} />, depth: 1 },
     { id: 's', label: 'Osłony plików', icon: <IcFolder size={14} />, depth: 2 },
+    { id: 'se', label: 'Wyjątki osłon plików', icon: <IcFolder size={14} />, depth: 2 },
     { id: 'st', label: 'Szablony osłon plików', icon: <IcFolder size={14} />, depth: 2 },
     { id: 'sg', label: 'Grupy plików', icon: <IcFolder size={14} />, depth: 2 },
     { id: 'rep', label: 'Zarządzanie raportami magazynowania', icon: <IcFolder size={14} />, depth: 1 },
     { id: 'cls', label: 'Zarządzanie klasyfikacją', icon: <IcFolder size={14} />, depth: 1 },
+    { id: 'tasks', label: 'Zadania zarządzania plikami', icon: <IcFolder size={14} />, depth: 1 },
   ]
   const go = (n: string) => (setNode(n), setSel(null))
   const quotas = quotaInstances(st)
@@ -1100,8 +1109,13 @@ export function Fsrm(_p: WinProps) {
     if ((await show('Menedżer zasobów serwera plików', `Czy na pewno chcesz usunąć przydział dla ścieżki „${path}”?`, 'warn', ['Tak', 'Nie'])) === 'Tak') api.update((s) => setFsrm(s, (x) => ({ ...x, quotas: x.quotas.filter((q) => low(q.path) !== low(path)), auto: x.auto.filter((q) => low(q.path) !== low(path)) })))
   }
   const delScreen = async (path: string) => {
-    if ((await show('Menedżer zasobów serwera plików', `Czy na pewno chcesz usunąć osłonę pliku dla ścieżki „${path}”?`, 'warn', ['Tak', 'Nie'])) === 'Tak') api.update((s) => setFsrm(s, (x) => ({ ...x, screens: x.screens.filter((q) => low(q.path) !== low(path)) })))
+    if ((await show('Menedżer zasobów serwera plików', `Czy na pewno chcesz usunąć osłonę plików dla ścieżki „${path}”?`, 'warn', ['Tak', 'Nie'])) === 'Tak') api.update((s) => setFsrm(s, (x) => ({ ...x, screens: x.screens.filter((q) => low(q.path) !== low(path)) })))
   }
+  const qNode: MenuItem[] = [{ label: 'Utwórz przydział...', onClick: () => setDlg({ k: 'quota' }) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }]
+  const tNode: MenuItem[] = [{ label: 'Utwórz szablon przydziału...', onClick: () => setDlg({ k: 'tpl' }) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }]
+  const sNode: MenuItem[] = [{ label: 'Utwórz osłonę plików...', onClick: () => setDlg({ k: 'screen' }) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }]
+  const nodeMenu = (id: string): MenuItem[] =>
+    id === 'q' || id === 'quota' ? qNode : id === 'qt' ? tNode : id === 's' || id === 'screen' ? sNode : id === 'se' ? [{ label: 'Utwórz wyjątek osłony plików...', disabled: true }] : id === 'st' ? [{ label: 'Utwórz szablon osłony plików...', disabled: true }] : id === 'sg' ? [{ label: 'Utwórz grupę plików...', disabled: true }] : []
   const actions = (
     <>
       {(node === 'q' || node === 'quota') && (
@@ -1127,7 +1141,7 @@ export function Fsrm(_p: WinProps) {
       {(node === 's' || node === 'screen') && (
         <>
           <div className="mmc-act-g">Osłony plików</div>
-          <Act onClick={() => setDlg({ k: 'screen' })}>Utwórz osłonę pliku...</Act>
+          <Act onClick={() => setDlg({ k: 'screen' })}>Utwórz osłonę plików...</Act>
           {sel?.startsWith('s:') && <Act onClick={() => void delScreen(sel.slice(2))}>Usuń</Act>}
         </>
       )}
@@ -1135,33 +1149,33 @@ export function Fsrm(_p: WinProps) {
   )
   const qMenu = (path: string): MenuItem[] => [{ label: 'Edytuj właściwości przydziału...', bold: true, onClick: () => setDlg({ k: 'quota', edit: path }) }, { label: 'Usuń', onClick: () => void delQuota(path) }]
   return (
-    <Mmc title="Menedżer zasobów serwera plików" nodes={nodes} cur={node} onNode={go} actions={actions}>
+    <Mmc title="Menedżer zasobów serwera plików" nodes={nodes} cur={node} onNode={go} actions={actions} nodeMenu={nodeMenu}>
       {(node === 'q' || node === 'quota') && (
         <ListView
-          cols={['Ścieżka przydziału', 'Procent użycia', 'Limit', 'Typ przydziału', 'Szablon źródłowy']}
-          rows={quotas.map((q) => ({ key: `q:${q.path}`, icon: <IcFolder size={16} />, cells: [q.path, `${Math.min(100, Math.round((100 * usedUnder(st, q.path)) / q.limit))}%`, fmtSize(q.limit), q.hard ? 'Twardy' : 'Miękki', q.template ?? ''], menu: qMenu(q.path) }))}
+          cols={['Ścieżka przydziału', '% użycia', 'Limit', 'Typ przydziału', 'Szablon źródłowy', 'Dopasuj szablon', 'Opis']}
+          rows={quotas.map((q) => ({ key: `q:${q.path}`, icon: <IcFolder size={16} />, cells: [q.path, `${Math.min(100, Math.round((100 * usedUnder(st, q.path)) / q.limit))}%`, fmtSize(q.limit), qType(q.hard), q.template ?? '', q.template ? 'Tak' : 'Nie', ''], menu: qMenu(q.path) }))}
           sel={sel}
           onSel={setSel}
           onOpen={(k) => setDlg({ k: 'quota', edit: k.slice(2) })}
-          onBlankMenu={[{ label: 'Utwórz przydział...', onClick: () => setDlg({ k: 'quota' }) }]}
+          onBlankMenu={qNode}
         />
       )}
       {node === 'qt' && (
-        <ListView cols={['Nazwa szablonu', 'Limit', 'Typ przydziału']} rows={f.templates.map((t) => ({ key: `t:${t.name}`, icon: <IcFolder size={16} />, cells: [t.name, fmtSize(t.limit), t.hard ? 'Twardy' : 'Miękki'], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={[{ label: 'Utwórz szablon przydziału...', onClick: () => setDlg({ k: 'tpl' }) }]} />
+        <ListView cols={['Szablon przydziału', 'Limit', 'Typ przydziału', 'Opis']} rows={f.templates.map((t) => ({ key: `t:${t.name}`, icon: <IcFolder size={16} />, cells: [t.name, fmtSize(t.limit), qType(t.hard), ''], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={tNode} />
       )}
       {(node === 's' || node === 'screen') && (
         <ListView
-          cols={['Ścieżka osłony pliku', 'Typ osłony', 'Grupy plików', 'Szablon źródłowy']}
-          rows={f.screens.map((s) => ({ key: `s:${s.path}`, icon: <IcFolder size={16} />, cells: [s.path, s.active ? 'Aktywna' : 'Pasywna', s.groups.join(', '), s.template ?? ''], menu: [{ label: 'Usuń', onClick: () => void delScreen(s.path) }] }))}
+          cols={['Ścieżka osłony plików', 'Typ osłaniania', 'Grupy plików', 'Szablon źródłowy']}
+          rows={f.screens.map((s) => ({ key: `s:${s.path}`, icon: <IcFolder size={16} />, cells: [s.path, s.active ? 'Aktywne' : 'Pasywne', s.groups.join(', '), s.template ?? ''], menu: [{ label: 'Usuń', onClick: () => void delScreen(s.path) }] }))}
           sel={sel}
           onSel={setSel}
           onOpen={() => {}}
-          onBlankMenu={[{ label: 'Utwórz osłonę pliku...', onClick: () => setDlg({ k: 'screen' }) }]}
+          onBlankMenu={sNode}
         />
       )}
-      {node === 'st' && <ListView cols={['Nazwa szablonu', 'Typ osłony', 'Grupy plików']} rows={SCREEN_TEMPLATES.map((t) => ({ key: `st:${t.name}`, icon: <IcFolder size={16} />, cells: [t.name, t.active ? 'Aktywna' : 'Pasywna', t.groups.join(', ')], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={[]} />}
-      {node === 'sg' && <ListView cols={['Nazwa grupy plików', 'Pliki do uwzględnienia']} rows={FILE_GROUPS.map((g) => ({ key: `g:${g.name}`, icon: <IcFolder size={16} />, cells: [g.name, g.ext.map((e) => `*.${e}`).join(', ')], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={[]} />}
-      {(node === 'root' || node === 'rep' || node === 'cls') && <p className="mmc-empty">{node === 'root' ? 'Wybierz węzeł w drzewie konsoli: Zarządzanie przydziałami lub Zarządzanie osłanianiem plików.' : 'Brak elementów do wyświetlenia w tym widoku.'}</p>}
+      {node === 'st' && <ListView cols={['Szablon osłony plików', 'Typ osłaniania', 'Grupy plików']} rows={SCREEN_TEMPLATES.map((t) => ({ key: `st:${t.name}`, icon: <IcFolder size={16} />, cells: [t.name, t.active ? 'Aktywne' : 'Pasywne', t.groups.join(', ')], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={nodeMenu('st')} />}
+      {node === 'sg' && <ListView cols={['Grupa plików', 'Pliki do uwzględnienia', 'Pliki do wykluczenia']} rows={FILE_GROUPS.map((g) => ({ key: `g:${g.name}`, icon: <IcFolder size={16} />, cells: [g.name, g.ext.map((e) => `*.${e}`).join(', '), ''], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={nodeMenu('sg')} />}
+      {(node === 'root' || node === 'rep' || node === 'cls' || node === 'tasks' || node === 'se') && <p className="mmc-empty">{node === 'root' ? 'Wybierz węzeł w drzewie konsoli: Zarządzanie przydziałami lub Zarządzanie osłonami plików.' : 'Brak elementów do wyświetlenia w tym widoku.'}</p>}
       {dlg?.k === 'quota' && <QuotaDlg edit={dlg.edit} onClose={() => setDlg(null)} />}
       {dlg?.k === 'screen' && <ScreenDlg onClose={() => setDlg(null)} />}
       {dlg?.k === 'tpl' && <TplDlg onClose={() => setDlg(null)} />}
@@ -1175,11 +1189,127 @@ function SizeInput({ n, unit, onN, onUnit }: { n: string; unit: string; onN: (v:
     <span className="sz-in">
       <input className="w-input" id="q-limit" type="number" min={0} step="any" style={{ width: 90 }} value={n} onChange={(e) => onN(e.target.value)} aria-label="Limit" />{' '}
       <select className="w-input" aria-label="Jednostka" value={unit} onChange={(e) => onUnit(e.target.value)}>
-        {['KB', 'MB', 'GB'].map((u) => (
+        {['KB', 'MB', 'GB', 'TB'].map((u) => (
           <option key={u}>{u}</option>
         ))}
       </select>
     </span>
+  )
+}
+
+const NotifTable = () => (
+  <fieldset className="w-group">
+    <legend>Progi powiadomień</legend>
+    <table className="fw-table" aria-label="Progi powiadomień">
+      <thead>
+        <tr>
+          <th>Próg</th>
+          <th>Adres e-mail</th>
+          <th>Dziennik zdarzeń</th>
+          <th>Polecenie</th>
+          <th>Raport</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colSpan={5} className="sv-sub">
+            Brak progów powiadomień — do działania limitu nie są potrzebne.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div className="sv-btnrow">
+      <Btn disabled>Dodaj...</Btn>
+      <Btn disabled>Edytuj...</Btn>
+      <Btn disabled>Usuń</Btn>
+    </div>
+  </fieldset>
+)
+
+/** «Właściwości przydziału dla <ścieżka>» (button «Właściwości niestandardowe...») */
+function QuotaCustom({ path, n, unit, hard, onClose, onOk }: { path: string; n: string; unit: string; hard: boolean; onClose: () => void; onOk: (n: string, unit: string, hard: boolean) => void }) {
+  const api = usePc()
+  const tpls = fsrmOf(api.state).templates
+  const [vn, setN] = useState(n)
+  const [vu, setU] = useState(unit)
+  const [vh, setH] = useState(hard)
+  const [copy, setCopy] = useState(tpls[0]?.name ?? '')
+  const [desc, setDesc] = useState('')
+  const copyTpl = () => {
+    const t = tpls.find((x) => x.name === copy)
+    if (!t) return
+    const u = t.limit >= GB ? 'GB' : 'MB'
+    setN(String(+(t.limit / unitMul[u]).toFixed(2)))
+    setU(u)
+    setH(t.hard)
+  }
+  return (
+    <SvModal wide title={`Właściwości przydziału dla ${path || '…'}`} buttons={<OkCancel onOk={() => (onOk(vn, vu, vh), onClose())} onCancel={onClose} />}>
+      <p>Kopiuj właściwości z szablonu przydziału (opcjonalnie):</p>
+      <div className="sv-fillrow">
+        <Sel value={copy} onChange={setCopy} options={tpls.map((x) => x.name)} />
+        <Btn onClick={copyTpl}>Kopiuj</Btn>
+      </div>
+      <fieldset className="w-group">
+        <legend>Ustawienia</legend>
+        <label className="w-field row sv-f">
+          Ścieżka przydziału:
+          <input className="w-input" readOnly value={path} />
+        </label>
+        <label className="w-field row sv-f">
+          Opis (opcjonalnie):
+          <input className="w-input" value={desc} onChange={(e) => setDesc(e.target.value)} />
+        </label>
+      </fieldset>
+      <fieldset className="w-group">
+        <legend>Limit miejsca</legend>
+        <label className="w-field row sv-f">
+          Limit: <SizeInput n={vn} unit={vu} onN={setN} onUnit={setU} />
+        </label>
+        <Radio name="qh" on={vh} onChange={() => setH(true)}>
+          {QUOTA_HARD}
+        </Radio>
+        <Radio name="qh" on={!vh} onChange={() => setH(false)}>
+          {QUOTA_SOFT}
+        </Radio>
+      </fieldset>
+      <NotifTable />
+      <Chk on={false} onChange={() => {}}>
+        Wyłącz przydział
+      </Chk>
+    </SvModal>
+  )
+}
+
+/** «Zapisywanie właściwości niestandardowych jako szablonu» — shown after «Utwórz» with custom properties */
+function SaveAsTpl({ onClose, onOk }: { onClose: () => void; onOk: (name: string | null) => void }) {
+  const api = usePc()
+  const [save, setSave] = useState(true)
+  const [name, setName] = useState('')
+  const [err, setErr] = useState('')
+  const ok = () => {
+    if (save && !name.trim()) return setErr('Wprowadź nazwę szablonu.')
+    if (save && fsrmOf(api.state).templates.some((t) => low(t.name) === low(name.trim()))) return setErr('Szablon o tej nazwie już istnieje.')
+    onOk(save ? name.trim() : null)
+    onClose()
+  }
+  return (
+    <SvModal title="Zapisywanie właściwości niestandardowych jako szablonu" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+      <p>Jeśli planujesz tworzyć inne przydziały z właściwościami niestandardowymi tego przydziału, zaleca się zapisanie tych właściwości jako szablonu przydziału.</p>
+      <p>Czy chcesz zapisać szablon przydziału?</p>
+      <Radio name="sat" on={save} onChange={() => setSave(true)}>
+        Zapisz właściwości niestandardowe jako szablon
+      </Radio>
+      <p className="sv-sub sv-ind">Spowoduje to utworzenie nowego szablonu przydziału, a następnie zastosowanie szablonu do nowego przydziału.</p>
+      <label className="w-field row sv-f sv-ind">
+        Nazwa szablonu:
+        <input id="sat-name" className="w-input" disabled={!save} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <Radio name="sat" on={!save} onChange={() => setSave(false)}>
+        Zapisz nowy przydział niestandardowy bez tworzenia szablonu
+      </Radio>
+      {err && <p className="sv-err">{err}</p>}
+    </SvModal>
   )
 }
 
@@ -1191,80 +1321,155 @@ function QuotaDlg({ edit, onClose }: { edit?: string; onClose: () => void }) {
   const [path, setPath] = useState(edit ?? '')
   const [auto, setAuto] = useState(false)
   const [useTpl, setUseTpl] = useState(ex ? !!ex.template : true)
-  const [tpl, setTpl] = useState(ex?.template ?? f.templates[0]?.name ?? '')
+  const [tpl, setTpl] = useState(ex?.template ?? f.templates.find((t) => t.name === '100 MB Limit')?.name ?? f.templates[0]?.name ?? '')
   const [n, setN] = useState(ex ? String(+(ex.limit / (ex.limit >= GB ? GB : MB)).toFixed(2)) : '100')
   const [unit, setUnit] = useState(ex && ex.limit >= GB ? 'GB' : 'MB')
   const [hard, setHard] = useState(ex?.hard ?? true)
+  const [custom, setCustom] = useState(false)
+  const [ask, setAsk] = useState(false)
   const [err, setErr] = useState('')
   const t = f.templates.find((x) => x.name === tpl)
   const size = useTpl ? t?.limit : Math.round(Number(n) * unitMul[unit])
   const isHard = useTpl ? !!t?.hard : hard
-  const submit = () => {
-    const p = path.trim().replace(/\\$/, '') || path.trim()
-    const abs = resolvePath('C:\\', p)
-    if (!p || !isDir(st, abs)) return setErr(`Ścieżka „${p || '…'}” nie istnieje. Wprowadź istniejący folder (np. C:\\Dane).`)
-    if (!size || size <= 0) return setErr('Wprowadź limit przydziału większy od zera.')
-    if (!edit && !auto && quotaInstances(st).some((q) => low(q.path) === low(abs))) return setErr(`Przydział dla ścieżki „${abs}” już istnieje. Edytuj istniejący przydział.`)
+  const abs = resolvePath('C:\\', path.trim().replace(/\\$/, '') || path.trim())
+  const validate = () => {
+    if (!path.trim() || !isDir(st, abs)) return `Ścieżka „${path.trim() || '…'}” nie istnieje. Wprowadź istniejący folder (np. C:\\Dane).`
+    if (!size || size <= 0) return 'Wprowadź limit przydziału większy od zera.'
+    if (!edit && !auto && quotaInstances(st).some((q) => low(q.path) === low(abs))) return `Przydział dla ścieżki „${abs}” już istnieje. Edytuj istniejący przydział.`
+    return ''
+  }
+  const commit = (saveAs: string | null) => {
+    if (!size) return
     api.update((s) => {
-      if (auto) {
-        let name = tpl
-        let n2 = s
-        if (!useTpl) {
-          name = `Niestandardowy ${fmtSize(size)} (${isHard ? 'twardy' : 'miękki'})`
-          n2 = setFsrm(n2, (x) => ({ ...x, templates: x.templates.some((q) => q.name === name) ? x.templates : [...x.templates, { name, limit: size, hard: isHard }] }))
-        }
-        return addAutoQuota(n2, abs, name)
+      let n2 = s
+      let name = useTpl ? tpl : saveAs
+      if (!useTpl && (saveAs || auto)) {
+        name = saveAs ?? `Niestandardowy ${fmtSize(size)} (${qType(isHard).toLowerCase()})`
+        const nm = name
+        n2 = setFsrm(n2, (x) => ({ ...x, templates: x.templates.some((q) => q.name === nm) ? x.templates : [...x.templates, { name: nm, limit: size, hard: isHard }] }))
       }
-      return addQuota(s, { path: abs, limit: size, hard: isHard, ...(useTpl ? { template: tpl } : {}) })
+      if (auto) return addAutoQuota(n2, abs, name!)
+      return addQuota(n2, { path: abs, limit: size, hard: isHard, ...(name ? { template: name } : {}) })
     })
     onClose()
   }
+  const submit = () => {
+    const e = validate()
+    if (e) return setErr(e)
+    if (!useTpl && !edit) return setAsk(true)
+    commit(null)
+  }
+  const notes = useTpl ? (FSRM_TPL_NOTES[tpl] ?? []) : []
   return (
-    <SvModal wide title={edit ? `Edytuj właściwości przydziału: ${edit}` : 'Tworzenie limitu przydziału'} buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel={edit ? 'OK' : 'Utwórz'} />}>
-      <label className="w-field row sv-f">
-        Ścieżka przydziału:
-        <input className="w-input" id="q-path" list="q-dirs" disabled={!!edit} value={path} onChange={(e) => setPath(e.target.value)} autoCapitalize="off" spellCheck={false} />
-        <datalist id="q-dirs">{(st.dirs ?? []).map((d) => <option key={d} value={d} />)}</datalist>
-      </label>
-      {!edit && (
-        <>
-          <Radio name="qa" on={!auto} onChange={() => setAuto(false)}>
-            Utwórz przydział na ścieżce
+    <>
+      <SvModal wide title={edit ? `Właściwości przydziału dla ${edit}` : 'Tworzenie przydziału'} buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel={edit ? 'OK' : 'Utwórz'} />}>
+        <label className="w-field row sv-f">
+          Ścieżka przydziału:
+          <span className="sv-fillrow">
+            <input className="w-input" id="q-path" list="q-dirs" disabled={!!edit} value={path} onChange={(e) => setPath(e.target.value)} autoCapitalize="off" spellCheck={false} />
+            <Btn disabled>Przeglądaj...</Btn>
+          </span>
+          <datalist id="q-dirs">{(st.dirs ?? []).map((d) => <option key={d} value={d} />)}</datalist>
+        </label>
+        {!edit && (
+          <>
+            <Radio name="qa" on={!auto} onChange={() => setAuto(false)}>
+              Utwórz przydział w ścieżce
+            </Radio>
+            <Radio name="qa" on={auto} onChange={() => setAuto(true)}>
+              Automatycznie zastosuj szablon i utwórz przydziały dla istniejących i nowych podfolderów
+            </Radio>
+          </>
+        )}
+        <fieldset className="w-group">
+          <legend>Właściwości przydziału</legend>
+          <p>Możesz użyć właściwości z szablonu przydziału albo zdefiniować właściwości niestandardowe przydziału.</p>
+          <p>Jak chcesz skonfigurować właściwości przydziału?</p>
+          <Radio name="qs" on={useTpl} onChange={() => setUseTpl(true)}>
+            Utwórz właściwości pochodne od tego szablonu przydziału (zalecane):
           </Radio>
-          <Radio name="qa" on={auto} onChange={() => setAuto(true)}>
-            Automatycznie zastosuj szablon i utwórz przydziały dla istniejących i nowych podfolderów
+          <Sel id="q-tpl" value={tpl} onChange={setTpl} options={f.templates.map((x) => x.name)} />
+          <Radio name="qs" on={!useTpl} onChange={() => setUseTpl(false)}>
+            Zdefiniuj właściwości niestandardowe przydziału
           </Radio>
-        </>
-      )}
-      <p>Jak chcesz skonfigurować właściwości przydziału?</p>
-      <Radio name="qs" on={useTpl} onChange={() => setUseTpl(true)}>
-        Wyprowadź właściwości z tego szablonu przydziału (zalecane):
-      </Radio>
-      <Sel id="q-tpl" value={tpl} onChange={setTpl} options={f.templates.map((x) => x.name)} />
-      <Radio name="qs" on={!useTpl} onChange={() => setUseTpl(false)}>
-        Zdefiniuj właściwości przydziału niestandardowego
-      </Radio>
-      {!useTpl && (
-        <div className="sv-sub-dlg">
-          <label className="w-field row sv-f">
-            Limit: <SizeInput n={n} unit={unit} onN={setN} onUnit={setUnit} />
-          </label>
-          <Radio name="qh" on={hard} onChange={() => setHard(true)}>
-            Limit twardy: Uniemożliwia użytkownikom przekroczenie limitu
-          </Radio>
-          <Radio name="qh" on={!hard} onChange={() => setHard(false)}>
-            Limit miękki: Zezwala użytkownikom na przekroczenie limitu (używany do monitorowania)
-          </Radio>
+          <div className="sv-btnrow">
+            <Btn disabled={useTpl} onClick={() => setCustom(true)}>
+              Właściwości niestandardowe...
+            </Btn>
+          </div>
+        </fieldset>
+        <p>Podsumowanie właściwości przydziału:</p>
+        <div className="sv-review">
+          <p>Przydział: {path.trim() ? abs : ''}</p>
+          {useTpl && <p className="sv-ind">Szablon źródłowy: {tpl}</p>}
+          <p className="sv-ind">
+            Limit: {size ? fmtSize(size) : '—'} ({qType(isHard)})
+          </p>
+          <p className="sv-ind">Powiadomienie: {notes.length}</p>
+          {notes.map((x) => (
+            <p key={x} className="sv-ind sv-sub">
+              {x}
+            </p>
+          ))}
         </div>
+        {err && <p className="sv-err">{err}</p>}
+      </SvModal>
+      {custom && (
+        <QuotaCustom
+          path={path.trim() ? abs : ''}
+          n={n}
+          unit={unit}
+          hard={hard}
+          onClose={() => setCustom(false)}
+          onOk={(a, b, c) => {
+            setN(a)
+            setUnit(b)
+            setHard(c)
+          }}
+        />
       )}
-      <p>
-        <b>Podsumowanie właściwości przydziału:</b>
-      </p>
-      <p className="sv-sub">
-        {size ? `Limit: ${fmtSize(size)} (${isHard ? 'Twardy' : 'Miękki'})` : '—'}
-        {useTpl ? ` · szablon: ${tpl}` : ''}
-      </p>
-      {err && <p className="sv-err">{err}</p>}
+      {ask && <SaveAsTpl onClose={() => setAsk(false)} onOk={commit} />}
+    </>
+  )
+}
+
+function ScreenCustom({ path, active, groups, onClose, onOk }: { path: string; active: boolean; groups: string[]; onClose: () => void; onOk: (active: boolean, groups: string[]) => void }) {
+  const [a, setA] = useState(active)
+  const [g, setG] = useState(groups)
+  return (
+    <SvModal wide title={`Właściwości osłony plików dla ${path || '…'}`} buttons={<OkCancel onOk={() => (onOk(a, g), onClose())} onCancel={onClose} />}>
+      <TabbedBody tabs={['Ustawienia', 'Wiadomość e-mail', 'Dziennik zdarzeń', 'Polecenie', 'Raport']}>
+        {(ti) =>
+          ti === 0 ? (
+            <>
+              <label className="w-field row sv-f">
+                Ścieżka osłony plików:
+                <input className="w-input" readOnly value={path} />
+              </label>
+              <fieldset className="w-group">
+                <legend>Typ osłaniania</legend>
+                <Radio name="sa" on={a} onChange={() => setA(true)}>
+                  {SCREEN_ACTIVE}
+                </Radio>
+                <Radio name="sa" on={!a} onChange={() => setA(false)}>
+                  {SCREEN_PASSIVE}
+                </Radio>
+              </fieldset>
+              <fieldset className="w-group">
+                <legend>Grupy plików</legend>
+                <p>Wybierz grupy plików do zablokowania:</p>
+                {FILE_GROUPS.map((x) => (
+                  <Chk key={x.name} on={g.includes(x.name)} onChange={(v) => setG((y) => (v ? [...y, x.name] : y.filter((z) => z !== x.name)))}>
+                    {x.name}
+                  </Chk>
+                ))}
+              </fieldset>
+            </>
+          ) : (
+            <p className="sv-sub">Powiadomienia (wiadomość e-mail, dziennik zdarzeń, polecenie, raport) nie są potrzebne do działania osłony; symulator nie wysyła wiadomości ani nie uruchamia poleceń.</p>
+          )
+        }
+      </TabbedBody>
     </SvModal>
   )
 }
@@ -1277,59 +1482,67 @@ function ScreenDlg({ onClose }: { onClose: () => void }) {
   const [tpl, setTpl] = useState(SCREEN_TEMPLATES[0].name)
   const [active, setActive] = useState(true)
   const [groups, setGroups] = useState<string[]>([])
+  const [custom, setCustom] = useState(false)
   const [err, setErr] = useState('')
+  const t = SCREEN_TEMPLATES.find((x) => x.name === tpl)!
+  const abs = resolvePath('C:\\', path.trim())
   const submit = () => {
-    const abs = resolvePath('C:\\', path.trim())
     if (!path.trim() || !isDir(st, abs)) return setErr(`Ścieżka „${path.trim() || '…'}” nie istnieje. Wprowadź istniejący folder.`)
-    const t = SCREEN_TEMPLATES.find((x) => x.name === tpl)!
     const g = useTpl ? t.groups : groups
-    if (!g.length) return setErr('Zaznacz co najmniej jedną grupę plików do zablokowania.')
+    if (!g.length) return setErr('Zaznacz co najmniej jedną grupę plików do zablokowania (Właściwości niestandardowe...).')
     api.update((s) => addScreen(s, abs, g, useTpl ? t.active : active, useTpl ? tpl : undefined))
     onClose()
   }
   return (
-    <SvModal wide title="Tworzenie osłony plików" buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel="Utwórz" />}>
-      <label className="w-field row sv-f">
-        Ścieżka osłony plików:
-        <input className="w-input" id="s-path" list="s-dirs" value={path} onChange={(e) => setPath(e.target.value)} autoCapitalize="off" spellCheck={false} />
-        <datalist id="s-dirs">{(st.dirs ?? []).map((d) => <option key={d} value={d} />)}</datalist>
-      </label>
-      <p>Jak chcesz skonfigurować właściwości osłony pliku?</p>
-      <Radio name="ss" on={useTpl} onChange={() => setUseTpl(true)}>
-        Wyprowadź właściwości z tego szablonu osłony plików (zalecane):
-      </Radio>
-      <Sel id="s-tpl" value={tpl} onChange={setTpl} options={SCREEN_TEMPLATES.map((x) => x.name)} />
-      <Radio name="ss" on={!useTpl} onChange={() => setUseTpl(false)}>
-        Zdefiniuj właściwości osłony plików niestandardowych
-      </Radio>
-      {!useTpl && (
-        <div className="sv-sub-dlg">
-          <TabbedBody tabs={['Osłona plików', 'Wiadomość e-mail', 'Dziennik zdarzeń', 'Polecenie', 'Raport']}>
-            {(ti) =>
-              ti === 0 ? (
-                <>
-                  <Radio name="sa" on={active} onChange={() => setActive(true)}>
-                    Aktywne przesiewowe: uniemożliwia użytkownikom zapisywanie niedozwolonych plików
-                  </Radio>
-                  <Radio name="sa" on={!active} onChange={() => setActive(false)}>
-                    Pasywne przesiewowe: zezwala użytkownikom na zapisywanie plików (używane do monitorowania)
-                  </Radio>
-                  <p>Zablokuj grupy plików:</p>
-                  {FILE_GROUPS.map((g) => (
-                    <Chk key={g.name} on={groups.includes(g.name)} onChange={(v) => setGroups((a) => (v ? [...a, g.name] : a.filter((x) => x !== g.name)))}>
-                      {g.name}
-                    </Chk>
-                  ))}
-                </>
-              ) : (
-                <p className="sv-sub">Powiadomienia i akcje osłony są pokazane jak w oryginalnym FSRM; symulator nie wysyła wiadomości ani nie uruchamia poleceń.</p>
-              )
-            }
-          </TabbedBody>
+    <>
+      <SvModal wide title="Tworzenie osłony plików" buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel="Utwórz" />}>
+        <label className="w-field row sv-f">
+          Ścieżka osłony plików:
+          <span className="sv-fillrow">
+            <input className="w-input" id="s-path" list="s-dirs" value={path} onChange={(e) => setPath(e.target.value)} autoCapitalize="off" spellCheck={false} />
+            <Btn disabled>Przeglądaj...</Btn>
+          </span>
+          <datalist id="s-dirs">{(st.dirs ?? []).map((d) => <option key={d} value={d} />)}</datalist>
+        </label>
+        <fieldset className="w-group">
+          <legend>Właściwości osłony plików</legend>
+          <p>Możesz użyć właściwości z szablonu osłony plików albo zdefiniować właściwości niestandardowe osłony plików.</p>
+          <p>Jak chcesz skonfigurować właściwości osłony plików?</p>
+          <Radio name="ss" on={useTpl} onChange={() => setUseTpl(true)}>
+            Utwórz właściwości pochodne od tego szablonu osłony plików (zalecane):
+          </Radio>
+          <Sel id="s-tpl" value={tpl} onChange={setTpl} options={SCREEN_TEMPLATES.map((x) => x.name)} />
+          <Radio name="ss" on={!useTpl} onChange={() => setUseTpl(false)}>
+            Zdefiniuj właściwości niestandardowe osłony plików
+          </Radio>
+          <div className="sv-btnrow">
+            <Btn disabled={useTpl} onClick={() => setCustom(true)}>
+              Właściwości niestandardowe...
+            </Btn>
+          </div>
+        </fieldset>
+        <p>Podsumowanie właściwości osłony plików:</p>
+        <div className="sv-review">
+          <p>Osłona plików: {path.trim() ? abs : ''}</p>
+          {useTpl && <p className="sv-ind">Szablon źródłowy: {tpl}</p>}
+          <p className="sv-ind">Typ osłaniania: {(useTpl ? t.active : active) ? 'Aktywne' : 'Pasywne'}</p>
+          <p className="sv-ind">Grupy plików: {(useTpl ? t.groups : groups).join(', ') || 'brak'}</p>
         </div>
+        {err && <p className="sv-err">{err}</p>}
+      </SvModal>
+      {custom && (
+        <ScreenCustom
+          path={path.trim() ? abs : ''}
+          active={active}
+          groups={groups}
+          onClose={() => setCustom(false)}
+          onOk={(a, g) => {
+            setActive(a)
+            setGroups(g)
+          }}
+        />
       )}
-      {err && <p className="sv-err">{err}</p>}
-    </SvModal>
+    </>
   )
 }
 
@@ -1349,31 +1562,36 @@ function TplDlg({ onClose }: { onClose: () => void }) {
     onClose()
   }
   return (
-    <SvModal title="Utwórz szablon przydziału" buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel="OK" />}>
-      <TabbedBody tabs={['Ustawienia', 'Wiadomość e-mail', 'Dziennik zdarzeń', 'Polecenie', 'Raport']}>
-        {(ti) =>
-          ti === 0 ? (
-            <>
-              <label className="w-field row sv-f">
-                Nazwa szablonu:
-                <input className="w-input" id="t-name" value={name} onChange={(e) => setName(e.target.value)} />
-              </label>
-              <label className="w-field row sv-f">
-                Limit: <SizeInput n={n} unit={unit} onN={setN} onUnit={setUnit} />
-              </label>
-              <Radio name="th" on={hard} onChange={() => setHard(true)}>
-                Limit twardy
-              </Radio>
-              <Radio name="th" on={!hard} onChange={() => setHard(false)}>
-                Limit miękki
-              </Radio>
-              <p className="sv-sub">Próg powiadamiania: 85% — powiadomienie dostępne na pozostałych kartach.</p>
-            </>
-          ) : (
-            <p className="sv-sub">Konfiguracja powiadomień progowych jest przechowywana jako część szablonu w oryginalnym FSRM; w symulatorze karta pokazuje strukturę bez osobnego modelu zdarzeń.</p>
-          )
-        }
-      </TabbedBody>
+    <SvModal wide title="Utwórz szablon przydziału" buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel="OK" />}>
+      <p>Kopiuj właściwości z szablonu przydziału (opcjonalnie):</p>
+      <div className="sv-fillrow">
+        <Sel value={fsrmOf(api.state).templates[0]?.name ?? ''} onChange={() => {}} options={fsrmOf(api.state).templates.map((x) => x.name)} />
+        <Btn disabled>Kopiuj</Btn>
+      </div>
+      <fieldset className="w-group">
+        <legend>Ustawienia</legend>
+        <label className="w-field row sv-f">
+          Nazwa szablonu:
+          <input className="w-input" id="t-name" value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="w-field row sv-f">
+          Opis (opcjonalnie):
+          <input className="w-input" />
+        </label>
+      </fieldset>
+      <fieldset className="w-group">
+        <legend>Limit miejsca</legend>
+        <label className="w-field row sv-f">
+          Limit: <SizeInput n={n} unit={unit} onN={setN} onUnit={setUnit} />
+        </label>
+        <Radio name="th" on={hard} onChange={() => setHard(true)}>
+          {QUOTA_HARD}
+        </Radio>
+        <Radio name="th" on={!hard} onChange={() => setHard(false)}>
+          {QUOTA_SOFT}
+        </Radio>
+      </fieldset>
+      <NotifTable />
       {err && <p className="sv-err">{err}</p>}
     </SvModal>
   )

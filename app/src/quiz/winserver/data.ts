@@ -248,7 +248,7 @@ export const WS_SCENARIOS: WsScenario[] = [
       { pl: 'Dodaj role i funkcje → Usługi plików i magazynowania → Menedżer zasobów serwera plików', ru: 'Роль FSRM ставится отдельно.' },
       { pl: 'Otwórz fsrm.msc → Zarządzanie przydziałami → Przydziały', ru: 'Здесь квоты на папки.' },
       { pl: 'Utwórz przydział… → Ścieżka przydziału: C:\\DOKUMENTY', ru: 'Квота на конкретную папку.' },
-      { pl: 'Zdefiniuj właściwości przydziału niestandardowego → Limit 100 MB → Przydział twardy', ru: 'Twardy = нельзя превысить; miękki = только предупреждение.' },
+      { pl: 'Zdefiniuj właściwości niestandardowe przydziału → Właściwości niestandardowe… → Limit 100 MB → Przydział sztywny', ru: 'Sztywny = нельзя превысить; elastyczny = только предупреждение.' },
       { pl: 'Utwórz → sprawdź na liście Przydziały', ru: 'Скриншот списка квот.' },
     ],
     questions: [

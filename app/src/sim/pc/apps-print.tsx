@@ -37,13 +37,16 @@ export function PrintMgmt(_p: WinProps) {
   const [dlg, setDlg] = useState<Dlg | null>(null)
   const [msg, show] = useMsg()
   const online = (p: Printer) => !!m && printerOnline(m, st, p)
+  // like the real console, the custom filters show how many items match: Wszystkie drukarki (3)
+  const all = printersOf(st)
+  const cnt = { all: all.length + BUILTIN_PRINTERS.length, drv: driversOf(st).length, notready: all.filter((p) => !online(p)).length, jobs: all.filter((p) => jobsOf(p).length).length }
   const nodes: Node[] = [
     { id: 'root', label: TITLE, icon: <IcMgmt size={16} />, depth: 0 },
     { id: 'filters', label: 'Filtry niestandardowe', icon: <IcFolder size={14} />, depth: 1 },
-    { id: 'f:all', label: 'Wszystkie drukarki', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'f:drv', label: 'Wszystkie sterowniki', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'f:notready', label: 'Drukarki niegotowe', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'f:jobs', label: 'Drukarki z zadaniami', icon: <IcFolder size={14} />, depth: 2 },
+    { id: 'f:all', label: `Wszystkie drukarki (${cnt.all})`, icon: <IcFolder size={14} />, depth: 2 },
+    { id: 'f:drv', label: `Wszystkie sterowniki (${cnt.drv})`, icon: <IcFolder size={14} />, depth: 2 },
+    { id: 'f:notready', label: `Drukarki niegotowe (${cnt.notready})`, icon: <IcFolder size={14} />, depth: 2 },
+    { id: 'f:jobs', label: `Drukarki z zadaniami (${cnt.jobs})`, icon: <IcFolder size={14} />, depth: 2 },
     { id: 'servers', label: 'Serwery wydruku', icon: <IcFolder size={14} />, depth: 1 },
     { id: 'srv', label: `${host} (lokalny)`, icon: <IcMgmt size={14} />, depth: 2 },
     { id: 'drv', label: 'Sterowniki', icon: <IcFolder size={14} />, depth: 3 },
@@ -98,7 +101,7 @@ export function PrintMgmt(_p: WinProps) {
   const openPr = (k: string) => k.startsWith('p:') && setDlg({ k: 'props', name: k.slice(2) })
   const ps = printersOf(st)
   return (
-    <Mmc title={TITLE} nodes={nodes} cur={node} onNode={go} actions={actions} nodeMenu={(id) => (id === 'printers' || id === 'srv' ? addMenu : id === 'ports' ? [{ label: 'Dodaj port...', onClick: () => setDlg({ k: 'port' }) }] : [])}>
+    <Mmc title={TITLE} nodes={nodes} cur={node} onNode={go} actions={actions} nodeMenu={(id) => (id === 'filters' ? [{ label: 'Dodaj nowy filtr drukarki...', disabled: true }, { label: 'Dodaj nowy filtr sterownika...', disabled: true }] : id === 'printers' || id === 'srv' ? addMenu : id === 'ports' ? [{ label: 'Dodaj port...', onClick: () => setDlg({ k: 'port' }) }] : [])}>
       {(node === 'root' || node === 'servers' || node === 'filters') && (
         <div className="mm-pane">
           <h3>{TITLE}</h3>

@@ -1,14 +1,13 @@
 // Windows Server 2022 consoles: Użytkownicy i komputery usługi Active Directory, DHCP, pustą przystawkę MMC.
 import { useState, type ReactNode } from 'react'
-import { ipToInt, maskToPrefix, networkOf, pcAddress, prefixToMask, sameSubnet, type AdGroup, type AdUser, type DhcpScope } from '../net'
-import { domainPasswordPolicy, leasesOf, pwViolation, type PwPolicy } from '../domain'
+import { ipToInt, maskToPrefix, networkOf, prefixToMask, type AdGroup, type AdUser, type DhcpScope } from '../net'
+import { domainPasswordPolicy, pwViolation, type PwPolicy } from '../domain'
 import { Act, ListView, Mmc } from './apps-sys'
 import { SvModal } from './apps-server'
 import { IcCheck, IcFolder, IcGroup, IcMgmt, IcUser, IcUsers, IcWarn } from './icons'
-import { adOf, BUILTIN_CONTAINERS, dhcpOf, fmtLease, initialAd, scopeError, scopeId, srv, withSrv } from './server'
+import { adOf, BUILTIN_CONTAINERS, fmtLease, initialAd, scopeError, srv, withSrv } from './server'
 import { IpInput, useMsg, usePc, type MenuItem, type WinProps } from './ui'
 
-const srvIps = (st: { adapters: Parameters<typeof pcAddress>[0][] }) => st.adapters.map((a) => pcAddress(a)?.addr.ip).filter((x): x is string => !!x)
 
 export type Node = { id: string; label: string; icon?: ReactNode; depth: number }
 
@@ -760,209 +759,6 @@ function AddTo({ who, groups, onClose, onOk }: { who: string; groups: AdGroup[];
   )
 }
 
-// ---------------- DHCP ----------------
-type DDlg = { k: 'scope' } | { k: 'res'; id: string }
-
-export function DhcpConsole(_p: WinProps) {
-  const api = usePc()
-  const st = api.state
-  const host = st.hostname
-  const dhcp = dhcpOf(st)
-  const dom = srv(st).domain
-  const fqdn = dom ? `${host.toLowerCase()}.${dom.name}` : host.toLowerCase()
-  const [node, setNode] = useState('srv')
-  const [sel, setSel] = useState<string | null>(null)
-  const [dlg, setDlg] = useState<DDlg | null>(null)
-  const [msg, show] = useMsg()
-  const setD = (f: (d: typeof dhcp) => typeof dhcp) => api.update((s) => withSrv(s, (x) => ({ ...x, dhcp: f(x.dhcp ?? { authorized: false, scopes: [] }) })))
-  const nodes: Node[] = [
-    { id: 'root', label: 'DHCP', icon: <IcMgmt size={16} />, depth: 0 },
-    { id: 'srv', label: `${fqdn} ${dhcp.authorized ? '' : '[nie autoryzowany]'}`.trim(), icon: <IcMgmt size={14} />, depth: 1 },
-    { id: 'ipv4', label: 'IPv4', icon: <IcFolder size={14} />, depth: 2 },
-    ...dhcp.scopes.flatMap((s): Node[] => {
-      const id = scopeId(s)
-      return [
-        { id: `sc:${id}`, label: `Zakres [${id}] ${s.name}${s.active ? '' : ' (nieaktywny)'}`, icon: <IcFolder size={14} />, depth: 3 },
-        { id: `sc:${id}:pool`, label: 'Pula adresów', icon: <IcFolder size={14} />, depth: 4 },
-        { id: `sc:${id}:lease`, label: 'Dzierżawy adresów', icon: <IcFolder size={14} />, depth: 4 },
-        { id: `sc:${id}:res`, label: 'Zastrzeżenia', icon: <IcFolder size={14} />, depth: 4 },
-        { id: `sc:${id}:opt`, label: 'Opcje zakresu', icon: <IcFolder size={14} />, depth: 4 },
-      ]
-    }),
-    { id: 'sopt', label: 'Opcje serwera', icon: <IcFolder size={14} />, depth: 3 },
-    { id: 'ipv6', label: 'IPv6', icon: <IcFolder size={14} />, depth: 2 },
-  ]
-  const [, sid, sub] = node.startsWith('sc:') ? node.split(':') : [0, '', '']
-  const scope = dhcp.scopes.find((s) => scopeId(s) === sid)
-  // leases handed out to the clients on the bench (the console reads them from the network)
-  const leases = api.network.bench ? srvIps(st).flatMap((ip) => leasesOf(api.network.bench!.model, ip)) : []
-  const patchScope = (id: string, f: (s: DhcpScope) => DhcpScope) => setD((d) => ({ ...d, scopes: d.scopes.map((s) => (scopeId(s) === id ? f(s) : s)) }))
-  const del = async (s: DhcpScope) => {
-    if ((await show('DHCP', `Czy na pewno chcesz usunąć zakres ${scopeId(s)}?\n\nZostaną usunięte wszystkie dzierżawy i zastrzeżenia.`, 'warn', ['Tak', 'Nie'])) === 'Tak') {
-      setD((d) => ({ ...d, scopes: d.scopes.filter((x) => scopeId(x) !== scopeId(s)) }))
-      setNode('ipv4')
-    }
-  }
-  const scopeMenu = (s: DhcpScope): MenuItem[] => [
-    { label: s.active ? 'Dezaktywuj' : 'Aktywuj', onClick: () => patchScope(scopeId(s), (x) => ({ ...x, active: !x.active })) },
-    { sep: true },
-    { label: 'Usuń', onClick: () => void del(s) },
-  ]
-  const actions = (
-    <>
-      {node === 'srv' && (
-        <>
-          <div className="mmc-act-g">{fqdn}</div>
-          <Act disabled={dhcp.authorized} onClick={() => setD((d) => ({ ...d, authorized: true }))}>
-            Autoryzuj
-          </Act>
-        </>
-      )}
-      {(node === 'ipv4' || node === 'srv') && (
-        <>
-          <div className="mmc-act-g">IPv4</div>
-          <Act onClick={() => setDlg({ k: 'scope' })}>Nowy zakres...</Act>
-        </>
-      )}
-      {scope && sub === undefined && (
-        <>
-          <div className="mmc-act-g">{`Zakres [${sid}]`}</div>
-          <Act onClick={() => patchScope(sid, (x) => ({ ...x, active: !x.active }))}>{scope.active ? 'Dezaktywuj' : 'Aktywuj'}</Act>
-          <Act onClick={() => void del(scope)}>Usuń</Act>
-        </>
-      )}
-      {scope && sub === 'res' && (
-        <>
-          <div className="mmc-act-g">Zastrzeżenia</div>
-          <Act onClick={() => setDlg({ k: 'res', id: sid })}>Nowe zastrzeżenie...</Act>
-          {sel && (
-            <Act onClick={() => patchScope(sid, (x) => ({ ...x, reservations: x.reservations.filter((r) => r.ip !== sel) }))}>Usuń</Act>
-          )}
-        </>
-      )}
-    </>
-  )
-  return (
-    <Mmc
-      title="DHCP"
-      nodes={nodes}
-      cur={node}
-      onNode={(n) => {
-        setNode(n)
-        setSel(null)
-      }}
-      actions={actions}
-    >
-      {node === 'root' && <ListView cols={['Nazwa', 'Stan']} rows={[{ key: 'srv', icon: <IcMgmt size={16} />, cells: [fqdn, dhcp.authorized ? 'Autoryzowany' : 'Nie autoryzowany'], menu: [] }]} sel={sel} onSel={setSel} onOpen={() => setNode('srv')} onBlankMenu={[]} />}
-      {node === 'srv' && (
-        <ListView
-          cols={['Zawartość serwera DHCP', 'Stan']}
-          rows={[
-            { key: 'ipv4', icon: <IcFolder size={16} />, cells: ['IPv4', dhcp.authorized ? '** Działa **' : '** Nie autoryzowany **'], menu: [] },
-            { key: 'ipv6', icon: <IcFolder size={16} />, cells: ['IPv6', '** Działa **'], menu: [] },
-          ]}
-          sel={sel}
-          onSel={setSel}
-          onOpen={(k) => setNode(k)}
-          onBlankMenu={[]}
-        />
-      )}
-      {node === 'ipv4' && (
-        <ListView
-          cols={['Zawartość serwera DHCP', 'Stan', 'Opis']}
-          rows={[
-            ...dhcp.scopes.map((s) => ({ key: `sc:${scopeId(s)}`, icon: <IcFolder size={16} />, cells: [`Zakres [${scopeId(s)}] ${s.name}`, s.active ? '** Aktywny **' : '** Nieaktywny **', s.desc], off: !s.active, menu: scopeMenu(s) })),
-            { key: 'sopt', icon: <IcFolder size={16} />, cells: ['Opcje serwera', '', ''], menu: [] },
-          ]}
-          sel={sel}
-          onSel={setSel}
-          onOpen={(k) => setNode(k)}
-          onBlankMenu={[{ label: 'Nowy zakres...', onClick: () => setDlg({ k: 'scope' }) }]}
-        />
-      )}
-      {scope && !sub && (
-        <ListView
-          cols={['Zawartość zakresu', 'Stan']}
-          rows={[
-            ['pool', 'Pula adresów'],
-            ['lease', 'Dzierżawy adresów'],
-            ['res', 'Zastrzeżenia'],
-            ['opt', 'Opcje zakresu'],
-          ].map(([k, l]) => ({ key: k, icon: <IcFolder size={16} />, cells: [l, ''], menu: [] }))}
-          sel={sel}
-          onSel={setSel}
-          onOpen={(k) => setNode(`sc:${sid}:${k}`)}
-          onBlankMenu={[]}
-        />
-      )}
-      {scope && sub === 'pool' && (
-        <ListView
-          cols={['Początkowy adres IP', 'Końcowy adres IP', 'Opis']}
-          rows={[
-            { key: 'r', icon: <IcFolder size={16} />, cells: [scope.start, scope.end, 'Zakres adresów dla dystrybucji'], menu: [] },
-            ...scope.excl.map((e, i) => ({ key: `e${i}`, icon: <IcFolder size={16} />, cells: [e.start, e.end, 'Wykluczenie adresów IP'], menu: [] })),
-          ]}
-          sel={sel}
-          onSel={setSel}
-          onOpen={() => {}}
-          onBlankMenu={[]}
-        />
-      )}
-      {scope && sub === 'lease' && (
-        <ListView
-          cols={['Adres IP klienta', 'Nazwa', 'Wygaśnięcie dzierżawy', 'Typ', 'Identyfikator klienta']}
-          rows={leases
-            .filter((l) => sameSubnet(l.ip, scope.start, scope.prefix))
-            .map((l) => ({ key: l.ip, icon: <IcUser size={16} />, cells: [l.ip, l.name, new Date(Date.now() + scope.leaseMin * 60000).toLocaleString('pl-PL'), 'DHCP', l.mac], menu: [] }))}
-          sel={sel}
-          onSel={setSel}
-          onOpen={() => {}}
-          onBlankMenu={[]}
-        />
-      )}
-      {scope && sub === 'res' && (
-        <ListView
-          cols={['Zastrzeżenie', 'Identyfikator klienta', 'Opis']}
-          rows={scope.reservations.map((r) => ({ key: r.ip, icon: <IcUser size={16} />, cells: [`[${r.ip}] ${r.name}`, r.mac, r.desc], menu: [{ label: 'Usuń', onClick: () => patchScope(sid, (x) => ({ ...x, reservations: x.reservations.filter((q) => q.ip !== r.ip) })) }] }))}
-          sel={sel}
-          onSel={setSel}
-          onOpen={() => {}}
-          onBlankMenu={[{ label: 'Nowe zastrzeżenie...', onClick: () => setDlg({ k: 'res', id: sid }) }]}
-        />
-      )}
-      {scope && sub === 'opt' && (
-        <ListView
-          cols={['Nazwa opcji', 'Dostawca', 'Wartość']}
-          rows={[
-            ...(scope.router ? [{ key: '003', icon: <IcFolder size={16} />, cells: ['003 Router', 'Standardowy', scope.router], menu: [] as MenuItem[] }] : []),
-            ...(scope.dns ? [{ key: '006', icon: <IcFolder size={16} />, cells: ['006 Serwery DNS', 'Standardowy', scope.dns], menu: [] as MenuItem[] }] : []),
-            ...(scope.dnsDomain ? [{ key: '015', icon: <IcFolder size={16} />, cells: ['015 Nazwa domeny DNS', 'Standardowy', scope.dnsDomain], menu: [] as MenuItem[] }] : []),
-          ]}
-          sel={sel}
-          onSel={setSel}
-          onOpen={() => {}}
-          onBlankMenu={[]}
-        />
-      )}
-      {(node === 'sopt' || node === 'ipv6') && <p className="mmc-empty">{node === 'ipv6' ? 'Brak zakresów IPv6.' : 'Brak skonfigurowanych opcji serwera.'}</p>}
-      {dlg?.k === 'scope' && (
-        <NewScope
-          hostDomain={dom?.name ?? ''}
-          existing={dhcp.scopes}
-          onClose={() => setDlg(null)}
-          onOk={(s) => {
-            setD((d) => ({ ...d, scopes: [...d.scopes, s] }))
-            setNode('ipv4')
-          }}
-        />
-      )}
-      {dlg?.k === 'res' && scope && <NewRes scope={scope} onClose={() => setDlg(null)} onOk={(r) => patchScope(dlg.id, (x) => ({ ...x, reservations: [...x.reservations, r] }))} />}
-      {dlg?.k === 'res' && !scope && <NewRes scope={dhcp.scopes.find((s) => scopeId(s) === dlg.id)!} onClose={() => setDlg(null)} onOk={(r) => patchScope(dlg.id, (x) => ({ ...x, reservations: [...x.reservations, r] }))} />}
-      {msg}
-    </Mmc>
-  )
-}
-
 const STEPS_SCOPE = ['Kreator nowych zakresów - Zapraszamy!', 'Nazwa zakresu', 'Zakres adresów IP', 'Dodaj wykluczenia i opóźnienie', 'Czas trwania dzierżawy', 'Konfiguruj opcje DHCP', 'Router (brama domyślna)', 'Nazwa domeny i serwery DNS', 'Serwery WINS', 'Uaktywnij zakres', 'Kończenie pracy Kreatora nowych zakresów']
 
 function LbList({ items, sel, onSel }: { items: string[]; sel: string | null; onSel: (i: string) => void }) {
@@ -977,7 +773,7 @@ function LbList({ items, sel, onSel }: { items: string[]; sel: string | null; on
   )
 }
 
-function NewScope({ hostDomain, existing, onClose, onOk }: { hostDomain: string; existing: DhcpScope[]; onClose: () => void; onOk: (s: DhcpScope) => void }) {
+export function NewScope({ hostDomain, existing, onClose, onOk }: { hostDomain: string; existing: DhcpScope[]; onClose: () => void; onOk: (s: DhcpScope) => void }) {
   const [step, setStep] = useState(0)
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
@@ -1208,50 +1004,6 @@ function NewScope({ hostDomain, existing, onClose, onOk }: { hostDomain: string;
           <IcWarn size={14} /> {err}
         </p>
       )}
-    </SvModal>
-  )
-}
-
-function NewRes({ scope, onClose, onOk }: { scope: DhcpScope; onClose: () => void; onOk: (r: DhcpScope['reservations'][number]) => void }) {
-  const [name, setName] = useState('')
-  const [ip, setIp] = useState('')
-  const [mac, setMac] = useState('')
-  const [desc, setDesc] = useState('')
-  const [err, setErr] = useState('')
-  const add = () => {
-    const x = ipToInt(ip)
-    if (!name.trim()) return setErr('Wprowadź nazwę zastrzeżenia.')
-    if (x === null || x < (ipToInt(scope.start) ?? 0) || x > (ipToInt(scope.end) ?? 0)) return setErr('Adres IP zastrzeżenia musi należeć do zakresu adresów zakresu.')
-    if (!/^([0-9a-f]{2}[-:]?){5}[0-9a-f]{2}$/i.test(mac.trim())) return setErr('Wprowadź prawidłowy adres MAC (12 cyfr szesnastkowych).')
-    if (scope.reservations.some((r) => r.ip === ip)) return setErr('Zastrzeżenie dla tego adresu IP już istnieje.')
-    onOk({ name: name.trim(), ip, mac: mac.replace(/[-:]/g, '').toUpperCase(), desc })
-    onClose()
-  }
-  return (
-    <SvModal
-      title="Nowe zastrzeżenie"
-      buttons={
-        <>
-          <Btn primary onClick={add}>
-            Dodaj
-          </Btn>
-          <Btn onClick={onClose}>Zamknij</Btn>
-        </>
-      }
-    >
-      <Field label="Nazwa zastrzeżenia:">
-        <input id="rs-name" className="w-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-      </Field>
-      <Field label="Adres IP:">
-        <IpInput id="rs-ip" label="Adres IP zastrzeżenia" value={ip} onChange={setIp} />
-      </Field>
-      <Field label="Adres MAC:">
-        <input id="rs-mac" className="w-input" value={mac} onChange={(e) => setMac(e.target.value)} placeholder="08-00-27-AA-BB-CC" />
-      </Field>
-      <Field label="Opis:">
-        <input id="rs-desc" className="w-input" value={desc} onChange={(e) => setDesc(e.target.value)} />
-      </Field>
-      {err && <p className="sv-err">{err}</p>}
     </SvModal>
   )
 }

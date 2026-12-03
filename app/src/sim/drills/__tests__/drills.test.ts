@@ -8,7 +8,8 @@ import { labScore, type Lab } from '../../labs/labs'
 import { buildCtx, buildDhcpServers, buildModel, defaultServerState, type LabSave } from '../../labs/ctx'
 import { DRILLS, makeDrillLab } from '../index'
 import { SOLVE, type H, type P, type T } from '../solutions'
-import { addRoles, clientRun } from '../srvkit'
+import { addRoles, clientRun, setStaticIp } from '../srvkit'
+import { setSoa, soaOf } from '../../pc/dns'
 import { EVERYONE } from '../../pc/smb'
 import { P_PRINT, addPrinter, addTcpPort, clientPrinters, clientTestPage, connectPrinter, findPrinter, grantPrint, jobsOf, printerOnline, sharePrinter } from '../../pc/print'
 
@@ -220,6 +221,70 @@ for (const def of DRILLS) {
   ok('binary → 200 Type set to I', clientRun(b, 'pc', 'binary').includes('200 Type set to I'))
   ok('ascii → 200 Type set to A', clientRun(b, 'pc', 'ascii').includes('200 Type set to A'))
   ok('bye → 221', clientRun(b, 'pc', 'bye').includes('221 Goodbye'))
+}
+
+// ---------- DNS: records are state; the station resolves through its DNS setting; wrong data fails the checks
+{
+  const def = DRILLS.find((d) => d.id === 'ws-dns')!
+  const lab = makeDrillLab(def, 3)
+  const p = lab.params as P
+  const s = fresh(lab)
+  const h = { s, lab, cmd: (...c: string[]) => s.pc!.history.push(...c) } as unknown as H
+  await SOLVE['ws-dns'](p, h)
+  const b = { s, lab }
+  const zone = String(p.zone)
+  const ip = `192.168.${p.X}.1`
+  const ok = (what: string, v: boolean) => {
+    if (!v) failures++
+    console.log(`${v ? 'ok  ' : 'FAIL'} dns: ${what}`)
+  }
+  const score = () => labScore(lab, buildCtx(s, buildModel(lab, s)))
+  const res = (k: string) => score().results[k]
+  const fwd = clientRun(b, 'pc', `nslookup ${p.alias}.${zone}`)
+  ok('nslookup alias → canonical name, address and alias line', fwd.includes(`${p.srv}.${zone}`) && fwd.includes(ip) && /Aliases:\s+/.test(fwd))
+  ok('nslookup IP → PTR name', clientRun(b, 'pc', `nslookup ${ip}`).includes(`${p.srv}.${zone}`))
+  ok('ping by alias shows the canonical host, like Windows', clientRun(b, 'pc', `ping ${p.alias}.${zone}`).includes(`Badanie ${p.srv}.${zone} [${ip}]`))
+  ok('missing name → Non-existent domain', clientRun(b, 'pc', `nslookup brak.${zone}`).includes('Non-existent domain'))
+  const z0 = s.server!.server!.dns!.zones.find((z) => z.name === zone)!
+  ok('every change raised the SOA serial', soaOf(z0).serial >= 5 && z0.records.find((r) => r.type === 'SOA')!.data.startsWith(`[${soaOf(z0).serial}]`))
+  // a single-label target ("serwer.") is not the host of the zone: the alias does not resolve
+  const keep = s.server
+  s.server = { ...keep!, server: { ...keep!.server!, dns: { ...keep!.server!.dns!, zones: keep!.server!.dns!.zones.map((z) => (z.name === zone ? { ...z, records: z.records.map((r) => (r.type === 'CNAME' ? { ...r, data: `${p.srv}.` } : r)) } : z)) } } }
+  ok('CNAME to a bare name → alias check fails', !res('zone.cname'))
+  s.server = { ...keep!, server: { ...keep!.server!, dns: { ...keep!.server!.dns!, zones: keep!.server!.dns!.zones.filter((z) => !z.reverse) } } }
+  ok('reverse zone deleted → PTR and reverse lookup fail', !res('rev.ptr') && !res('client.rev'))
+  s.server = { ...keep!, server: { ...keep!.server!, dns: { ...keep!.server!.dns!, zones: keep!.server!.dns!.zones.map((z) => (z.name === zone ? { ...z, kind: 'secondary' as const, masters: ['10.0.0.1'] } : z)) } } }
+  ok('a secondary (not loaded) zone does not answer', !res('zone.zone') && !res('zone.a1'))
+  s.server = setSoa(keep!, zone, { refresh: 900 })
+  ok('default refresh interval → SOA check fails', !res('zone.soa'))
+  s.server = keep
+  s.pc = setStaticIp(s.pc!, `192.168.${p.X}.20`, '255.255.255.0', '', '8.8.8.8')
+  ok('station DNS 8.8.8.8 → no answer from the zone', !res('client.dns') && !res('client.fwd'))
+  ok('timeout text on the station', clientRun(b, 'pc', `nslookup ${p.alias}.${zone}`).includes('timed out'))
+}
+
+// ---------- DHCP: BOOTP-only scope / reservation do not serve a DHCP client
+{
+  const def = DRILLS.find((d) => d.id === 'ws-dhcp')!
+  const lab = makeDrillLab(def, 5)
+  const s = fresh(lab)
+  const h = { s, lab, cmd: (...c: string[]) => s.pc!.history.push(...c), renew: () => {} } as unknown as H
+  await SOLVE['ws-dhcp'](lab.params as P, h)
+  const ok = (what: string, v: boolean) => {
+    if (!v) failures++
+    console.log(`${v ? 'ok  ' : 'FAIL'} dhcp: ${what}`)
+  }
+  const sc = () => s.server!.server!.dhcp!.scopes[0]
+  const servers = () => buildDhcpServers(s)
+  ok('DHCP scope answers', servers().length === 1)
+  s.server!.server!.dhcp!.scopes[0] = { ...sc(), serve: 'bootp' }
+  ok('Tylko BOOTP scope → no DHCP offers', servers().length === 0)
+  s.server!.server!.dhcp!.scopes[0] = { ...sc(), serve: 'both', reservations: [{ name: 'r', ip: sc().start, mac: s.pc!.adapters[0].mac, desc: '', type: 'bootp' }] }
+  ok('Tylko BOOTP reservation is not offered to a DHCP client', servers()[0].reservations.length === 0)
+  s.server!.server!.dhcp!.scopes[0] = { ...sc(), reservations: [{ name: 'r', ip: sc().start, mac: s.pc!.adapters[0].mac, desc: '' }] }
+  ok('Oba reservation is offered', servers()[0].reservations.length === 1)
+  s.server!.server!.dhcp!.scopes[0] = { ...sc(), router: `192.168.${(lab.params as P).X}.254,192.168.${(lab.params as P).X}.253` }
+  ok('003 Router with two addresses → the first one is the gateway', servers()[0].gateway === `192.168.${(lab.params as P).X}.254`)
 }
 
 console.log(`\n${DRILLS.length} drills`)

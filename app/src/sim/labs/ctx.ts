@@ -130,16 +130,17 @@ export function windowsDhcpServers(srvPc: PcState | undefined): DhcpServer[] {
     const cfg = a.enabled && !a.dhcp ? pcAddress(a) : null
     if (!cfg) continue
     for (const sc of d.scopes) {
-      if (!sc.active || !sameSubnet(cfg.addr.ip, sc.start, sc.prefix) || ipToInt(sc.start) === null) continue
+      // a BOOTP-only scope does not answer DHCP clients (Właściwości zakresu → Zaawansowane)
+      if (!sc.active || sc.serve === 'bootp' || !sameSubnet(cfg.addr.ip, sc.start, sc.prefix) || ipToInt(sc.start) === null) continue
       out.push({
         port: `server:${a.id}`,
         serverIp: cfg.addr.ip,
         start: sc.start,
         end: sc.end,
         mask: prefixToMask(sc.prefix),
-        gateway: sc.router,
+        gateway: sc.router.split(/[,;\s]+/)[0] ?? '',
         dns: sc.dns ? sc.dns.split(/[,;\s]+/).filter(Boolean) : [],
-        reservations: sc.reservations.filter((r) => ipToInt(r.ip) !== null),
+        reservations: sc.reservations.filter((r) => ipToInt(r.ip) !== null && r.type !== 'bootp'),
         excl: sc.excl,
         ...(sc.dnsDomain ? { domain: sc.dnsDomain } : {}),
       })

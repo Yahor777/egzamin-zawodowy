@@ -144,8 +144,8 @@ export const SHARE_DRILLS: DrillDef[] = [
           task('server', 'server', 'Serwer: udział, przydział i osłona plików', [
             'zainstaluj rolę Menedżer zasobów serwera plików (Usługi plików i magazynowania → Usługi plików i iSCSI)',
             `utwórz folder ${folder} i udostępnij go jako ${share} (uprawnienia sieciowe: Wszyscy – Pełna kontrola)`,
-            `w konsoli Menedżer zasobów serwera plików utwórz na folderze ${folder} przydział o limicie ${p.limit} MB (limit twardy)`,
-            `utwórz osłonę pliku na folderze ${folder}: osłanianie aktywne, blokada grupy plików „Pliki audio i wideo”`,
+            `w konsoli Menedżer zasobów serwera plików utwórz na folderze ${folder} przydział o limicie ${p.limit} MB (przydział sztywny)`,
+            `utwórz osłonę plików na folderze ${folder}: aktywne osłanianie, blokada grupy plików „Pliki audio i wideo”`,
           ], [
             ck('role', 'Роль «Menedżer zasobów serwera plików» установлена', 'rola FSRM', (c) => hasRoleC(c, 'FS-Resource-Manager')),
             ck('dir', `Папка ${folder}`, 'folder', (c) => !!c.server && isDir(c.server, folder)),
@@ -154,9 +154,9 @@ export const SHARE_DRILLS: DrillDef[] = [
               return x?.path.toLowerCase() === folder.toLowerCase() && !!x.perms.some((q) => q.who === EVERYONE && q.type === 'allow' && q.level === 'full')
             }),
             ck('quota', `Квота на ${folder}: ${p.limit} MB`, 'przydział', (c) => quota(c)?.limit === limit),
-            ck('hard', 'Квота жёсткая (Twardy)', 'limit twardy', (c) => quota(c)?.hard === true),
+            ck('hard', 'Квота жёсткая (Sztywny)', 'przydział sztywny', (c) => quota(c)?.hard === true),
             ck('screen', 'Экран блокировки активен, группа «Pliki audio i wideo»', 'osłona pliku', (c) => !!screen(c)?.active && !!screen(c)?.groups.includes('Pliki audio i wideo')),
-          ], 'Dodaj role → Usługi plików i magazynowania → Usługi plików i iSCSI → «Menedżer zasobów serwera plików». Папка и udział — как в ws-share. Потом Narzędzia → Menedżer zasobów serwera plików (fsrm.msc) → Zarządzanie przydziałami → Przydziały → «Utwórz przydział…»: ścieżka, «Utwórz przydział na ścieżce», «Zdefiniuj niestandardowe właściwości przydziału» → Limit N MB, «Limit twardy». Zarządzanie osłanianiem plików → Osłony plików → «Utwórz osłonę pliku…» → niestandardowe: Osłanianie aktywne + «Pliki audio i wideo».', `Dodaj rolę → Usługi plików i magazynowania → Usługi plików i iSCSI → „Menedżer zasobów serwera plików”. Folder i udział - jak w ws-share. Następnie Narzędzia → Menedżer zasobów serwera plików (fsrm.msc) → Zarządzanie przydziałami → Przydziały → „Utwórz przydział…”: ścieżki, „Utwórz przydział na ścieżce”, „Zdefiniuj zastosowania przydziału” → Limit N MB, „Limit twardy”. Zarządzanie osłanianiem plików → Osłony plików → „Utwórz osłonę pliku...” → udostępnione: Osłanianie mobilne + „Pliki audio i wideo”.`),
+          ], 'Dodaj role → Usługi plików i magazynowania → Usługi plików i iSCSI → «Menedżer zasobów serwera plików». Папка и udział — как в ws-share. Потом Narzędzia → Menedżer zasobów serwera plików (fsrm.msc) → Zarządzanie przydziałami → Przydziały → «Utwórz przydział…»: ścieżka, «Utwórz przydział w ścieżce», «Zdefiniuj właściwości niestandardowe przydziału» → «Właściwości niestandardowe…» → Limit N MB, «Przydział sztywny» → Utwórz (szablon można nie zapisywać). Zarządzanie osłonami plików → Osłony plików → «Utwórz osłonę plików…» → szablon «Blokuj pliki audio i wideo» albo niestandardowe: Aktywne osłanianie + «Pliki audio i wideo».', `Dodaj rolę → Usługi plików i magazynowania → Usługi plików i iSCSI → „Menedżer zasobów serwera plików”. Folder i udział - jak w ws-share. Następnie Narzędzia → Menedżer zasobów serwera plików (fsrm.msc) → Zarządzanie przydziałami → Przydziały → „Utwórz przydział…”: ścieżka, „Utwórz przydział w ścieżce”, „Zdefiniuj właściwości niestandardowe przydziału” → „Właściwości niestandardowe…” → Limit N MB, „Przydział sztywny” → Utwórz (szablonu nie trzeba zapisywać). Zarządzanie osłonami plików → Osłony plików → „Utwórz osłonę plików…” → szablon „Blokuj pliki audio i wideo” albo niestandardowe: Aktywne osłanianie + „Pliki audio i wideo”.`),
           task('client', 'pc', 'Stacja: przekroczenie limitu', [
             `na stacji połącz dysk ${p.letter}: z zasobem ${unc} (konto ${nb}\\${l1}, hasło ${p.pw})`,
             `utwórz na dysku plik ok.dat o rozmiarze ${p.limit - 1} MB (fsutil file createnew ${p.letter}:\\ok.dat ${ok1}) — operacja ma się udać`,

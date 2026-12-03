@@ -498,7 +498,7 @@ Wspólny „magazyn” folderów: dwie bramy (udział + NTFS, rygorystyczniejsze
 
 1. Dodaj role i funkcje → Usługi plików i magazynowania → „Menedżer zasobów serwera plików”.
 2. Zarządzanie przydziałami → Utwórz przydział: `D:\Dane`, 100 MB, **twardy**.
-3. Zarządzanie ekranowaniem plików → Utwórz ekran: `D:\Dane`, „Pliki audio i wideo”, aktywne.
+3. Zarządzanie osłonami plików → Osłony plików → Utwórz osłonę plików: `D:\Dane`, „Pliki audio i wideo”, aktywne.
 4. Sprawdzenie: zapisać `.mp3` → odmowa.
 
 #### Pułapki na egzaminie

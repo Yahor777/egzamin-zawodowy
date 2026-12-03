@@ -133,8 +133,16 @@ export interface DhcpScope {
   dnsDomain: string
   dns: string
   active: boolean
-  reservations: { name: string; ip: string; mac: string; desc: string }[]
+  /** «Obsługiwane typy» of each reservation (missing = 'both') */
+  reservations: { name: string; ip: string; mac: string; desc: string; type?: DhcpServe }[]
+  /** Właściwości zakresu → Zaawansowane: «Przypisz adresy IP dynamicznie do klientów» (missing = 'dhcp') */
+  serve?: DhcpServe
+  /** Właściwości zakresu → Ogólne: «Nieograniczony» lease */
+  unlimited?: boolean
+  /** Właściwości zakresu → DNS: dynamic updates (missing = 'request') */
+  ddns?: 'request' | 'always' | 'off'
 }
+export type DhcpServe = 'dhcp' | 'bootp' | 'both'
 export interface AdOu {
   name: string
   /** parent container: '' = domain root, else the parent OU/container name */
@@ -392,6 +400,27 @@ export interface DnsZone {
   scope?: string
   dynamic: 'none' | 'secure' | 'nonsecure'
   records: DnsRecord[]
+  /** Typ strefy (missing = 'primary'); secondary/stub zones are copies of `masters` */
+  kind?: 'primary' | 'secondary' | 'stub'
+  /** Serwery główne of a secondary/stub zone */
+  masters?: string[]
+  /** «Adres startowy uwierzytelnień (SOA)» tab; missing = defaults of a new zone (see dns.ts soaOf) */
+  soa?: DnsSoa
+  /** «Transfery stref» tab; missing = no transfers (default of a primary zone not in AD) */
+  xfer?: { allow: boolean; to: 'any' | 'ns' | 'list'; list: string[] }
+  /** «Serwery nazw» tab: extra NS servers ({fqdn, ip}) besides this server */
+  ns?: { fqdn: string; ip: string }[]
+}
+/** SOA fields, intervals in seconds */
+export interface DnsSoa {
+  serial: number
+  primary: string
+  contact: string
+  refresh: number
+  retry: number
+  expire: number
+  minTtl: number
+  ttl: number
 }
 export interface DnsState {
   zones: DnsZone[]

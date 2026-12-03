@@ -370,14 +370,35 @@ export function shareBits(sh: SmbShare, token: Token): number {
 }
 
 // ------------------------------------------------------------------ FSRM
+// the built-in quota templates of FSRM: on a Polish Windows Server 2022 they keep their English names
+// (ZSE Rzeszów, lekcja 10: "100 MB Limit", "200 MB Limit Reports to User", "200 MB Limit with 50 MB Extension" …)
 export const FSRM_TEMPLATES: FsrmQuotaTpl[] = [
-  { name: 'Limit 100 MB', limit: 100 * MB, hard: true },
-  { name: 'Limit 200 MB z raportami dla użytkownika', limit: 200 * MB, hard: true },
-  { name: 'Limit 200 MB z rozszerzeniem 50 MB', limit: 200 * MB, hard: true },
-  { name: 'Rozszerzony limit 250 MB', limit: 250 * MB, hard: true },
-  { name: 'Monitorowanie użycia woluminu 200 GB', limit: 200 * GB, hard: false },
-  { name: 'Monitorowanie udziału 500 MB', limit: 500 * MB, hard: false },
+  { name: '10 GB Limit', limit: 10 * GB, hard: true },
+  { name: '100 MB Limit', limit: 100 * MB, hard: true },
+  { name: '2 GB Limit', limit: 2 * GB, hard: true },
+  { name: '200 MB Limit Reports to User', limit: 200 * MB, hard: true },
+  { name: '200 MB Limit with 50 MB Extension', limit: 200 * MB, hard: true },
+  { name: '250 MB Extended Limit', limit: 250 * MB, hard: true },
+  { name: '5 GB Limit', limit: 5 * GB, hard: true },
+  { name: 'Monitor 200 GB Volume Usage', limit: 200 * GB, hard: false },
+  { name: 'Monitor 3 TB Volume Usage', limit: 3072 * GB, hard: false },
+  { name: 'Monitor 5 TB Volume Usage', limit: 5120 * GB, hard: false },
+  { name: 'Monitor 500 MB Share', limit: 500 * MB, hard: false },
 ]
+/** notification thresholds of the built-in templates (shown in "Podsumowanie właściwości przydziału") */
+export const FSRM_TPL_NOTES: Record<string, string[]> = {
+  '10 GB Limit': ['Ostrzeżenie (85%): Adres e-mail', 'Ostrzeżenie (95%): Adres e-mail, Dziennik zdarzeń', 'Limit (100%): Adres e-mail, Dziennik zdarzeń'],
+  '100 MB Limit': ['Ostrzeżenie (85%): Adres e-mail', 'Ostrzeżenie (95%): Adres e-mail, Dziennik zdarzeń', 'Limit (100%): Adres e-mail, Dziennik zdarzeń', 'Limit (100%): Raport'],
+  '2 GB Limit': ['Ostrzeżenie (85%): Adres e-mail', 'Ostrzeżenie (95%): Adres e-mail, Dziennik zdarzeń', 'Limit (100%): Adres e-mail, Dziennik zdarzeń'],
+  '5 GB Limit': ['Ostrzeżenie (85%): Adres e-mail', 'Ostrzeżenie (95%): Adres e-mail, Dziennik zdarzeń', 'Limit (100%): Adres e-mail, Dziennik zdarzeń'],
+  '200 MB Limit Reports to User': ['Limit (100%): Adres e-mail, Dziennik zdarzeń, Raport'],
+  '200 MB Limit with 50 MB Extension': ['Ostrzeżenie (85%): Adres e-mail', 'Ostrzeżenie (95%): Adres e-mail, Dziennik zdarzeń', 'Limit (100%): Adres e-mail, Dziennik zdarzeń, Polecenie (rozszerzenie do 250 MB Extended Limit)'],
+  '250 MB Extended Limit': ['Ostrzeżenie (85%): Adres e-mail', 'Ostrzeżenie (95%): Adres e-mail, Dziennik zdarzeń', 'Limit (100%): Adres e-mail, Dziennik zdarzeń'],
+  'Monitor 200 GB Volume Usage': ['Ostrzeżenie (70%): Adres e-mail', 'Ostrzeżenie (80%): Adres e-mail', 'Ostrzeżenie (90%): Adres e-mail, Dziennik zdarzeń', 'Ostrzeżenie (100%): Adres e-mail, Dziennik zdarzeń'],
+  'Monitor 3 TB Volume Usage': ['Ostrzeżenie (70%): Adres e-mail', 'Ostrzeżenie (80%): Adres e-mail', 'Ostrzeżenie (90%): Adres e-mail, Dziennik zdarzeń', 'Ostrzeżenie (100%): Adres e-mail, Dziennik zdarzeń'],
+  'Monitor 5 TB Volume Usage': ['Ostrzeżenie (70%): Adres e-mail', 'Ostrzeżenie (80%): Adres e-mail', 'Ostrzeżenie (90%): Adres e-mail, Dziennik zdarzeń', 'Ostrzeżenie (100%): Adres e-mail, Dziennik zdarzeń'],
+  'Monitor 500 MB Share': ['Ostrzeżenie (80%): Adres e-mail', 'Ostrzeżenie (100%): Adres e-mail, Dziennik zdarzeń', 'Ostrzeżenie (120%): Adres e-mail, Dziennik zdarzeń'],
+}
 export const FILE_GROUPS: { name: string; ext: string[] }[] = [
   { name: 'Pliki audio i wideo', ext: ['mp3', 'mp4', 'wav', 'wma', 'avi', 'mkv', 'mov', 'mpg', 'mpeg', 'flac', 'ogg', 'wmv'] },
   { name: 'Pliki wykonywalne', ext: ['exe', 'bat', 'cmd', 'com', 'msi', 'vbs', 'ps1', 'scr'] },
@@ -392,10 +413,10 @@ export const FILE_GROUPS: { name: string; ext: string[] }[] = [
   { name: 'Pliki tymczasowe', ext: ['tmp', 'temp'] },
 ]
 export const SCREEN_TEMPLATES: { name: string; groups: string[]; active: boolean }[] = [
-  { name: 'Zablokuj pliki audio i wideo', groups: ['Pliki audio i wideo'], active: true },
-  { name: 'Zablokuj pliki poczty e-mail', groups: ['Pliki poczty e-mail'], active: true },
-  { name: 'Zablokuj pliki wykonywalne', groups: ['Pliki wykonywalne'], active: true },
-  { name: 'Zablokuj pliki obrazów', groups: ['Pliki obrazów'], active: true },
+  { name: 'Blokuj pliki audio i wideo', groups: ['Pliki audio i wideo'], active: true },
+  { name: 'Blokuj pliki poczty e-mail', groups: ['Pliki poczty e-mail'], active: true },
+  { name: 'Blokuj pliki wykonywalne', groups: ['Pliki wykonywalne'], active: true },
+  { name: 'Blokuj pliki obrazów', groups: ['Pliki obrazów'], active: true },
   { name: 'Monitoruj pliki wykonywalne i systemowe', groups: ['Pliki wykonywalne', 'Pliki systemowe'], active: false },
 ]
 export const fsrmOf = (st: PcState): FsrmState => srv(st).fsrm ?? { templates: FSRM_TEMPLATES, quotas: [], auto: [], screens: [] }

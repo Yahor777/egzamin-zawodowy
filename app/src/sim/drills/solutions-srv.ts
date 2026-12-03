@@ -6,6 +6,7 @@ import { mkdirs, writeFile } from '../pc/fs'
 import { EVERYONE, FULL, MODIFY, ADMINS, SYSTEM } from '../pc/smb'
 import { configureRras } from '../pc/rras'
 import { P_DOCS, addPrinter, addTcpPort, grantPrint } from '../pc/print'
+import { createRecord, createZone, setSoa } from '../pc/dns'
 import { addAdUser, addGpo, addOu, addRoles, addScope, addSite, allowPort, clientRun, clientTestPrint, connectClientPrinter, connectClientVpn, finishDhcp, gpupdateClient, joinClient, promote, saveClientVpn, setNtfsOnly, setStaticIp, shareFolder, signInClient } from './srvkit'
 
 const NB = (p: P) => `${p.dom}${p.X}`.toUpperCase()
@@ -140,5 +141,28 @@ export const SRV_SOLVE: Record<string, (p: P, h: H) => Promise<void> | void> = {
     saveClientVpn(b, 'pc', { name: `VPN-${X}`, server: ip, protocol: String(p.proto) as 'Automatycznie' | 'PPTP' | 'SSTP', username: String(p.login), password: String(p.pw) })
     const e = connectClientVpn(b, 'pc', `VPN-${X}`)
     if (e) throw new Error(`ws-vpn: ${e}`)
+  },
+  'ws-dns'(p, h) {
+    // Menedżer DNS: the same state patches as the zone wizard, Nowy host / Nowy alias / Nowy wskaźnik and the SOA tab
+    const { s } = h
+    const X = p.X
+    const zone = String(p.zone)
+    const ip = `192.168.${X}.1`
+    const rev = `${X}.168.192.in-addr.arpa`
+    let v = addRoles(s.server!, ['DNS'])
+    v = createZone(v, zone)
+    v = createRecord(v, zone, { name: String(p.srv), type: 'A', data: ip })
+    v = createRecord(v, zone, { name: String(p.host), type: 'A', data: `192.168.${X}.20` })
+    v = createRecord(v, zone, { name: String(p.alias), type: 'CNAME', data: `${p.srv}.${zone}.` })
+    v = setSoa(v, zone, { refresh: (p.refresh as number) * 60, retry: (p.retry as number) * 60, expire: (p.expire as number) * 3600 })
+    v = createZone(v, rev, { reverse: true })
+    v = createRecord(v, rev, { name: '1', type: 'PTR', data: `${p.srv}.${zone}.` })
+    s.server = v
+    s.pc = setStaticIp(s.pc!, `192.168.${X}.20`, '255.255.255.0', '', ip)
+    const b = { s, lab: h.lab }
+    for (const line of [`nslookup ${p.alias}.${zone}`, `nslookup ${ip}`]) {
+      const out = clientRun(b, 'pc', line)
+      if (!out.includes(`${p.srv}.${zone}`)) throw new Error(`ws-dns ${line}: ${out}`)
+    }
   },
 }

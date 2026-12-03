@@ -169,7 +169,7 @@ net use P: /delete # zamknięcie
 
 ## 8. Kwoty
 
-Limit ogranicza rozmiar folderu. **Twardy przydział** nie pozwala na nagranie więcej niż limit, **miękki** jedynie zaznacza nadmiar. W konsoli `fsrm.msc` użyj **Zarządzanie przydziałami**; zakazać typów plików - **Zarządzanie osłanianiem plików**.
+Limit ogranicza rozmiar folderu. **Przydział sztywny** nie pozwala na nagranie więcej niż limit, **elastyczny** jedynie zaznacza nadmiar. W konsoli `fsrm.msc` użyj **Zarządzanie przydziałami**; zakazać typów plików - **Zarządzanie osłonami plików**.
 
 <!-- e2:cmd:fsrm -->
 ```cmd
