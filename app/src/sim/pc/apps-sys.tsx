@@ -27,6 +27,7 @@ import {
 } from './icons'
 import { addToGroup, addUser, deleteUser, ECHO_RULE, echoRuleOn, findGroup, findUser, fwProfiles, groupsOf, protoLabel, removeFromGroup, userGroups, validUserName, withFw, withGroups } from './model'
 import { hostnameError } from './settings'
+import { prefsOf, setPrefs } from './prefs'
 import { Devmgmt } from './apps-hw'
 import { FsBrowser, isPathArg, normPath, ThisPcDrives, thisPcCount } from './apps-files'
 import { HOME } from './fs'
@@ -712,14 +713,17 @@ export function FwWizard({ arg, close }: WinProps) {
 export function Sysdm({ close }: WinProps) {
   const api = usePc()
   const [tab, setTab] = useState(0)
-  const [desc, setDesc] = useState('')
+  const [desc, setDesc] = useState(() => prefsOf(api.state).description)
   const [msg, show] = useMsg()
   const st = api.state
+  const descDirty = desc.trim() !== prefsOf(st).description
+  const applyDesc = () => descDirty && api.update((s) => setPrefs(s, { description: desc.trim() }))
   const domName = st.server?.domain?.name ?? st.member?.name
   const sig = `${st.hostname}|${st.workgroup ?? ''}|${st.member?.name ?? ''}`
   const [init] = useState(() => sig)
   const changed = init !== sig
-  const done = async () => {
+  const done = async (save = true) => {
+    if (save) applyDesc()
     if (changed && (await show('Microsoft Windows', 'Aby zastosować te zmiany, musisz ponownie uruchomić komputer.\n\nPrzed ponownym uruchomieniem zapisz wszystkie otwarte pliki i zamknij wszystkie programy.', 'info', ['Uruchom ponownie teraz', 'Uruchom ponownie później'])) === 'Uruchom ponownie teraz') api.restart()
     else close()
   }
@@ -735,7 +739,7 @@ export function Sysdm({ close }: WinProps) {
             </div>
             <label className="w-field row">
               Opis komputera:
-              <input className="w-input" value={desc} onChange={(e) => setDesc(e.target.value)} />
+              <input className="w-input" id="sysdm-desc" aria-label="Opis komputera" value={desc} onChange={(e) => setDesc(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
             </label>
             <p className="sd-ex">Na przykład: „Komputer w kuchni” lub „Komputer Marii”.</p>
             <dl className="st-dl">
@@ -804,10 +808,10 @@ export function Sysdm({ close }: WinProps) {
         <button className="w-btn primary" onClick={() => void done()}>
           OK
         </button>
-        <button className="w-btn" onClick={() => void done()}>
+        <button className="w-btn" onClick={() => void done(false)}>
           Anuluj
         </button>
-        <button className="w-btn" disabled>
+        <button className="w-btn" id="sysdm-apply" disabled={!descDirty} onClick={applyDesc}>
           Zastosuj
         </button>
       </Buttons>
@@ -828,8 +832,10 @@ export function SysName({ close }: WinProps) {
   const T = 'Zmiany nazwy/domeny komputera'
   const ok = async () => {
     const n = name.trim()
-    const e = hostnameError(n)
+    const under = /_/.test(n) && !hostnameError(n.replace(/_/g, '-'))
+    const e = under ? null : hostnameError(n)
     if (e) return void show(T, `Nowa nazwa komputera „${n}” jest nieprawidłowa. ${e}`, 'error')
+    if (under && (await show(T, `Nazwa komputera „${n}” zawiera znaki niestandardowe (podkreślenie „_”). Niektóre programy i usługi sieciowe mogą nie obsługiwać takiej nazwy.\n\nCzy chcesz użyć tej nazwy?`, 'warn', ['Tak', 'Nie'])) !== 'Tak') return
     if (mode === 'domain') {
       const d = dom.trim()
       if (!d) return void show(T, 'Wprowadź nazwę domeny.', 'error')
@@ -1601,7 +1607,12 @@ export function Explorer({ arg = 'thispc', setArg }: WinProps) {
         <span className="ex-new">＋ Nowy ▾</span>
         <span className="mmc-tb-sep" />
         <span>Sortuj ▾</span>
-        <span>Wyświetl ▾</span>
+        <button className="ex-cmd-b" onClick={(e) => api.menuAt(e.clientX, e.clientY, [{ label: 'Pokaż ▸ Rozszerzenia nazw plików', onClick: () => api.update((s) => setPrefs(s, { hideExt: !prefsOf(s).hideExt })) }, { label: 'Pokaż ▸ Ukryte elementy', onClick: () => api.update((s) => setPrefs(s, { showHidden: !prefsOf(s).showHidden })) }])}>
+          Wyświetl ▾
+        </button>
+        <button className="ex-cmd-b" aria-label="Zobacz więcej" title="Zobacz więcej" onClick={(e) => api.menuAt(e.clientX, e.clientY, [{ label: 'Mapuj dysk sieciowy', disabled: true }, { sep: true }, { label: 'Właściwości', disabled: true }, { label: 'Opcje', onClick: () => api.open('folderopts') }])}>
+          ⋯
+        </button>
       </div>
       <div className="xp-addr">
         <span className="xp-nav">

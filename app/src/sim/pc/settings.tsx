@@ -8,6 +8,7 @@ import { addJob, clientPrinters, disconnectPrinter, openPrinter, printerErrText,
 import { connectVpn, disconnectVpn, saveVpn, vpnConnections } from './vpn'
 import { gib, plNum, ramTotalGB } from '../hw'
 import { hwOf } from './hwcmd'
+import { AccessPage, BgPage, ColorsPage, DateTimePage, MousePage, PersonPage, PowerPage, TaskbarPage, TextCursorPage, TimePage } from './apps-prefs'
 
 const NAV: [string, string, ReactNode][] = [
   ['system', 'System', <IcPc key="k1" size={18} />],
@@ -17,18 +18,36 @@ const NAV: [string, string, ReactNode][] = [
   ['apps', 'Aplikacje', <IcSettings key="k5" size={18} />],
   ['accounts', 'Konta', <IcUsers key="k6" size={18} />],
   ['time', 'Czas i język', <IcSettings key="k7" size={18} />],
+  ['games', 'Gry', <IcSettings key="k10" size={18} />],
+  ['access', 'Ułatwienia dostępu', <IcSettings key="k11" size={18} />],
   ['privacy', 'Prywatność i zabezpieczenia', <IcSettings key="k8" size={18} />],
   ['update', 'Windows Update', <IcSettings key="k9" size={18} />],
 ]
 
-export const SETTINGS_PAGES: Record<string, string> = { system: 'System', about: 'Informacje', net: 'Sieć i Internet', eth: 'Ethernet', adv: 'Zaawansowane ustawienia sieci', accounts: 'Konta', bt: 'Bluetooth i urządzenia', printers: 'Drukarki i skanery', vpn: 'VPN' }
+export const SETTINGS_PAGES: Record<string, string> = { system: 'System', about: 'Informacje', net: 'Sieć i Internet', eth: 'Ethernet', adv: 'Zaawansowane ustawienia sieci', accounts: 'Konta', bt: 'Bluetooth i urządzenia', printers: 'Drukarki i skanery', vpn: 'VPN', person: 'Personalizacja', bg: 'Tło', colors: 'Kolory', taskbar: 'Pasek zadań', mouse: 'Mysz', access: 'Ułatwienia dostępu', tcursor: 'Kursor tekstowy', power: 'Zasilanie', time: 'Czas i język', datetime: 'Data i godzina' }
+/** sub-page → [left menu entry, parent page] */
+const PARENT: Record<string, [string, string]> = {
+  about: ['system', 'system'],
+  power: ['system', 'system'],
+  printers: ['bt', 'bt'],
+  mouse: ['bt', 'bt'],
+  printer: ['bt', 'printers'],
+  eth: ['net', 'net'],
+  adv: ['net', 'net'],
+  vpn: ['net', 'net'],
+  bg: ['person', 'person'],
+  colors: ['person', 'person'],
+  taskbar: ['person', 'person'],
+  tcursor: ['access', 'access'],
+  datetime: ['time', 'time'],
+}
 
 export function SettingsApp({ arg = 'system', setArg }: WinProps) {
   const api = usePc()
   const [page, sub] = arg.split(':')
   // on a phone the left menu is its own page ("home")
   const showNav = !api.compact || page === 'home'
-  const top = page === 'printers' || page === 'printer' ? 'bt' : page === 'about' ? 'system' : page === 'eth' || page === 'adv' || page === 'vpn' ? 'net' : page
+  const top = PARENT[page]?.[0] ?? page
   return (
     <div className={`set ${api.compact ? 'compact' : ''}`}>
       {showNav && (
@@ -57,7 +76,7 @@ export function SettingsApp({ arg = 'system', setArg }: WinProps) {
       {!(api.compact && page === 'home') && (
         <main className="set-main">
           {api.compact && (
-            <button className="set-back" onClick={() => setArg(page === 'printers' ? 'bt' : page === 'printer' ? 'printers' : page === 'about' ? 'system' : page === 'eth' && sub ? 'eth' : page === 'eth' || page === 'adv' || page === 'vpn' ? 'net' : 'home')}>
+            <button className="set-back" onClick={() => setArg(page === 'eth' && sub ? 'eth' : (PARENT[page]?.[1] ?? 'home'))}>
               <IcChevron dir="left" size={14} /> Wstecz
             </button>
           )}
@@ -68,11 +87,20 @@ export function SettingsApp({ arg = 'system', setArg }: WinProps) {
           {page === 'adv' && <AdvPage go={setArg} />}
           {page === 'vpn' && <VpnPage />}
           {page === 'accounts' && <AccountsPage />}
-          {page === 'person' && <PersonPage />}
+          {page === 'person' && <PersonPage go={setArg} />}
+          {page === 'bg' && <BgPage go={setArg} />}
+          {page === 'colors' && <ColorsPage go={setArg} />}
+          {page === 'taskbar' && <TaskbarPage go={setArg} />}
+          {page === 'mouse' && <MousePage go={setArg} />}
+          {page === 'access' && <AccessPage go={setArg} />}
+          {page === 'tcursor' && <TextCursorPage go={setArg} />}
+          {page === 'power' && <PowerPage go={setArg} />}
+          {page === 'time' && <TimePage go={setArg} />}
+          {page === 'datetime' && <DateTimePage go={setArg} />}
           {page === 'bt' && <BtPage go={setArg} />}
           {page === 'printers' && <PrintersPage go={setArg} />}
           {page === 'printer' && <PrinterPage go={setArg} idx={Number(sub)} />}
-          {!['system', 'about', 'net', 'eth', 'adv', 'vpn', 'accounts', 'person', 'bt', 'printers', 'printer'].includes(page) && (
+          {!['system', 'about', 'net', 'eth', 'adv', 'vpn', 'accounts', 'person', 'bt', 'printers', 'printer', 'bg', 'colors', 'taskbar', 'mouse', 'access', 'tcursor', 'power', 'time', 'datetime'].includes(page) && (
             <>
               <h1 className="set-h">{NAV.find((n) => n[0] === page)?.[1] ?? 'Ustawienia'}</h1>
               <p className="set-muted">Ta sekcja nie jest potrzebna na egzaminie i nie jest dostępna w symulatorze.</p>
@@ -84,30 +112,6 @@ export function SettingsApp({ arg = 'system', setArg }: WinProps) {
   )
 }
 
-function PersonPage() {
-  const api = usePc()
-  const ap = api.state.applied
-  const wall = ap?.policies.wallpaper
-  const locked = !!ap && 'nochgbg' in ap.policies
-  return (
-    <>
-      <h1 className="set-h">Personalizacja</h1>
-      {(wall || locked) && (
-        <p className="set-muted" role="status">
-          Niektóre ustawienia są zarządzane przez Twoją organizację.
-        </p>
-      )}
-      <h2 className="set-sub">Tło</h2>
-      <p className="set-muted" id="person-wallpaper">
-        {wall?.path ? `Tło pulpitu ustawiono zasadami grupy: ${wall.path}${wall.style ? ` (styl: ${wall.style})` : ''}` : 'Obraz — Windows (domyślny motyw)'}
-      </p>
-      <button className="w-btn" disabled={!!wall || locked}>
-        Przeglądaj zdjęcia
-      </button>
-    </>
-  )
-}
-
 // ---------------- Bluetooth i urządzenia › Drukarki i skanery ----------------
 function BtPage({ go }: { go: (a: string) => void }) {
   return (
@@ -115,7 +119,7 @@ function BtPage({ go }: { go: (a: string) => void }) {
       <h1 className="set-h">Bluetooth i urządzenia</h1>
       <Row icon={<IcSettings size={20} />} title="Urządzenia" sub="Mysz, klawiatura, pióro, audio, wyświetlacze i stacje dokujące, inne urządzenia" />
       <Row icon={<IcSettings size={20} />} title="Drukarki i skanery" sub="Preferencje, rozwiązywanie problemów" onClick={() => go('printers')} />
-      <Row icon={<IcSettings size={20} />} title="Mysz" sub="Przyciski, szybkość wskaźnika myszy, przewijanie" />
+      <Row icon={<IcSettings size={20} />} title="Mysz" sub="Przyciski, szybkość wskaźnika myszy, przewijanie" onClick={() => go('mouse')} />
     </>
   )
 }
@@ -193,7 +197,7 @@ function PrinterPage({ go, idx }: { go: (a: string) => void; idx: number }) {
   )
 }
 
-function Crumbs({ items, go }: { items: [string, string?][]; go: (a: string) => void }) {
+export function Crumbs({ items, go }: { items: [string, string?][]; go: (a: string) => void }) {
   return (
     <h1 className="set-h">
       {items.map(([t, to], i) => (
@@ -212,7 +216,7 @@ function Crumbs({ items, go }: { items: [string, string?][]; go: (a: string) => 
   )
 }
 
-function Row({ icon, title, sub, onClick, right }: { icon?: ReactNode; title: string; sub?: string; onClick?: () => void; right?: ReactNode }) {
+export function Row({ icon, title, sub, onClick, right }: { icon?: ReactNode; title: string; sub?: string; onClick?: () => void; right?: ReactNode }) {
   const C = onClick ? 'button' : 'div'
   return (
     <C className={`set-row ${onClick ? 'click' : ''}`} onClick={onClick}>
@@ -246,7 +250,7 @@ function SysPage({ go }: { go: (a: string) => void }) {
       </div>
       <Row title="Ekran" sub="Monitory, jasność, tryb nocny, profil wyświetlania" onClick={() => {}} />
       <Row title="Dźwięk" sub="Poziomy głośności, wyjście, wejście, urządzenia dźwiękowe" onClick={() => {}} />
-      <Row title="Zasilanie" sub="Uśpienie, zużycie baterii, oszczędzanie baterii" onClick={() => {}} />
+      <Row title="Zasilanie" sub="Uśpienie, zużycie baterii, oszczędzanie baterii" onClick={() => go('power')} />
       <Row title="Informacje" sub="Specyfikacje urządzenia, zmienianie nazwy komputera, specyfikacje systemu Windows" onClick={() => go('about')} />
       {ren && <RenameDialog onClose={() => setRen(false)} />}
     </>

@@ -35,6 +35,8 @@ import {
 } from './icons'
 import { clock, longDate, trayState, type PcNetwork } from './model'
 import { SettingsApp } from './settings'
+import { deskLook, FolderOptions, MouseCpl, OptionalFeatures, wallpaperStyle } from './apps-prefs'
+import { zonedNow } from './prefs'
 import { Devmgmt, Dxdiag, Msinfo32, Taskmgr } from './apps-hw'
 import { Notepad } from './apps-notepad'
 import { DomainSignIn, RestrictedDlg } from './apps-domain'
@@ -141,6 +143,9 @@ const APPS: Record<string, AppDef> = {
   rrasgs: { title: () => 'Konfiguruj dostęp zdalny', icon: () => <IcMgmt size={16} />, size: [560, 480], dialog: true, single: true, render: (p) => <RrasGettingStarted {...p} /> },
   mmcstub: { title: (a) => `${a ?? 'Konsola'} — [Konsola główna]`, icon: () => <IcMgmt size={16} />, size: [820, 480], single: 'arg', render: (p) => <MmcStub {...p} /> },
   restricted: { title: () => 'Ograniczenia', icon: () => <IcSystem size={16} />, size: [400, 170], dialog: true, small: true, single: true, render: (p) => <RestrictedDlg {...p} /> },
+  mousecpl: { title: () => 'Właściwości: Mysz', icon: () => <IcControl size={16} />, size: [420, 520], dialog: true, single: true, render: (p) => <MouseCpl {...p} /> },
+  folderopts: { title: () => 'Opcje folderów', icon: () => <IcFolder size={16} />, size: [420, 560], dialog: true, single: true, render: (p) => <FolderOptions {...p} /> },
+  optfeatures: { title: () => 'Funkcje systemu Windows', icon: () => <IcControl size={16} />, size: [440, 520], dialog: true, single: true, render: (p) => <OptionalFeatures {...p} /> },
   run: { title: () => 'Uruchom', icon: () => <IcRun size={16} />, size: [420, 230], dialog: true, small: true, single: true, render: (p) => <RunDialog {...p} /> },
 }
 
@@ -279,6 +284,14 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
   const [startQ, setStartQ] = useState('')
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null)
   const [flyout, setFlyout] = useState<null | 'net' | 'cal'>(null)
+  // auto-hidden taskbar: shown while the pointer is at the bottom edge (mouse) or for a few seconds after a tap there (touch)
+  const [tbPeek, setTbPeekRaw] = useState<false | 'mouse' | 'touch'>(false)
+  const setTbPeek = (v: boolean | 'touch') => setTbPeekRaw(v === true ? 'mouse' : v)
+  useEffect(() => {
+    if (tbPeek !== 'touch' || start || flyout) return
+    const t = setTimeout(() => setTbPeekRaw(false), 5000)
+    return () => clearTimeout(t)
+  }, [tbPeek, start, flyout])
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 15000)
@@ -343,7 +356,7 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
     (app0: string, arg0?: string) => {
       // Group Policy: "Zabroń dostępu do Panelu sterowania i ustawień komputera" / "Usuń polecenie Uruchom"
       const ap = stateRef.current.applied
-      const denied = !!ap && (('nocp' in ap.policies && ['control', 'settings', 'sysdm', 'sysname'].includes(app0)) || ('norun' in ap.policies && app0 === 'run'))
+      const denied = !!ap && (('nocp' in ap.policies && ['control', 'settings', 'sysdm', 'sysname', 'mousecpl', 'optfeatures'].includes(app0)) || ('norun' in ap.policies && app0 === 'run'))
       const app = denied ? 'restricted' : app0
       const arg = denied ? undefined : arg0
       const def = APPS[app]
@@ -424,6 +437,17 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
         rras: ['rras'],
         printmgmt: ['printmgmt'],
         'settings-printers': ['settings', 'printers'],
+        'settings-person': ['settings', 'person'],
+        'settings-bg': ['settings', 'bg'],
+        'settings-colors': ['settings', 'colors'],
+        'settings-taskbar': ['settings', 'taskbar'],
+        'settings-mouse': ['settings', 'mouse'],
+        'settings-cursor': ['settings', 'tcursor'],
+        'settings-power': ['settings', 'power'],
+        'settings-time': ['settings', 'datetime'],
+        mousecpl: ['mousecpl'],
+        folderopts: ['folderopts'],
+        optfeatures: ['optfeatures'],
       }
       if (key === 'restart') return restart()
       if (SERVER_KEYS.includes(key) && !isServer(stateRef.current)) return
@@ -593,7 +617,9 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
 
   // ---------------- desktop ----------------
   const tray = trayState(state, network)
-  const c = clock(now)
+  const c = clock(zonedNow(state, now))
+  const look = deskLook(state)
+  const tbShown = !!start || !!flyout || tbPeek
   const taskApps = (() => {
     const pinned = [
       ...(srvMode ? [{ key: 'srvmgr', icon: <IcMgmt size={24} />, label: 'Menedżer serwera', match: (w: WinRec) => w.app === 'srvmgr', launch: () => open('srvmgr') }] : []),
@@ -631,7 +657,7 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
   ]
   const winX: MenuItem[] = [
     { label: 'Aplikacje zainstalowane', onClick: () => open('settings', 'apps') },
-    { label: 'Opcje zasilania', onClick: () => open('settings', 'system') },
+    { label: 'Opcje zasilania', onClick: () => open('settings', 'power') },
     { label: 'System', onClick: () => open('settings', 'about') },
     { label: 'Menedżer urządzeń', onClick: () => open('devmgmt') },
     { label: 'Połączenia sieciowe', onClick: () => open('settings', 'net') },
@@ -652,8 +678,8 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
     <PcCtx.Provider value={api}>
       <div
         ref={setRoot}
-        className={`pc pc-desk ${compact ? 'compact' : ''} ${srvMode ? 'srv' : ''}`}
-        style={{ height }}
+        className={`pc pc-desk ${compact ? 'compact' : ''} ${srvMode ? 'srv' : ''} ${look.cls} ${tbShown ? 'tb-peek' : ''}`}
+        style={{ height, ...look.style }}
         onKeyDown={(e) => {
           if ((e.metaKey || e.altKey) && e.key.toLowerCase() === 'r' && e.shiftKey === false && e.metaKey) {
             e.preventDefault()
@@ -665,7 +691,7 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
           }
         }}
       >
-        <div className="pc-wall" aria-hidden="true" style={wallStyle(state)} data-wallpaper={state.applied?.policies.wallpaper?.path || undefined} />
+        <div className="pc-wall" aria-hidden="true" style={wallpaperStyle(state)} data-wallpaper={state.applied?.policies.wallpaper?.path || (state.prefs?.bg?.kind === 'picture' ? state.prefs.bg.picture : state.prefs?.bg?.kind === 'solid' ? state.prefs.bg.color : undefined) || undefined} data-bg={state.prefs?.bg?.kind} />
         <DesktopIcons open={open} server={srvMode} browser={!!browser} menuAt={menuAt} desktopMenu={desktopMenu} noRecycle={policyOn(state, 'norecycle')} noItems={policyOn(state, 'nodeskitems')} />
         <div ref={layerRef} className="pc-layer">
           {wins.map((w) => {
@@ -765,7 +791,8 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
             </div>
           </>
         )}
-        <div className="pc-taskbar" role="toolbar" aria-label="Pasek zadań">
+        {look.cls.includes('tb-autohide') && !tbShown && <div className="tb-hot" aria-label="Pokaż pasek zadań" role="button" onPointerEnter={(e) => setTbPeek(e.pointerType === 'mouse' ? true : 'touch')} onClick={() => setTbPeekRaw((v) => v || 'touch')} />}
+        <div className="pc-taskbar" role="toolbar" aria-label="Pasek zadań" data-autohide={look.cls.includes('tb-autohide') ? (tbShown ? 'shown' : 'hidden') : undefined} onPointerLeave={(e) => e.pointerType === 'mouse' && setTbPeek(false)}>
           <div className="tb-center">
             <StartButton
               on={!!start}
@@ -849,15 +876,6 @@ function StartButton({ on, onClick, onMenu }: { on: boolean; onClick: () => void
       <IcStart size={22} />
     </button>
   )
-}
-
-/** the picture that Group Policy "Tapeta pulpitu" sets: a gradient derived from the file name (no real image files here) */
-function wallStyle(st: PcState): React.CSSProperties | undefined {
-  const path = st.applied?.policies.wallpaper?.path
-  if (!path) return undefined
-  let h = 0
-  for (const ch of path.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) % 360
-  return { background: `radial-gradient(ellipse 50% 40% at 30% 70%, hsl(${(h + 60) % 360} 70% 62% / .9), transparent 70%), linear-gradient(150deg, hsl(${h} 55% 22%), hsl(${(h + 40) % 360} 60% 42%))` }
 }
 
 function DesktopIcons({ open, server, browser, menuAt, desktopMenu, noRecycle, noItems }: { open: (a: string, arg?: string) => void; server?: boolean; noRecycle?: boolean; noItems?: boolean; browser: boolean; menuAt: (x: number, y: number, items: MenuItem[]) => void; desktopMenu: MenuItem[] }) {

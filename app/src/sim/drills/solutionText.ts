@@ -9,6 +9,7 @@ import { gpoOf, polOf } from '../pc/gpo'
 import { iisOf } from '../pc/iis'
 import { bitsText, fmtSize, levelLabel, shortWho } from '../pc/smb'
 import { srv } from '../pc/server'
+import { prefsDiff } from '../pc/prefs'
 import type { DrillLab } from './kit'
 import type { P, T } from './solutions'
 
@@ -134,6 +135,9 @@ function pcLines(a: LabSave['pc'], b: LabSave['pc']): SolLine[] {
   }
   if (a.firewallIcmp !== b.firewallIcmp && b.firewallIcmp)
     out.push({ device: 'pc', kind: 'set', text: 'Брандмауэр (wf.msc) → Reguły przychodzące: включить «Udostępnianie plików i drukarek (Żądanie echa — ICMPv4 — ruch przychodzący)»' })
+  if (a.hostname !== b.hostname && !b.member) out.push({ device: 'pc', kind: 'set', text: `Ustawienia → System → Informacje → Zmień nazwę tego komputera (lub sysdm.cpl → Zmień…): ${b.hostname} → Uruchom ponownie` })
+  if ((a.workgroup ?? 'WORKGROUP') !== (b.workgroup ?? 'WORKGROUP') && !b.member) out.push({ device: 'pc', kind: 'set', text: `sysdm.cpl → Nazwa komputera → Zmień… → Członek: Grupy roboczej: ${b.workgroup}` })
+  for (const t of prefsDiff(a, b)) out.push({ device: 'pc', kind: 'set', text: t })
   if (b.member && !a.member) out.push({ device: 'pc', kind: 'set', text: `sysdm.cpl → Nazwa komputera → Zmień… → Członek: Domeny: ${b.member.name} → OK → konto Administrator / ZAQ!2wsx → «Witamy w domenie» → Uruchom ponownie` })
   if (b.signedIn && !a.signedIn) out.push({ device: 'pc', kind: 'set', text: `Ekran logowania → Inny użytkownik → ${b.signedIn} (przy pierwszym logowaniu: nowe hasło dwa razy)` })
   for (const c of b.history.slice(a.history.length)) out.push({ device: 'pc', kind: 'cmd', text: c })

@@ -20,6 +20,8 @@ import { useNoteSmb } from './apps-shared'
 import { isServer, srv } from './server'
 import { Btn, Chk, OkCancel, Radio, Sel, SvModal, TabbedBody, type Node } from './sv-common'
 import { Buttons, Tabs, useLongPress, useMsg, usePc, type MenuItem, type WinProps } from './ui'
+import { AttrsBlock, LockBadge } from './apps-prefs'
+import { attrsOf, inheritAttrs, prefsOf, setPrefs } from './prefs'
 
 const low = (s: string) => s.toLowerCase()
 
@@ -181,6 +183,9 @@ export function ThisPcDrives({ setArg }: { setArg: (a: string) => void }) {
   const maps = mappedDrives(st)
   const letters = Object.keys(maps).sort()
   const d = isDir(st, 'D:\\')
+  const e = isDir(st, 'E:\\')
+  const letters0 = prefsOf(st).driveLetters
+  const lbl = (name: string, l: string) => (letters0 ? `${name} (${l}:)` : name)
   const tile = (key: string, icon: ReactNode, name: string, sub: string, bar: number | null, go: () => void, off = false, menu: MenuItem[] = []) => (
     <button key={key} className={`ex-drive ex-tile ${off ? 'off' : ''}`} data-letter={key} onDoubleClick={() => !api.compact && go()} onClick={() => api.compact && go()} onContextMenu={(e) => (e.preventDefault(), api.menuAt(e.clientX, e.clientY, [{ label: 'Otwórz', bold: true, onClick: go }, ...menu]))}>
       {icon}
@@ -199,15 +204,16 @@ export function ThisPcDrives({ setArg }: { setArg: (a: string) => void }) {
     <>
       <h3 className="ex-h">Urządzenia i dyski</h3>
       <div className="ex-grid">
-        {tile('C', <IcDrive size={40} />, 'Dysk lokalny (C:)', `${plNum(drive.free, 1)} GB wolnych z ${drive.size} GB`, Math.round(100 - (100 * drive.free) / drive.size), () => setArg('C:\\'))}
-        {d && tile('D', <IcDrive size={40} />, 'Dysk lokalny (D:)', '19,6 GB wolnych z 20,0 GB', 2, () => setArg('D:\\'))}
+        {tile('C', <IcDrive size={40} />, lbl('Dysk lokalny', 'C'), `${plNum(drive.free, 1)} GB wolnych z ${drive.size} GB`, Math.round(100 - (100 * drive.free) / drive.size), () => setArg('C:\\'))}
+        {d && tile('D', <IcDrive size={40} />, lbl('Dysk lokalny', 'D'), '19,6 GB wolnych z 20,0 GB', 2, () => setArg('D:\\'))}
+        {e && tile('E', <IcDrive size={40} />, lbl('DOKUMENTACJA', 'E'), '14,2 GB wolnych z 14,4 GB', 2, () => setArg('E:\\'))}
       </div>
       <h3 className="ex-h">Lokalizacje sieciowe</h3>
       <div className="ex-grid">
         {letters.map((l) => {
           const on = driveOnline(api.network.bench, st, l)
           const m = maps[l]
-          const label = `${parseUnc(m.unc)?.share ?? m.unc} (${l}:)`
+          const label = lbl(parseUnc(m.unc)?.share ?? m.unc, l)
           return tile(l, <div className={`ex-netdrive ${on ? '' : 'off'}`}><IcDrive size={40} />{!on && <i className="ex-x" aria-label="Rozłączono">✕</i>}</div>, label, on ? m.unc : `${m.unc} — rozłączony`, null, () => setArg(`${l}:\\`), !on, [
             ...((st.mapped ?? {})[l] ? [{ label: 'Odłącz', onClick: () => api.update((s) => ({ ...s, mapped: Object.fromEntries(Object.entries(s.mapped ?? {}).filter(([k]) => k !== l)) })) }] : []),
           ])
@@ -221,17 +227,24 @@ export function ThisPcDrives({ setArg }: { setArg: (a: string) => void }) {
     </>
   )
 }
-export const thisPcCount = (api: { state: Parameters<typeof mappedDrives>[0] }) => 7 + Object.keys(mappedDrives(api.state)).length + (isDir(api.state, 'D:\\') ? 1 : 0)
+export const thisPcCount = (api: { state: Parameters<typeof mappedDrives>[0] }) => 7 + Object.keys(mappedDrives(api.state)).length + (isDir(api.state, 'D:\\') ? 1 : 0) + (isDir(api.state, 'E:\\') ? 1 : 0)
 
 // ================================================================== folder browser
-function FsItem({ name, dir, size, sel, onSel, onOpen, menu }: { name: string; dir: boolean; size: number; sel: boolean; onSel: () => void; onOpen: () => void; menu: MenuItem[] }) {
+/** "Ukryj rozszerzenia znanych typów plików": the extensions Windows knows on a fresh system */
+const KNOWN_EXT = /\.(txt|bat|cmd|jpe?g|png|bmp|gif|html?|docx?|xlsx?|pptx?|pdf|log|ini|csv|zip|exe|msc|ps1|rtf|mp3|mp4|wav)$/i
+function FsItem({ name, dir, size, sel, onSel, onOpen, menu, path }: { name: string; dir: boolean; size: number; sel: boolean; onSel: () => void; onOpen: () => void; menu: MenuItem[]; path?: string }) {
   const api = usePc()
   const lp = useLongPress((x, y) => (onSel(), api.menuAt(x, y, menu)))
+  const pf = prefsOf(api.state)
+  const at = path ? attrsOf(api.state, path) : {}
+  const shown = !dir && pf.hideExt && KNOWN_EXT.test(name) ? name.replace(/\.[^.]+$/, '') : name
+  const cls = [at.enc && pf.colorEnc ? 'enc-c' : '', at.comp && pf.colorEnc ? 'comp-c' : '', at.hidden ? 'hid' : ''].filter(Boolean).join(' ')
   return (
-    <button className={`ex-item fs-item ${sel ? 'on' : ''}`} data-name={name} onClick={() => (onSel(), api.compact && onOpen())} onDoubleClick={() => !api.compact && onOpen()} {...lp}>
+    <button className={`ex-item fs-item ${sel ? 'on' : ''} ${cls}`} data-name={name} data-enc={at.enc ? '1' : undefined} onClick={() => (onSel(), api.compact && onOpen())} onDoubleClick={() => !api.compact && onOpen()} {...lp}>
       {dir ? <IcFolder size={40} /> : <FileIcon />}
+      {at.enc && <LockBadge />}
       <span>
-        {name}
+        {shown}
         {!dir && <small>{fmtSize(size)}</small>}
       </span>
     </button>
@@ -290,7 +303,10 @@ export function FsBrowser({ arg, setArg }: { arg: string; setArg: (a: string) =>
     const target = full(name)
     const r = kind === 'folder' ? vmkdir(env, target) : vwrite(env, target, '')
     if (!r.ok) fail(r, kind === 'folder' ? 'Błąd tworzenia folderu' : 'Błąd tworzenia pliku')
-    else setSel(name)
+    else {
+      if (local) api.update((s) => inheritAttrs(s, target))
+      setSel(name)
+    }
   }
   const del = async (n: string) => {
     if ((await show('Usuwanie elementu', `Czy na pewno chcesz trwale usunąć „${n}”?`, 'question', ['Tak', 'Nie'])) !== 'Tak') return
@@ -303,12 +319,20 @@ export function FsBrowser({ arg, setArg }: { arg: string; setArg: (a: string) =>
     for (const src of clipboard.paths) {
       const r = vcopy(env, src, path)
       if (!r.ok) return fail(r, 'Błąd kopiowania pliku lub folderu')
+      if (local) api.update((s) => inheritAttrs(s, full(baseName(src))))
       if (clipboard.cut) vdelete(env, src)
     }
     if (clipboard.cut) clipboard = { paths: [], cut: false }
   }
   const props = (p: string) => api.open('fsprops', p)
-  const canProps = server && local
+  const canProps = local
+  const pf = prefsOf(st)
+  const view = (k: 'hideExt' | 'showHidden', v: boolean) => api.update((s) => setPrefs(s, { [k]: v }))
+  const viewMenu: MenuItem[] = [
+    { label: 'Pokaż ▸ Rozszerzenia nazw plików', icon: !pf.hideExt ? <span>✓</span> : undefined, onClick: () => view('hideExt', !pf.hideExt) },
+    { label: 'Pokaż ▸ Ukryte elementy', icon: pf.showHidden ? <span>✓</span> : undefined, onClick: () => view('showHidden', !pf.showHidden) },
+  ]
+  const moreMenu: MenuItem[] = [{ label: 'Zaznacz wszystko', disabled: true }, { sep: true }, { label: 'Opcje', onClick: () => api.open('folderopts') }]
   const newMenu: MenuItem[] = [
     { label: 'Folder', onClick: () => setDlg({ k: 'new', kind: 'folder' }) },
     { label: 'Dokument tekstowy', onClick: () => setDlg({ k: 'new', kind: 'file' }) },
@@ -316,6 +340,7 @@ export function FsBrowser({ arg, setArg }: { arg: string; setArg: (a: string) =>
   const blankMenu: MenuItem[] = [{ label: 'Nowy ▸ Folder', onClick: () => setDlg({ k: 'new', kind: 'folder' }) }, { label: 'Nowy ▸ Dokument tekstowy', onClick: () => setDlg({ k: 'new', kind: 'file' }) }, { label: 'Wklej', disabled: !clipboard.paths.length, onClick: paste }, ...(canProps ? [{ sep: true } as MenuItem, { label: 'Właściwości', onClick: () => props(path) }] : [])]
   const itemMenu = (it: { name: string; dir: boolean }): MenuItem[] => [
     { label: 'Otwórz', bold: true, onClick: () => open(it) },
+    ...(local && !it.dir && /\.(jpe?g|png|bmp|gif)$/i.test(it.name) && !server ? [{ label: 'Ustaw jako tło pulpitu', onClick: () => api.update((s) => setPrefs(s, { bg: { ...prefsOf(s).bg, kind: 'picture', picture: full(it.name) } })) } as MenuItem] : []),
     { sep: true },
     ...(canProps && it.dir ? [{ label: 'Udostępnij', onClick: () => props(full(it.name)) } as MenuItem] : []),
     { label: 'Kopiuj', onClick: () => copy([it.name]) },
@@ -349,10 +374,16 @@ export function FsBrowser({ arg, setArg }: { arg: string; setArg: (a: string) =>
           Usuń
         </button>
         {canProps && (
-          <button className="xp-cmd" disabled={!list.ok} onClick={() => props(selItem?.dir ? full(selItem.name) : path)}>
+          <button className="xp-cmd" disabled={!list.ok} onClick={() => props(selItem ? full(selItem.name) : path)}>
             Właściwości
           </button>
         )}
+        <button className="xp-cmd" onClick={(e) => api.menuAt(e.clientX, e.clientY, viewMenu)}>
+          Wyświetl ▾
+        </button>
+        <button className="xp-cmd" aria-label="Zobacz więcej" title="Zobacz więcej" onClick={(e) => api.menuAt(e.clientX, e.clientY, moreMenu)}>
+          ⋯
+        </button>
       </div>
       <div className="xp-addr">
         <button className="xp-nav" aria-label="W górę" onClick={() => setArg(upOf(path))}>
@@ -368,8 +399,9 @@ export function FsBrowser({ arg, setArg }: { arg: string; setArg: (a: string) =>
         {!api.compact && (
           <nav className="ex-nav">
             {navBtn('Ten komputer', 'thispc', <IcPc size={16} />)}
-            {navBtn('Dysk lokalny (C:)', 'C:\\', <IcDrive size={16} />)}
-            {isDir(st, 'D:\\') && navBtn('Dysk lokalny (D:)', 'D:\\', <IcDrive size={16} />)}
+            {navBtn(pf.driveLetters ? 'Dysk lokalny (C:)' : 'Dysk lokalny', 'C:\\', <IcDrive size={16} />)}
+            {isDir(st, 'D:\\') && navBtn(pf.driveLetters ? 'Dysk lokalny (D:)' : 'Dysk lokalny', 'D:\\', <IcDrive size={16} />)}
+            {isDir(st, 'E:\\') && navBtn(pf.driveLetters ? 'DOKUMENTACJA (E:)' : 'DOKUMENTACJA', 'E:\\', <IcDrive size={16} />)}
             {Object.keys(maps).sort().map((l) => navBtn(`${parseUnc(maps[l].unc)?.share ?? ''} (${l}:)`, `${l}:\\`, <IcDrive size={16} />))}
             {navBtn('Sieć', 'net', <IcPc size={16} />)}
           </nav>
@@ -382,9 +414,11 @@ export function FsBrowser({ arg, setArg }: { arg: string; setArg: (a: string) =>
             </div>
           ) : items.length ? (
             <div className="ex-grid">
-              {items.map((it) => (
-                <FsItem key={it.name} name={it.name} dir={it.dir} size={it.size} sel={sel === it.name} onSel={() => setSel(it.name)} onOpen={() => open(it)} menu={itemMenu(it)} />
-              ))}
+              {items
+                .filter((it) => !local || pf.showHidden || !attrsOf(st, full(it.name)).hidden)
+                .map((it) => (
+                  <FsItem key={it.name} name={it.name} dir={it.dir} size={it.size} sel={sel === it.name} onSel={() => setSel(it.name)} onOpen={() => open(it)} menu={itemMenu(it)} path={local ? full(it.name) : undefined} />
+                ))}
             </div>
           ) : (
             <p className="mmc-empty">Ten folder jest pusty.</p>
@@ -942,7 +976,7 @@ export function FsProps({ arg = '', close }: WinProps) {
   const st = api.state
   const path = arg
   const dir = isDir(st, path)
-  const tabs = dir ? ['Ogólne', 'Udostępnianie', 'Zabezpieczenia'] : ['Ogólne', 'Zabezpieczenia']
+  const tabs = dir && isServer(st) ? ['Ogólne', 'Udostępnianie', 'Zabezpieczenia'] : ['Ogólne', 'Zabezpieczenia']
   const [tab, setTab] = useState(0)
   const [dlg, setDlg] = useState<null | 'edit' | 'adv' | 'share' | 'advshare'>(null)
   const [selWho, setSelWho] = useState<string | null>(null)
@@ -961,7 +995,7 @@ export function FsProps({ arg = '', close }: WinProps) {
         {kind === 'Ogólne' && (
           <>
             <div className="sd-top">
-              <IcFolder size={32} />
+              {dir ? <IcFolder size={32} /> : <FileIcon />}
               <strong>{name}</strong>
             </div>
             <dl className="st-dl">
@@ -980,6 +1014,7 @@ export function FsProps({ arg = '', close }: WinProps) {
                 </>
               )}
             </dl>
+            {!/^[a-z]:\\?$/i.test(path) && !path.startsWith('\\\\') && <AttrsBlock path={path} dir={dir} />}
           </>
         )}
         {kind === 'Udostępnianie' && (
