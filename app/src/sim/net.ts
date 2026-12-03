@@ -118,6 +118,10 @@ export interface PcUser {
   neverExpires?: boolean
   /** account expiry date (net user /expires:dd.mm.rrrr), as typed; missing = Nigdy */
   accountExpires?: string
+  /** failed sign-ins in a row (Zasady blokady konta); missing = 0 */
+  badPw?: number
+  /** time (ms) the account got locked out by the lockout policy; missing = not locked */
+  lockedAt?: number
 }
 
 /** Windows Server 2022 role state (Menedżer serwera). Present only when `PcState.os === 'server2022'`. */
@@ -165,6 +169,15 @@ export interface AdUser {
   phone?: string
   email?: string
   web?: string
+  /** Profil tab: Ścieżka profilu (roaming profile, \\serwer\profile$\login), Skrypt logowania */
+  profilePath?: string
+  scriptPath?: string
+  /** Profil tab → Folder macierzysty: local path, or the drive letter (Z) + UNC path ("Połącz") */
+  homeDirectory?: string
+  homeDrive?: string
+  /** failed sign-ins in a row and the lockout time (ms), as the DC keeps them; missing = 0 / not locked */
+  badPw?: number
+  lockedAt?: number
 }
 /** computer account created by "Zmień → Członek domeny" on a client */
 export interface AdComputer {
@@ -526,7 +539,7 @@ export interface PcState {
   /** result of the last gpupdate / sign-in (Group Policy applied to this computer and user) */
   applied?: AppliedGpo
   /** network drives mapped by hand (net use X: \\\\serwer\\udział, Eksplorator → Mapuj dysk sieciowy); letter (upper-case) → connection */
-  mapped?: Record<string, { unc: string; user?: string; pw?: string; persistent: boolean }>
+  mapped?: Record<string, { unc: string; user?: string; pw?: string; persistent: boolean; /** home folder of the signed-in domain user (Profil → Folder macierzysty); removed at sign-out */ home?: boolean }>
   /** credentials remembered for a server (credential prompt "Zapamiętaj", net use /user:); key = server IP */
   smbCreds?: Record<string, { user: string; pw: string }>
   /** logical size in bytes of files created with fsutil (the content stays empty); path → size */
@@ -537,6 +550,8 @@ export interface PcState {
   vpnConnections?: PcVpnConnection[]
   /** interactive ftp.exe session; missing = the normal shell prompt */
   ftp?: PcFtpSession
+  /** Zasady zabezpieczeń lokalnych (secpol.msc, net accounts): policy id → value set on this machine; missing id = default of the OS */
+  secpol?: Record<string, GpoVal>
 }
 
 /** What Group Policy did to a domain client (computed by domain.applyGpo, cached on the client like a real one). */

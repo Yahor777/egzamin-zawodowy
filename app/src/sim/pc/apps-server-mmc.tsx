@@ -2,6 +2,8 @@
 import { useState, type ReactNode } from 'react'
 import { ipToInt, maskToPrefix, networkOf, pcAddress, prefixToMask, sameSubnet, type AdGroup, type AdUser, type DhcpScope } from '../net'
 import { domainPasswordPolicy, leasesOf, pwViolation, type PwPolicy } from '../domain'
+import { lockedNow, lockPolicyOf, PW_POLICY_MSG, unlocked } from './secpol'
+import { createHomeFolder, expandUser } from './profiles'
 import { Act, ListView, Mmc } from './apps-sys'
 import { SvModal } from './apps-server'
 import { IcCheck, IcFolder, IcGroup, IcMgmt, IcUser, IcUsers, IcWarn } from './icons'
@@ -31,7 +33,7 @@ export const Chk = ({ on, onChange, children }: { on: boolean; onChange: (v: boo
 )
 
 // ---------------- Active Directory Users and Computers ----------------
-type Dlg = { k: 'ou' } | { k: 'user' } | { k: 'group' } | { k: 'gprops'; name: string } | { k: 'uprops'; logon: string } | { k: 'addto'; logon: string }
+type Dlg = { k: 'ou' } | { k: 'user' } | { k: 'group' } | { k: 'gprops'; name: string } | { k: 'uprops'; logon: string } | { k: 'addto'; logon: string } | { k: 'reset'; logon: string }
 
 const grpType = (g: AdGroup) => `Grupa ${g.type === 'security' ? 'zabezpieczeń' : 'dystrybucyjna'} - ${{ local: 'Lokalna w domenie', global: 'Globalna', universal: 'Uniwersalna' }[g.scope]}`
 
@@ -83,6 +85,7 @@ export function Aduc(_p: WinProps) {
   const userMenu = (u: AdUser): MenuItem[] => [
     { label: 'Dodaj do grupy...', onClick: () => setDlg({ k: 'addto', logon: u.logon }) },
     { label: u.disabled ? 'Włącz konto' : 'Wyłącz konto', onClick: () => toggleUser(u) },
+    { label: 'Resetuj hasło...', onClick: () => setDlg({ k: 'reset', logon: u.logon }) },
     { sep: true },
     { label: 'Usuń', onClick: () => void delUser(u) },
     { sep: true },
@@ -133,6 +136,7 @@ export function Aduc(_p: WinProps) {
           <div className="mmc-act-g sel">{selU.full}</div>
           <Act onClick={() => setDlg({ k: 'addto', logon: selU.logon })}>Dodaj do grupy...</Act>
           <Act onClick={() => toggleUser(selU)}>{selU.disabled ? 'Włącz konto' : 'Wyłącz konto'}</Act>
+          <Act onClick={() => setDlg({ k: 'reset', logon: selU.logon })}>Resetuj hasło...</Act>
           <Act onClick={() => void delUser(selU)}>Usuń</Act>
           <Act onClick={() => setDlg({ k: 'uprops', logon: selU.logon })}>Właściwości</Act>
         </>
@@ -173,7 +177,40 @@ export function Aduc(_p: WinProps) {
           onMembers={(members) => setAd((a) => ({ ...a, groups: a.groups.map((g) => (g.name === dlg.name ? { ...g, members } : g)) }))}
         />
       )}
-      {dlg?.k === 'uprops' && <UserProps u={ad.users.find((u) => u.logon === dlg.logon)!} domain={domain} netbios={v.domain?.netbios ?? ''} groups={ad.groups.filter((g) => g.members.includes(dlg.logon)).map((g) => g.name)} onClose={() => setDlg(null)} onSave={(f) => setAd((a) => ({ ...a, users: a.users.map((x) => (x.logon === dlg.logon ? f(x) : x)) }))} />}
+      {dlg?.k === 'uprops' && (
+        <UserProps
+          u={ad.users.find((u) => u.logon === dlg.logon)!}
+          domain={domain}
+          netbios={v.domain?.netbios ?? ''}
+          groups={ad.groups.filter((g) => g.members.includes(dlg.logon)).map((g) => g.name)}
+          onClose={() => setDlg(null)}
+          onSave={(f) => {
+            // Profil → Folder macierzysty → Połącz: ADUC creates the folder on the server (the user gets Pełna kontrola)
+            let err: string | null = null
+            api.update((s) => {
+              const a = adOf(s)
+              const old = a.users.find((x) => x.logon === dlg.logon)!
+              const nu = f(old)
+              const next = withSrv(s, (x) => ({ ...x, ad: { ...a, users: a.users.map((q) => (q.logon === dlg.logon ? nu : q)) } }))
+              if (nu.homeDirectory === old.homeDirectory && nu.homeDrive === old.homeDrive) return next
+              const r = createHomeFolder(next, nu)
+              err = r.err
+              return r.next
+            })
+            if (err) void show('Active Directory Domain Services', err, 'warn')
+          }}
+        />
+      )}
+      {dlg?.k === 'reset' && (
+        <ResetPassword
+          u={ad.users.find((u) => u.logon === dlg.logon)!}
+          policy={domainPasswordPolicy(st)}
+          locked={lockedNow(ad.users.find((u) => u.logon === dlg.logon)!, lockPolicyOf(st))}
+          show={show}
+          onClose={() => setDlg(null)}
+          onOk={(pw, must, unlock) => setAd((a) => ({ ...a, users: a.users.map((x) => (x.logon === dlg.logon ? { ...(unlock ? unlocked(x) : x), password: pw, mustChange: must } : x)) }))}
+        />
+      )}
       {dlg?.k === 'addto' && (
         <AddTo
           who={dlg.logon}
@@ -253,11 +290,10 @@ function NewUser({ policy, domain, netbios, where, users, onClose, onOk, show }:
       if (must && never) return void show(T, 'Nie można jednocześnie zaznaczyć opcji „Użytkownik musi zmienić hasło przy następnym logowaniu” i „Hasło nigdy nie wygasa”.', 'error')
       return setStep(2)
     }
-    const specific = pwViolation(policy, pw, logon.trim())
-    const pe = specific ? `Hasło nie spełnia wymagań dotyczących długości, złożoności lub historii domeny.\n\n${specific}` : null
+    const pe = pwViolation(policy, pw, logon.trim(), fullName) ? PW_POLICY_MSG : null
     if (pe) {
       setStep(1)
-      return void show(T, `Nie można utworzyć następującego obiektu:\n\n${fullName}\n\nWindows nie może ustawić hasła dla użytkownika „${logon.trim()}”. ${pe}`, 'error')
+      return void show(T, `Nie można utworzyć następującego obiektu:\n\n${fullName}\n\nWindows nie może ustawić hasła dla użytkownika ${logon.trim()}, ponieważ:\n${pe}`, 'error')
     }
     onOk({ password: pw, logon: logon.trim(), first: first.trim(), last: last.trim(), full: fullName, ou: '', disabled: dis, mustChange: must, neverExpires: never, cannotChange: cannot })
     onClose()
@@ -592,11 +628,22 @@ function UserProps({ u, domain, netbios, groups, onClose, onSave }: { u: AdUser;
   const [hoursVal, setHoursVal] = useState<string | undefined>(u.logonHours)
   const [logonToVal, setLogonToVal] = useState<string[] | undefined>(u.logonTo)
   const [neverExp, setNeverExp] = useState(!!u.neverExpires)
+  const [unlock, setUnlock] = useState(false)
+  const [profile, setProfile] = useState(u.profilePath ?? '')
+  const [script, setScript] = useState(u.scriptPath ?? '')
+  const [homeMode, setHomeMode] = useState<'local' | 'connect'>(u.homeDrive ? 'connect' : 'local')
+  const [homeLocal, setHomeLocal] = useState(u.homeDrive ? '' : (u.homeDirectory ?? ''))
+  const [homeLetter, setHomeLetter] = useState(u.homeDrive ?? 'Z:')
+  const [homeUnc, setHomeUnc] = useState(u.homeDrive ? (u.homeDirectory ?? '') : '')
+  const isLocked = u.lockedAt !== undefined
   const [disabled2, setDisabled2] = useState(!!u.disabled)
   const [hours, setHours] = useState<string | null>(null)
   const [logonTo, setLogonTo] = useState<'open' | null>(null)
   if (!u) return null
-  const apply = () =>
+  const apply = () => {
+    // the console shows the paths with %username% already replaced
+    setProfile(expandUser(profile.trim(), u.logon))
+    setHomeUnc(expandUser(homeUnc.trim(), u.logon))
     onSave((x) => ({
       ...x,
       first: first.trim(),
@@ -612,8 +659,15 @@ function UserProps({ u, domain, netbios, groups, onClose, onSave }: { u: AdUser;
       logonHours: hoursVal,
       logonTo: logonToVal,
       neverExpires: neverExp || undefined,
+      // %username% is replaced with the logon name as soon as the dialog is applied, like in the real console
+      profilePath: expandUser(profile.trim(), x.logon) || undefined,
+      scriptPath: script.trim() || undefined,
+      homeDirectory: (homeMode === 'connect' ? expandUser(homeUnc.trim(), x.logon) : homeLocal.trim()) || undefined,
+      homeDrive: homeMode === 'connect' && homeUnc.trim() ? homeLetter : undefined,
+      ...(unlock ? { badPw: undefined, lockedAt: undefined } : {}),
       disabled: disabled2 || undefined,
     }))
+  }
   const inp = (id: string, val: string, set: (v: string) => void, autoFocus?: boolean) => <input id={id} className="w-input" autoFocus={autoFocus} value={val} onChange={(e) => set(e.target.value)} />
   const hoursStr = hoursVal ?? '1'.repeat(168)
   return (
@@ -676,9 +730,10 @@ function UserProps({ u, domain, netbios, groups, onClose, onSave }: { u: AdUser;
               <Btn onClick={() => setHours('open')}>Godziny logowania...</Btn>
               <Btn onClick={() => setLogonTo('open')}>Zaloguj do...</Btn>
             </div>
-            <Chk on={false} onChange={() => {}}>
-              Odblokuj konto
-            </Chk>
+            <label className={`w-check ${isLocked ? '' : 'dis'}`}>
+              <input type="checkbox" disabled={!isLocked} checked={unlock} onChange={(e) => setUnlock(e.target.checked)} />
+              <span>{isLocked ? 'Odblokuj konto. To konto jest obecnie zablokowane na tym kontrolerze domeny usługi Active Directory.' : 'Odblokuj konto'}</span>
+            </label>
             <fieldset className="w-group">
               <legend>Opcje konta:</legend>
               <div className="sv-lb" style={{ height: 110, overflowY: 'auto' }}>
@@ -722,11 +777,78 @@ function UserProps({ u, domain, netbios, groups, onClose, onSave }: { u: AdUser;
             </div>
           </>
         )}
-        {tab !== 0 && tab !== 2 && tab !== 6 && <p className="sv-sub">Karta „{UPROPS_TABS[tab]}” nie jest dostępna w symulatorze.</p>}
+        {tab === 3 && (
+          <>
+            <fieldset className="w-group">
+              <legend>Profil użytkownika</legend>
+              <Field label="Ścieżka profilu:">
+                <input id="up-profile" className="w-input" value={profile} onChange={(e) => setProfile(e.target.value)} placeholder="\\SERWER\profile$\%username%" autoCapitalize="off" spellCheck={false} />
+              </Field>
+              <Field label="Skrypt logowania:">
+                <input id="up-script" className="w-input" value={script} onChange={(e) => setScript(e.target.value)} autoCapitalize="off" spellCheck={false} />
+              </Field>
+            </fieldset>
+            <fieldset className="w-group">
+              <legend>Folder macierzysty</legend>
+              <label className="w-radio">
+                <input type="radio" name="home" checked={homeMode === 'local'} onChange={() => setHomeMode('local')} /> Ścieżka lokalna:
+              </label>
+              <input id="up-homelocal" className="w-input" aria-label="Ścieżka lokalna" disabled={homeMode !== 'local'} value={homeLocal} onChange={(e) => setHomeLocal(e.target.value)} autoCapitalize="off" spellCheck={false} />
+              <label className="w-radio">
+                <input type="radio" name="home" checked={homeMode === 'connect'} onChange={() => setHomeMode('connect')} /> Połącz:
+              </label>
+              <span className="sv-fillrow">
+                <select id="up-homedrive" className="w-input" aria-label="Litera dysku" disabled={homeMode !== 'connect'} value={homeLetter} onChange={(e) => setHomeLetter(e.target.value)} style={{ maxWidth: 80 }}>
+                  {'DEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => (
+                    <option key={l}>{l}:</option>
+                  ))}
+                </select>
+                <span>z:</span>
+                <input id="up-homeunc" className="w-input" aria-label="Do" disabled={homeMode !== 'connect'} value={homeUnc} onChange={(e) => setHomeUnc(e.target.value)} placeholder="\\SERWER\home$\%username%" autoCapitalize="off" spellCheck={false} />
+              </span>
+            </fieldset>
+          </>
+        )}
+        {tab !== 0 && tab !== 2 && tab !== 3 && tab !== 6 && <p className="sv-sub">Karta „{UPROPS_TABS[tab]}” nie jest dostępna w symulatorze.</p>}
       </SvModal>
       {hours === 'open' && <LogonHoursDlg full={u.full} hours={hoursStr} onClose={() => setHours(null)} onOk={setHoursVal} />}
       {logonTo === 'open' && <LogonToDlg list={logonToVal} onClose={() => setLogonTo(null)} onOk={setLogonToVal} />}
     </>
+  )
+}
+
+/** Resetuj hasło (ADUC): the domain's password policy applies; the lockout can be cleared here as well */
+function ResetPassword({ u, policy, locked, show, onClose, onOk }: { u: AdUser; policy: PwPolicy; locked: boolean; show: ReturnType<typeof useMsg>[1]; onClose: () => void; onOk: (pw: string, must: boolean, unlock: boolean) => void }) {
+  const [p1, setP1] = useState('')
+  const [p2, setP2] = useState('')
+  const [must, setMust] = useState(true)
+  const [unlock, setUnlock] = useState(false)
+  const T = 'Active Directory Domain Services'
+  const ok = async () => {
+    if (p1 !== p2) return void show(T, 'Hasła nie są zgodne. Wpisz ponownie hasło w obu polach.', 'error')
+    if (pwViolation(policy, p1, u.logon, u.full)) return void show(T, `Nie można zmienić hasła użytkownika ${u.full} z powodu następującego błędu:\n\n${PW_POLICY_MSG}`, 'error')
+    onOk(p1, must, unlock)
+    await show(T, `Hasło użytkownika ${u.full} zostało zmienione.`, 'info')
+    onClose()
+  }
+  return (
+    <SvModal title="Resetowanie hasła" buttons={<><Btn primary onClick={() => void ok()}>OK</Btn><Btn onClick={onClose}>Anuluj</Btn></>}>
+      <Field label="Nowe hasło:">
+        <input id="rp-p1" className="w-input" type="password" autoFocus value={p1} onChange={(e) => setP1(e.target.value)} />
+      </Field>
+      <Field label="Potwierdź hasło:">
+        <input id="rp-p2" className="w-input" type="password" value={p2} onChange={(e) => setP2(e.target.value)} />
+      </Field>
+      <Chk on={must} onChange={setMust}>
+        Użytkownik musi zmienić hasło przy następnym logowaniu
+      </Chk>
+      <p className="sv-sub">Aby zmiana zaczęła obowiązywać, użytkownik musi się wylogować i ponownie zalogować.</p>
+      <p>Stan blokady konta na tym kontrolerze domeny: {locked ? 'Zablokowane' : 'Odblokowane'}</p>
+      <label className={`w-check ${locked ? '' : 'dis'}`}>
+        <input type="checkbox" disabled={!locked} checked={unlock} onChange={(e) => setUnlock(e.target.checked)} />
+        <span>Odblokuj konto użytkownika</span>
+      </label>
+    </SvModal>
   )
 }
 

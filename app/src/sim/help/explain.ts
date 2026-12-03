@@ -427,6 +427,7 @@ const DOC_WIN: [RegExp, string][] = [
   [/^(icacls|takeown|attrib)$/i, "winserver-shares"],
   [/^(gpupdate|gpresult)$/i, "winserver-gpo"],
   [/^(ftp)$/i, "winserver-ftp"],
+  [/^(secedit|secpol)$/i, "winserver-secpol"],
   [/\.bat$|^(echo|set|if|for|goto|call|pause)$/i, "windows-bat"],
 ];
 const WIN_COMMANDS = [

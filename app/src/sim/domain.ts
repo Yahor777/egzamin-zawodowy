@@ -6,6 +6,7 @@ import { linkUp, pcAddress, reachableEndpoints, type AdComputer, type AdUser, ty
 import { curIp, fwProfiles } from './pc/model'
 import { dnsOf, resolveIp, resolveName, serverFqdn } from './pc/dns'
 import { gpoOf, POLICIES } from './pc/gpo'
+import { afterBadPassword, LOCKED_MSG, lockedNow, lockPolicyOf, LOGON_DENIED_MSG, mayLogonLocally, pwPolicyOf, pwProblem, unlocked, PW_POLICY_MSG } from './pc/secpol'
 import { adOf, hasRole, srv, withSrv } from './pc/server'
 import { iisOf, IIS_START_HTM, urlAuthAllows } from './pc/iis'
 import { children, isDir, readFile, resolvePath } from './pc/fs'
@@ -150,7 +151,7 @@ export function findDc(m: NetworkModel, key: NetKey, domain: string): { dc: PcSt
 // ------------------------------------------------------------------ accounts
 export type AuthResult =
   | { ok: true; user: AdUser; admin: boolean; logon: string }
-  | { ok: false; why: 'unknown' | 'badpw' | 'disabled' | 'domain' | 'mustchange'; user?: AdUser }
+  | { ok: false; why: 'unknown' | 'badpw' | 'disabled' | 'domain' | 'mustchange' | 'locked'; user?: AdUser }
 
 /** "NETBIOS\login", "login@domain" or "login" → login (null = another domain) */
 export function parseLogon(dc: PcState, input: string): string | null {
@@ -173,6 +174,7 @@ export function authAd(dc: PcState, input: string, password: string): AuthResult
   const u = adOf(dc).users.find((x) => norm(x.logon) === norm(login) || norm(x.full) === norm(login))
   if (!u) return { ok: false, why: 'unknown' }
   const isAdmin = norm(u.logon) === 'administrator'
+  if (!isAdmin && lockedNow(u, lockPolicyOf(dc))) return { ok: false, why: 'locked', user: u }
   const expected = isAdmin ? dc.users.find((x) => x.name === 'Administrator')?.password : u.password
   if (expected === undefined || expected !== password) return { ok: false, why: 'badpw', user: u }
   if (u.disabled) return { ok: false, why: 'disabled', user: u }
@@ -184,24 +186,13 @@ export function authAd(dc: PcState, input: string, password: string): AuthResult
 export type PwPolicy = { minlen: number; complex: boolean }
 /** password policy of the domain: the GPOs linked to the domain (Default Domain Policy by default) */
 export function domainPasswordPolicy(dc: PcState): PwPolicy {
-  const g = gpoOf(dc)
-  const p: PwPolicy = { minlen: 0, complex: false }
-  for (const l of orderedLinks(g.links.filter((x) => x.target === 'domain' && x.enabled))) {
-    const gpo = g.gpos.find((x) => x.id === l.gpo)
-    const ml = gpo?.settings['pw.minlen']
-    if (ml) p.minlen = Number(ml.v?.n ?? 0)
-    const cx = gpo?.settings['pw.complex']
-    if (cx) p.complex = cx.state === 'enabled'
-  }
-  return p
+  const p = pwPolicyOf(dc)
+  return { minlen: p.minlen, complex: p.complex }
 }
 
-export function pwViolation(pol: PwPolicy, pw: string, user = ''): string | null {
-  const classes = [/[a-ząćęłńóśźż]/, /[A-ZĄĆĘŁŃÓŚŹŻ]/, /\d/, /[^A-Za-z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/].filter((r) => r.test(pw)).length
-  if (pw.length < pol.minlen) return `Hasło jest za krótkie: zasady grupy wymagają co najmniej ${pol.minlen} znaków.`
-  if (pol.complex && (classes < 3 || (user.length > 2 && pw.toLowerCase().includes(user.toLowerCase())))) return 'Hasło nie spełnia wymagań dotyczących złożoności (co najmniej 3 z 4 kategorii: wielkie litery, małe litery, cyfry, znaki specjalne; bez nazwy konta).'
-  return null
-}
+/** null = the password meets the policy, else the reason (a hint for the learner; Windows itself shows PW_POLICY_MSG) */
+export const pwViolation = (pol: PwPolicy, pw: string, user = '', full = ''): string | null => pwProblem(pol, pw, user, full)
+export { PW_POLICY_MSG }
 
 /** a domain account created from the command line on the DC (net user /add) */
 export function addAdUser(dc: PcState, u: { logon: string; full?: string; password: string; mustChange?: boolean; disabled?: boolean }): PcState {
@@ -250,9 +241,20 @@ export function joinDomain(m: NetworkModel, key: NetKey, domain: string, compute
 }
 
 /** domain sign-in on a member: ok / what went wrong */
+/** `apply`: what the attempt changes on the DC (bad-password counter, lockout, reset after a good logon) */
 export type SignIn =
-  | { ok: true; logon: string; user: AdUser }
-  | { ok: false; msg: string; mustChange?: AdUser }
+  | { ok: true; logon: string; user: AdUser; apply?: (dc: PcState) => PcState }
+  | { ok: false; msg: string; mustChange?: AdUser; apply?: (dc: PcState) => PcState }
+
+const patchAdUser = (logon: string, f: (u: AdUser) => AdUser) => (dc: PcState): PcState =>
+  withSrv(dc, (x) => ({ ...x, ad: { ...adOf(dc), users: adOf(dc).users.map((q) => (norm(q.logon) === norm(logon) ? f(q) : q)) } }))
+
+/** the names a domain account goes by on a member (for Zezwalaj na logowanie lokalne / Odmowa logowania lokalnego) */
+function memberPrincipals(dc: PcState, u: AdUser, admin: boolean): string[] {
+  const d = srv(dc).domain!
+  const groups = adOf(dc).groups.filter((g) => g.members.some((x) => norm(x) === norm(u.logon)))
+  return [u.logon, `${d.netbios}\\${u.logon}`, 'Użytkownicy', ...(admin ? ['Administratorzy'] : []), ...groups.flatMap((g) => [g.name, `${d.netbios}\\${g.name}`])]
+}
 
 const PL_MONTHS: Record<string, number> = { stycznia: 0, lutego: 1, marca: 2, kwietnia: 3, maja: 4, czerwca: 5, lipca: 6, sierpnia: 7, września: 8, 'wrzesnia': 8, października: 9, 'pazdziernika': 9, listopada: 10, grudnia: 11 }
 
@@ -295,11 +297,17 @@ export function signIn(m: NetworkModel, key: NetKey, pc: PcState, input: string,
     const restr = accountRestriction(u, pc.hostname)
     if (restr) return { ok: false, msg: restr }
   }
-  if (r.ok) return { ok: true, logon: r.logon, user: r.user }
-  if (r.why === 'mustchange') return { ok: false, msg: 'Hasło użytkownika musi zostać zmienione przed zalogowaniem po raz pierwszy.', mustChange: r.user }
+  if (r.ok) {
+    if (!mayLogonLocally(pc, memberPrincipals(f.dc, r.user, r.admin))) return { ok: false, msg: LOGON_DENIED_MSG }
+    return { ok: true, logon: r.logon, user: r.user, apply: patchAdUser(r.logon, unlocked) }
+  }
+  if (r.why === 'locked') return { ok: false, msg: LOCKED_MSG }
+  if (r.why === 'mustchange') return { ok: false, msg: 'Hasło użytkownika musi zostać zmienione przed zalogowaniem po raz pierwszy.', mustChange: r.user, apply: patchAdUser(r.user!.logon, unlocked) }
   if (r.why === 'disabled') return { ok: false, msg: 'Twoje konto zostało wyłączone. Skontaktuj się z administratorem systemu.' }
   if (r.why === 'domain') return { ok: false, msg: 'Nie można znaleźć domeny podanej w nazwie użytkownika.' }
-  return { ok: false, msg: 'Nazwa użytkownika lub hasło jest niepoprawne. Spróbuj ponownie.' }
+  const bad = r.why === 'badpw' && r.user && norm(r.user.logon) !== 'administrator' ? r.user : undefined
+  const pol = lockPolicyOf(f.dc)
+  return { ok: false, msg: 'Nazwa użytkownika lub hasło jest niepoprawne. Spróbuj ponownie.', apply: bad ? patchAdUser(bad.logon, (q) => afterBadPassword(q, pol)) : undefined }
 }
 
 /** change the password of the account that must change it (first logon); policy of the domain applies */
@@ -309,8 +317,8 @@ export function changePassword(m: NetworkModel, key: NetKey, pc: PcState, logon:
   const u = adOf(f.dc).users.find((x) => norm(x.logon) === norm(logon))
   if (!u || u.password !== oldPw) return { ok: false, msg: 'Nazwa użytkownika lub hasło jest niepoprawne.' }
   if (newPw === oldPw) return { ok: false, msg: 'Nowe hasło nie może być takie samo jak poprzednie (zasada historii haseł).' }
-  const v = pwViolation(domainPasswordPolicy(f.dc), newPw, logon)
-  if (v) return { ok: false, msg: `Nie można zaktualizować hasła. Podana wartość nowego hasła nie spełnia wymagań domeny dotyczących długości, złożoności lub historii haseł.\n${v}` }
+  const v = pwViolation(domainPasswordPolicy(f.dc), newPw, logon, u.full)
+  if (v) return { ok: false, msg: 'Nie można zaktualizować hasła. Wartość podana dla nowego hasła nie spełnia wymagań domeny dotyczących długości, złożoności lub historii.' }
   return { ok: true, apply: (dc) => withSrv(dc, (x) => ({ ...x, ad: { ...adOf(dc), users: adOf(dc).users.map((q) => (norm(q.logon) === norm(logon) ? { ...q, password: newPw, mustChange: false } : q)) } })) }
 }
 
@@ -375,8 +383,11 @@ function resolveSide(dc: PcState, side: 'user' | 'computer', targets: string[], 
     }
     const want = side === 'user' ? 'u' : 'c'
     for (const [id, val] of Object.entries(gpo.settings)) {
-      if (!(POLICIES.find((p) => p.id === id)?.node ?? '').startsWith(want)) continue
-      if (val.state === 'enabled') out.policies[id] = val.v ?? {}
+      const def = POLICIES.find((p) => p.id === id)
+      if (!(def?.node ?? '').startsWith(want)) continue
+      // security settings keep Wyłączony too (it overrides the local policy), with the state next to the values
+      if (def?.sec) out.policies[id] = { ...(val.v ?? {}), state: val.state }
+      else if (val.state === 'enabled') out.policies[id] = val.v ?? {}
       else delete out.policies[id]
     }
     if (side === 'user') {
@@ -418,7 +429,7 @@ export function clientGpo(m: NetworkModel, key: NetKey, pc: PcState): (AppliedGp
 }
 
 /** is policy `id` in force on this client? */
-export const policyOn = (pc: PcState, id: string) => !!pc.applied && id in pc.applied.policies
+export const policyOn = (pc: PcState, id: string) => !!pc.applied && id in pc.applied.policies && pc.applied.policies[id].state !== 'disabled'
 
 // ------------------------------------------------------------------ DHCP leases for the console
 export function leasesOf(m: NetworkModel, serverIp: string): { ip: string; name: string; mac: string }[] {

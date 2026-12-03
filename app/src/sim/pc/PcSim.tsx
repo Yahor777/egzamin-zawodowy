@@ -25,6 +25,7 @@ import {
   IcRun,
   IcSearch,
   IcSettings,
+  IcShield,
   IcStart,
   IcSystem,
   IcTools,
@@ -39,11 +40,14 @@ import { Devmgmt, Dxdiag, Msinfo32, Taskmgr } from './apps-hw'
 import { Notepad } from './apps-notepad'
 import { DomainSignIn, RestrictedDlg } from './apps-domain'
 import { changePassword, clientGpo, policyOn, signIn } from '../domain'
+import { cadRequired, localSignIn, logonNotice } from './secpol'
+import { profileLogoff, profileLogon } from './profiles'
 import { GUI_CMDS } from './shell'
 import { AddRoles, DhcpPostInstall, Promote, ServerManager } from './apps-server'
 import { Aduc, DhcpConsole, MmcStub } from './apps-server-mmc'
 import { DnsManager } from './apps-server-dns'
 import { GpEditor, Gpmc } from './apps-server-gpo'
+import { SecPolApp } from './apps-secpol'
 import { IisManager } from './apps-server-iis'
 import { RrasConsole, RrasGettingStarted } from './apps-server-rras'
 import { AddPrinter, PrintMgmt, PrintQueueWin } from './apps-print'
@@ -132,6 +136,7 @@ const APPS: Record<string, AppDef> = {
   fsprops: { title: (a) => `Właściwości: ${folderTitle(a ?? '')}`, icon: () => <IcFolder size={16} />, size: [430, 580], dialog: true, single: 'arg', render: (p) => <FsProps {...p} /> },
   fsrm: { title: () => 'Menedżer zasobów serwera plików', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <Fsrm {...p} /> },
   gpmc: { title: () => 'Zarządzanie zasadami grupy', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <Gpmc {...p} /> },
+  secpol: { title: (a) => (a === 'gpedit' ? 'Edytor lokalnych zasad grupy' : 'Zasady zabezpieczeń lokalnych'), icon: () => <IcShield size={16} />, size: [900, 520], single: 'arg', render: (p) => <SecPolApp {...p} /> },
   gpedit: { title: () => 'Edytor zarządzania zasadami grupy', icon: () => <IcMgmt size={16} />, size: [900, 540], single: 'arg', render: (p) => <GpEditor {...p} /> },
   inetmgr: { title: () => 'Menedżer internetowych usług informacyjnych (IIS)', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <IisManager {...p} /> },
   rras: { title: () => 'Routing i dostęp zdalny', icon: () => <IcMgmt size={16} />, size: [900, 520], single: true, render: (p) => <RrasConsole {...p} /> },
@@ -177,6 +182,7 @@ const START_APPS: StartApp[] = [
   { key: 'tools', label: 'Narzędzia systemu Windows', icon: <IcTools size={30} />, run: 'tools' },
   { key: 'run', label: 'Uruchom', icon: <IcRun size={30} />, run: 'run' },
   { key: 'compmgmt', label: 'Zarządzanie komputerem', icon: <IcMgmt size={30} />, run: 'compmgmt.msc' },
+  { key: 'secpol', label: 'Zasady zabezpieczeń lokalnych', icon: <IcShield size={30} />, run: 'secpol.msc' },
   { key: 'ncpa', label: 'Połączenia sieciowe', icon: <IcEthernet size={30} />, run: 'ncpa.cpl' },
   { key: 'lusrmgr', label: 'Użytkownicy i grupy lokalne', icon: <IcUsers size={30} />, run: 'lusrmgr.msc' },
   { key: 'notepad', label: 'Notatnik', icon: <IcTools size={30} />, run: 'notepad' },
@@ -267,10 +273,15 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
       }),
     [mem],
   )
+  // the logon notice (Zasady zabezpieczeń lokalnych) was confirmed for this sign-in
+  const [noticeOk, setNoticeOk] = useState(false)
   const setPhase = useCallback(
     (p: Phase) => {
       mem.phase = p
-      if (p === 'lock') mem.srvOpened = false
+      if (p === 'lock') {
+        mem.srvOpened = false
+        setNoticeOk(false)
+      }
       setPhaseRaw(p)
     },
     [mem],
@@ -423,6 +434,8 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
         fsrm: ['fsrm'],
         rras: ['rras'],
         printmgmt: ['printmgmt'],
+        secpol: ['secpol'],
+        'gpedit-local': ['secpol', 'gpedit'],
         'settings-printers': ['settings', 'printers'],
       }
       if (key === 'restart') return restart()
@@ -567,16 +580,36 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
     const signed = (signedIn: string | undefined) => {
       const next = { ...state, signedIn }
       const ap = clientGpo(bench!.model, bench!.key, next)
-      update((s) => ({ ...s, signedIn, applied: ap ?? s.applied, member: s.member && signedIn ? { ...s.member, cached: [...new Set([...(s.member.cached ?? []), signedIn.split('\\')[1]])] } : s.member }))
+      // roaming profile folder on the server, home drive (Profil tab of the account)
+      const prof = signedIn ? profileLogon(bench!, next) : { pc: next }
+      if (prof.server) bench!.setServer?.(prof.server)
+      update((s) => ({ ...s, signedIn, mapped: prof.pc.mapped, applied: ap ?? s.applied, member: s.member && signedIn ? { ...s.member, cached: [...new Set([...(s.member.cached ?? []), signedIn.split('\\')[1]])] } : s.member }))
       setPhase('welcome')
     }
+    // the notice of Zasady zabezpieczeń lokalnych (tytuł + tekst komunikatu) comes after Ctrl+Alt+Del, before the sign-in
+    const notice = logonNotice(state)
+    if (phase === 'signin' && notice && !noticeOk)
+      return shell(
+        'pc-lockscr',
+        <div className="signin logon-notice" role="dialog" aria-label={notice.title || 'Komunikat'}>
+          {notice.title && <strong>{notice.title}</strong>}
+          <span className="logon-notice-t">{notice.text}</span>
+          <button className="signin-ok" autoFocus onClick={() => setNoticeOk(true)}>
+            OK
+          </button>
+        </div>,
+      )
     const domainScreen =
       phase === 'signin' && mem?.active && bench ? (
         <DomainSignIn
           netbios={mem.netbios}
           host={state.hostname}
           localPassword={state.users.find((u) => u.name === 'Administrator')?.password ?? ''}
-          onDomain={(u, pw) => signIn(bench.model, bench.key, state, u, pw)}
+          onDomain={(u, pw) => {
+            const r = signIn(bench.model, bench.key, state, u, pw)
+            if (r.apply) bench.setServer?.(r.apply)
+            return r
+          }}
           onChange={(logon, o, n) => {
             const r = changePassword(bench.model, bench.key, state, logon, o, n)
             if (r.ok) bench.setServer?.(r.apply)
@@ -587,7 +620,24 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
       ) : null
     return shell(
       'pc-lockscr',
-      <LockScreen phase={phase} now={now} onUnlock={() => setPhase('signin')} onSignIn={() => setPhase('welcome')} password={state.users.find((u) => u.name === 'Administrator')?.password ?? ''} server={srvMode ? state.hostname : undefined} account={state.signedIn ?? (state.server?.domain ? `${state.server.domain.netbios}\\Administrator` : 'Administrator')} custom={domainScreen} />,
+      <LockScreen
+        phase={phase}
+        now={now}
+        onUnlock={() => setPhase('signin')}
+        onSignIn={() => setPhase('welcome')}
+        password={state.users.find((u) => u.name === 'Administrator')?.password ?? ''}
+        server={srvMode ? state.hostname : undefined}
+        cad={cadRequired(state)}
+        account={state.signedIn ?? (state.server?.domain ? `${state.server.domain.netbios}\\Administrator` : 'Administrator')}
+        custom={domainScreen}
+        others={mem?.active || state.server?.domain ? [] : state.users.filter((u) => u.name !== 'Administrator' && !u.disabled).map((u) => u.name)}
+        onLocal={(name, pw) => {
+          const r = localSignIn(state, name, pw)
+          update(() => r.pc)
+          if (r.ok) setPhase('welcome')
+          return r.ok ? null : r.msg
+        }}
+      />,
     )
   }
 
@@ -719,7 +769,18 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
               menuAt(x, y, [
                 { label: 'Zmień ustawienia konta', onClick: () => open('settings', 'accounts') },
                 { label: 'Zablokuj', onClick: () => (setStart(false), setPhase('lock')) },
-                { label: 'Wyloguj się', onClick: () => (setStart(false), setWins(() => []), update((s) => ({ ...s, signedIn: undefined })), setPhase('lock')) },
+                {
+                  label: 'Wyloguj się',
+                  onClick: () => {
+                    setStart(false)
+                    setWins(() => [])
+                    // the roaming profile goes back to the server, the home drive is disconnected
+                    const out = profileLogoff(network.bench, stateRef.current)
+                    if (out.server) network.bench?.setServer?.(out.server)
+                    update(() => out.pc)
+                    setPhase('lock')
+                  },
+                },
               ])
             }
             browser={!!browser}
@@ -1077,10 +1138,12 @@ function StartMenu({
   )
 }
 
-function LockScreen({ phase, now, onUnlock, onSignIn, password, server, account = 'Administrator', custom }: { phase: Phase; now: Date; onUnlock: () => void; onSignIn: () => void; password: string; server?: string; account?: string; custom?: ReactNode }) {
+function LockScreen({ phase, now, onUnlock, onSignIn, password, server, cad = !!server, account = 'Administrator', custom, others = [], onLocal }: { phase: Phase; now: Date; onUnlock: () => void; onSignIn: () => void; password: string; server?: string; cad?: boolean; account?: string; custom?: ReactNode; others?: string[]; onLocal?: (name: string, pw: string) => string | null }) {
   const c = clock(now)
   const [pw, setPw] = useState(password)
-  const [err, setErr] = useState(false)
+  const [err, setErr] = useState<string | false>(false)
+  // another local account picked from the tiles in the corner (empty = the main account)
+  const [who, setWho] = useState('')
   const lockRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (phase !== 'lock') return
@@ -1097,11 +1160,11 @@ function LockScreen({ phase, now, onUnlock, onSignIn, password, server, account 
   }, [phase, onUnlock])
   if (phase === 'lock')
     return (
-      <button ref={lockRef} className={`lock ${server ? 'srv' : ''}`} onClick={onUnlock} aria-label={server ? 'Naciśnij klawisze Ctrl+Alt+Del, aby się zalogować' : 'Ekran blokady — kliknij, aby się zalogować'}>
+      <button ref={lockRef} className={`lock ${server || cad ? 'srv' : ''}`} onClick={onUnlock} aria-label={cad ? 'Naciśnij klawisze Ctrl+Alt+Del, aby się zalogować' : 'Ekran blokady — kliknij, aby się zalogować'}>
         <span className="lock-time">{c.time}</span>
         <span className="lock-date">{longDate(now)}</span>
-        {server && <span className="lock-cad">Naciśnij klawisze Ctrl+Alt+Del, aby się zalogować.</span>}
-        <span className="lock-hint">{server ? 'W symulatorze: kliknij tutaj lub naciśnij Enter zamiast Ctrl+Alt+Del' : 'Kliknij lub naciśnij Enter, aby się zalogować'}</span>
+        {cad && <span className="lock-cad">Naciśnij klawisze Ctrl+Alt+Del, aby się zalogować.</span>}
+        <span className="lock-hint">{cad ? 'W symulatorze: kliknij tutaj lub naciśnij Enter zamiast Ctrl+Alt+Del' : 'Kliknij lub naciśnij Enter, aby się zalogować'}</span>
         <span className="lock-tray">
           <IcGlobe size={18} />
         </span>
@@ -1119,13 +1182,23 @@ function LockScreen({ phase, now, onUnlock, onSignIn, password, server, account 
         <span>Witamy</span>
       </div>
     )
+  const pick = (name: string) => {
+    setWho(name)
+    setErr(false)
+    setPw(name ? '' : password)
+  }
   return (
     <form
       className="signin"
       onSubmit={(e) => {
         e.preventDefault()
+        if (who && onLocal) {
+          const m = onLocal(who, pw)
+          if (m) setErr(m)
+          return
+        }
         if (password && pw !== password) {
-          setErr(true)
+          setErr('Hasło jest niepoprawne. Spróbuj ponownie.')
           return
         }
         onSignIn()
@@ -1134,12 +1207,14 @@ function LockScreen({ phase, now, onUnlock, onSignIn, password, server, account 
       <span className="signin-av">
         <IcUser size={64} />
       </span>
-      <strong>{account}</strong>
-      {server && <span className="signin-sub">Zaloguj do: {account.includes('\\') ? account.split('\\')[0] : server}</span>}
+      <strong>{who || account}</strong>
+      {server && !who && <span className="signin-sub">Zaloguj do: {account.includes('\\') ? account.split('\\')[0] : server}</span>}
       {err ? (
         <>
-          <span className="signin-err">Hasło jest niepoprawne. Spróbuj ponownie.</span>
-          <button type="button" className="signin-ok" onClick={() => (setErr(false), setPw(password))}>
+          <span className="signin-err" style={{ maxWidth: 320, textAlign: 'center' }}>
+            {err}
+          </span>
+          <button type="button" className="signin-ok" onClick={() => (setErr(false), setPw(who ? '' : password))}>
             OK
           </button>
         </>
@@ -1151,7 +1226,17 @@ function LockScreen({ phase, now, onUnlock, onSignIn, password, server, account 
           </button>
         </span>
       )}
-      <span className="signin-tip">Hasło egzaminacyjne jest już wpisane — naciśnij →</span>
+      {!who && <span className="signin-tip">Hasło egzaminacyjne jest już wpisane — naciśnij →</span>}
+      {others.length > 0 && (
+        <span className="signin-tiles" aria-label="Konta">
+          {['', ...others].map((n) => (
+            <button key={n || '-'} type="button" className={`signin-tile ${who === n ? 'on' : ''}`} onClick={() => pick(n)}>
+              <IcUser size={18} />
+              {n || 'Administrator'}
+            </button>
+          ))}
+        </span>
+      )}
     </form>
   )
 }

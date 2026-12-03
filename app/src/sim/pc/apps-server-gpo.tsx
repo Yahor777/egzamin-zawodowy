@@ -2,13 +2,13 @@
 import { useState, type ReactNode } from 'react'
 import type { Gpo, GpoDrive, GpoLink, GpoState, GpoVal } from '../net'
 import { Act, ListView, Mmc } from './apps-sys'
-import { gpoConfigured, gpoLinks, gpoOf, EDITOR_TREE, newGpo, POLICIES, polOf, polStateText, SCRIPT_KINDS, targetLabel, type Opt, type PolDef } from './gpo'
+import { moveLinkIn, gpoConfigured, gpoLinks, gpoOf, EDITOR_TREE, newGpo, POLICIES, polOf, polStateText, SCRIPT_KINDS, targetLabel, type Opt, type PolDef } from './gpo'
 import { IcFolder, IcMgmt, IcShield } from './icons'
 import { adOf, srv, withSrv } from './server'
 import { Btn, Chk, Field, ListBox, OkCancel, Radio, Sel, SvModal, TabbedBody, type Node } from './sv-common'
 import { useMsg, usePc, type MenuItem, type WinProps } from './ui'
+import { accountsOf, SEC_NODES, SecDialog, SecTable, type SecScope } from './apps-secpol'
 
-type Msg = ReturnType<typeof useMsg>[1]
 const useGpoState = () => {
   const api = usePc()
   const g = gpoOf(api.state)
@@ -78,6 +78,8 @@ export function Gpmc(_p: WinProps) {
     setG((s) => ({ ...s, next: s.next + 1, gpos: [...s.gpos, n], links: tgt ? [...s.links, { gpo: n.id, target: tgt, enabled: true, enforced: false }] : s.links }))
     if (tgt) go(`lk:${tgt}|${n.id}`)
   }
+  // Kolejność łączy: order 1 (top of the list) has the highest precedence in the container
+  const moveLink = (t: string, id: string, to: 'top' | 'up' | 'down' | 'bottom') => setG((s) => ({ ...s, links: moveLinkIn(s.links, t, id, to) }))
   const patchLink = (t: string, id: string, f: (l: GpoLink) => GpoLink) => setG((s) => ({ ...s, links: s.links.map((l) => (l.target === t && l.gpo === id ? f(l) : l)) }))
   const delLink = async (t: string, id: string) => {
     if ((await show('Zarządzanie zasadami grupy', 'Czy na pewno chcesz usunąć link do obiektu zasad grupy? Sam obiekt GPO nie zostanie usunięty.', 'warn', ['OK', 'Anuluj'])) === 'OK') {
@@ -150,6 +152,14 @@ export function Gpmc(_p: WinProps) {
     return (
       <div className="mm-col">
         {tabs(['Połączone obiekty zasad grupy', 'Dziedziczenie zasad grupy', 'Delegowanie'])}
+        {tab === 0 && sel?.startsWith('l:') && (
+          <div className="sv-btnrow gp-order" aria-label="Kolejność łączy">
+            <Btn onClick={() => moveLink(target, sel.slice(2), 'top')}>⤒ Przenieś łącze na górę</Btn>
+            <Btn onClick={() => moveLink(target, sel.slice(2), 'up')}>↑ Przenieś łącze w górę</Btn>
+            <Btn onClick={() => moveLink(target, sel.slice(2), 'down')}>↓ Przenieś łącze w dół</Btn>
+            <Btn onClick={() => moveLink(target, sel.slice(2), 'bottom')}>⤓ Przenieś łącze na dół</Btn>
+          </div>
+        )}
         {tab === 0 && (
           <ListView
             cols={['Kolejność łączy', 'Obiekt zasad grupy', 'Wymuszone', 'Link włączony', 'Stan GPO', 'Filtr WMI', 'Zmodyfikowano', 'Domena']}
@@ -255,7 +265,7 @@ export function Gpmc(_p: WinProps) {
               <ul>
                 {Object.entries(x.settings).map(([id, val]) => (
                   <li key={id}>
-                    {id.match(/^(pw|lock)\./) ? 'Konfiguracja komputera' : 'Konfiguracja użytkownika'} — {polOf(id).name}: <b>{polStateText(polOf(id), val)}</b>
+                    {polOf(id).node.startsWith('c') ? 'Konfiguracja komputera' : 'Konfiguracja użytkownika'} — {polOf(id).name}: <b>{polStateText(polOf(id), val)}</b>
                     {val.v?.path ? ` (${val.v.path})` : ''}
                   </li>
                 ))}
@@ -366,7 +376,7 @@ export function GpEditor({ arg }: WinProps) {
   const [node, setNode] = useState('c.pw')
   const [sel, setSel] = useState<string | null>(null)
   const [dlg, setDlg] = useState<EDlg | null>(null)
-  const [msg, show] = useMsg()
+  const [msg] = useMsg()
   if (!gpo) return <p className="mmc-empty">Obiekt zasad grupy nie istnieje (został usunięty).</p>
   const set = (id: string, val: GpoVal | null) =>
     patch(gpo.id, (x) => {
@@ -378,7 +388,8 @@ export function GpEditor({ arg }: WinProps) {
   const nodes: Node[] = [{ id: 'root', label: `${gpo.name} [${st.hostname.toUpperCase()}.${domain.toUpperCase()}] Zasady`, icon: <IcShield size={16} />, depth: 0 }, ...EDITOR_TREE.map((t) => ({ id: t.id, label: t.label, icon: <IcFolder size={14} />, depth: t.depth }))]
   const tn = EDITOR_TREE.find((t) => t.id === node)
   const pols = POLICIES.filter((p) => p.node === node)
-  const secNode = node === 'c.pw' || node === 'c.lock'
+  const secNode = SEC_NODES.includes(node)
+  const secScope: SecScope = { mode: 'gpo', get: (id) => gpo.settings[id], set, accounts: accountsOf(st) }
   const scriptKinds = SCRIPT_KINDS[node]
   const selPol = sel && POLICIES.find((p) => p.id === sel)
   const addDrive = (d: GpoDrive) => patch(gpo.id, (x) => ({ ...x, drives: [...x.drives, d] }))
@@ -411,12 +422,17 @@ export function GpEditor({ arg }: WinProps) {
       actions={actions}
     >
       <div className="mm-col">
-        {pols.length > 0 && (
+        {secNode && (
+          <div style={{ flex: 1, minHeight: 0 }}>
+            <SecTable node={node} scope={secScope} sel={sel} onSel={setSel} onOpen={(k) => setDlg({ k: 'pol', id: k })} />
+          </div>
+        )}
+        {pols.length > 0 && !secNode && (
           <>
             <div style={{ flex: 1, minHeight: 0 }}>
               <ListView
-                cols={secNode ? ['Zasada', 'Ustawienie zasady'] : ['Ustawienie', 'Stan', 'Komentarz']}
-                rows={pols.map((p) => ({ key: p.id, icon: <IcMgmt size={16} />, cells: secNode ? [p.name, polCell(p)] : [p.name, polCell(p), ''], menu: [{ label: 'Edytuj', bold: true, onClick: () => setDlg({ k: 'pol', id: p.id }) }] }))}
+                cols={['Ustawienie', 'Stan', 'Komentarz']}
+                rows={pols.map((p) => ({ key: p.id, icon: <IcMgmt size={16} />, cells: [p.name, polCell(p), ''], menu: [{ label: 'Edytuj', bold: true, onClick: () => setDlg({ k: 'pol', id: p.id }) }] }))}
                 sel={sel}
                 onSel={setSel}
                 onOpen={(k) => setDlg({ k: 'pol', id: k })}
@@ -448,7 +464,7 @@ export function GpEditor({ arg }: WinProps) {
         )}
         {!pols.length && !scriptKinds && node !== 'u.drives' && <p className="mmc-empty">{node === 'root' ? gpo.name : 'Nie ma żadnych elementów do pokazania w tym widoku.'}</p>}
       </div>
-      {dlg?.k === 'pol' && (polOf(dlg.id).sec ? <SecDlg def={polOf(dlg.id)} gpo={gpo} onClose={() => setDlg(null)} set={set} show={show} /> : <PolDlg def={polOf(dlg.id)} siblings={POLICIES.filter((p) => p.node === polOf(dlg.id).node && !p.sec)} val={gpo.settings} onClose={() => setDlg(null)} set={set} open={(id) => setDlg({ k: 'pol', id })} />)}
+      {dlg?.k === 'pol' && (polOf(dlg.id).sec ? <SecDialog def={polOf(dlg.id)} scope={secScope} onClose={() => setDlg(null)} /> : <PolDlg def={polOf(dlg.id)} siblings={POLICIES.filter((p) => p.node === polOf(dlg.id).node && !p.sec)} val={gpo.settings} onClose={() => setDlg(null)} set={set} open={(id) => setDlg({ k: 'pol', id })} />)}
       {dlg?.k === 'script' && <ScriptsDlg name={SCRIPT_KINDS[dlg.node].find(([k]) => k === dlg.kind)![1]} gpo={gpo} kind={dlg.kind} onClose={() => setDlg(null)} onOk={(list) => patch(gpo.id, (x) => ({ ...x, scripts: { ...x.scripts, [dlg.kind]: list } }))} />}
       {dlg?.k === 'drive' && <DriveDlg onClose={() => setDlg(null)} onOk={addDrive} />}
       {msg}
@@ -521,82 +537,6 @@ function PolDlg({ def, siblings, val, onClose, set, open }: { def: PolDef; sibli
       )}
       <b>Pomoc:</b>
       <div className="gp-help">{def.desc}</div>
-    </SvModal>
-  )
-}
-
-// --- Ustawienia zabezpieczeń (zasady haseł / blokady konta)
-function SecDlg({ def, gpo, onClose, set, show }: { def: PolDef; gpo: Gpo; onClose: () => void; set: (id: string, v: GpoVal | null) => void; show: Msg }) {
-  const cur = gpo.settings[def.id]
-  const s = def.sec!
-  const [on, setOn] = useState(!!cur)
-  const [n, setN] = useState(cur?.v?.n ?? (def.id === 'lock.threshold' ? '3' : def.id === 'lock.duration' || def.id === 'lock.reset' ? '30' : '0'))
-  const [flag, setFlag] = useState<'enabled' | 'disabled'>(cur?.state ?? 'enabled')
-  const [err, setErr] = useState('')
-  const ok = async () => {
-    if (!on) {
-      set(def.id, null)
-      return onClose()
-    }
-    if (s.kind === 'bool') {
-      set(def.id, { state: flag })
-      return onClose()
-    }
-    const num = Number(n)
-    if (!/^\d+$/.test(n) || num < (s.min ?? 0) || num > (s.max ?? 99999)) return setErr(`Wartość musi mieścić się w przedziale od ${s.min} do ${s.max}.`)
-    const extra: Record<string, number> = {}
-    if (def.id === 'lock.threshold' && num > 0) {
-      if (!gpo.settings['lock.duration']) extra['lock.duration'] = 30
-      if (!gpo.settings['lock.reset']) extra['lock.reset'] = 30
-    }
-    if (def.id === 'lock.duration' && num > 0 && !gpo.settings['lock.reset']) extra['lock.reset'] = num
-    if (def.id === 'lock.reset' && gpo.settings['lock.duration'] && num > Number(gpo.settings['lock.duration'].v?.n)) return setErr('Czas zerowania licznika blokady konta musi być krótszy lub równy czasowi trwania blokady konta.')
-    const keys = Object.keys(extra)
-    if (keys.length) {
-      const lines = keys.map((k) => `${polOf(k).name}: ${extra[k]} min.`).join('\n')
-      const head = def.id === 'lock.threshold' ? `Ponieważ wartość progu blokady konta wynosi teraz ${num} nieprawidłowych prób logowania, poniższe ustawienia zostaną zmienione na wartości sugerowane:` : 'Poniższe ustawienia zostaną zmienione na wartości sugerowane:'
-      if ((await show('Sugerowane zmiany wartości', `${head}\n\n${lines}`, 'info', ['OK', 'Anuluj'])) !== 'OK') return
-      keys.forEach((k) => set(k, { state: 'enabled', v: { n: String(extra[k]) } }))
-    }
-    set(def.id, { state: 'enabled', v: { n: String(num) } })
-    onClose()
-  }
-  return (
-    <SvModal title={`Właściwości: ${def.name}`} wide buttons={<OkCancel onOk={() => void ok()} onCancel={onClose} />}>
-      <TabbedBody tabs={['Ustawienie zasad zabezpieczeń', 'Wyjaśnienie']}>
-        {(i) =>
-          i === 1 ? (
-            <div className="gp-help">{def.desc}</div>
-          ) : (
-            <>
-              <p>
-                <b>{def.name}</b>
-              </p>
-              <Chk on={on} onChange={setOn}>
-                Zdefiniuj to ustawienie zasady:
-              </Chk>
-              {s.kind === 'num' ? (
-                <Field label={s.label}>
-                  <span className="sv-fillrow">
-                    <input id="sec-n" className="w-input" inputMode="numeric" disabled={!on} value={n} onChange={(e) => setN(e.target.value)} style={{ maxWidth: 90 }} />
-                    <span>{s.unit}</span>
-                  </span>
-                </Field>
-              ) : (
-                <>
-                  <Radio name="sb" on={flag === 'enabled'} disabled={!on} onChange={() => setFlag('enabled')}>
-                    Włączony
-                  </Radio>
-                  <Radio name="sb" on={flag === 'disabled'} disabled={!on} onChange={() => setFlag('disabled')}>
-                    Wyłączony
-                  </Radio>
-                </>
-              )}
-              {err && <p className="sv-err">{err}</p>}
-            </>
-          )
-        }
-      </TabbedBody>
     </SvModal>
   )
 }

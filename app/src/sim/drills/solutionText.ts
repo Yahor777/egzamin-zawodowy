@@ -9,6 +9,9 @@ import { gpoOf, polOf } from '../pc/gpo'
 import { iisOf } from '../pc/iis'
 import { bitsText, fmtSize, levelLabel, shortWho } from '../pc/smb'
 import { srv } from '../pc/server'
+import { secValueText } from '../pc/secdefs'
+
+const SEC_NODE_PATH: Record<string, string> = { 'c.pw': 'Zasady konta → Zasady haseł', 'c.lock': 'Zasady konta → Zasady blokady konta', 'c.audit': 'Zasady lokalne → Zasady inspekcji', 'c.rights': 'Zasady lokalne → Przypisywanie praw użytkownika', 'c.secopt': 'Zasady lokalne → Opcje zabezpieczeń' }
 import type { DrillLab } from './kit'
 import type { P, T } from './solutions'
 
@@ -136,6 +139,11 @@ function pcLines(a: LabSave['pc'], b: LabSave['pc']): SolLine[] {
     out.push({ device: 'pc', kind: 'set', text: 'Брандмауэр (wf.msc) → Reguły przychodzące: включить «Udostępnianie plików i drukarek (Żądanie echa — ICMPv4 — ruch przychodzący)»' })
   if (b.member && !a.member) out.push({ device: 'pc', kind: 'set', text: `sysdm.cpl → Nazwa komputera → Zmień… → Członek: Domeny: ${b.member.name} → OK → konto Administrator / ZAQ!2wsx → «Witamy w domenie» → Uruchom ponownie` })
   if (b.signedIn && !a.signedIn) out.push({ device: 'pc', kind: 'set', text: `Ekran logowania → Inny użytkownik → ${b.signedIn} (przy pierwszym logowaniu: nowe hasło dwa razy)` })
+  for (const [id, v] of Object.entries(b.secpol ?? {})) {
+    if (JSON.stringify(a.secpol?.[id]) === JSON.stringify(v)) continue
+    const def = polOf(id)
+    if (def) out.push({ device: 'pc', kind: 'set', text: `secpol.msc → ${SEC_NODE_PATH[def.node] ?? ''} → ${def.name} → ${secValueText(def, v)}` })
+  }
   for (const c of b.history.slice(a.history.length)) out.push({ device: 'pc', kind: 'cmd', text: c })
   return out
 }
@@ -166,14 +174,28 @@ function serverLines(a: PcState | undefined, b: PcState | undefined, clientCmds:
   for (const g of g1.gpos.filter((g) => !g0.gpos.some((x) => x.id === g.id))) {
     set(`gpmc.msc → Obiekty zasad grupy → Nowy: ${g.name}`)
     for (const l of g1.links.filter((l) => l.gpo === g.id)) set(`gpmc.msc → ПКМ на ${l.target === 'domain' ? 'домене' : `OU ${l.target.slice(3)}`} → Połącz z istniejącym obiektem zasad grupy → ${g.name}`)
-    for (const [id, v] of Object.entries(g.settings)) set(`Edytuj ${g.name} → ${polOf(id)?.name ?? id}: ${v.state === 'enabled' ? 'Włączone' : 'Wyłączone'}${v.v?.path ? ` — ${v.v.path}` : ''}`)
+    for (const [id, v] of Object.entries(g.settings)) {
+      const def = polOf(id)
+      if (def?.sec) set(`Edytuj ${g.name} → Konfiguracja komputera → Zasady → Ustawienia systemu Windows → Ustawienia zabezpieczeń → ${SEC_NODE_PATH[def.node] ?? ''} → ${def.name}: «Zdefiniuj to ustawienie zasad», ${secValueText(def, v)}`)
+      else set(`Edytuj ${g.name} → ${def?.name ?? id}: ${v.state === 'enabled' ? 'Włączone' : 'Wyłączone'}${v.v?.path ? ` — ${v.v.path}` : ''}`)
+    }
     for (const d of g.drives) set(`Edytuj ${g.name} → Konfiguracja użytkownika → Preferencje → Mapowania dysków → Nowy: litera ${d.letter}:, lokalizacja ${d.path}, akcja Utwórz`)
+    const mine = g1.links.filter((l) => l.target === 'domain')
+    if (mine[0]?.gpo === g.id && mine.length > 1) set(`gpmc.msc → domena → Połączone obiekty zasad grupy → zaznacz ${g.name} → «Przenieś łącze na górę» (Kolejność łączy 1, wyżej niż Default Domain Policy)`)
+  }
+  for (const u of B.ad?.users ?? []) {
+    const o = ad0.users.find((x) => x.logon === u.logon)
+    if (!o) continue
+    if (u.profilePath && u.profilePath !== o.profilePath) set(`dsa.msc → ${u.full} → Właściwości → Profil → Ścieżka profilu: ${u.profilePath.replace(new RegExp(`\\\\${u.logon}$`, 'i'), '\\%username%')} → Zastosuj`)
+    if (u.homeDirectory && u.homeDirectory !== o.homeDirectory) set(`dsa.msc → ${u.full} → Właściwości → Profil → Folder macierzysty: ${u.homeDrive ? `Połącz ${u.homeDrive} z ${u.homeDirectory}` : `Ścieżka lokalna ${u.homeDirectory}`}`)
   }
   const d0 = (a.dirs ?? []).map((x) => x.toLowerCase())
-  for (const d of (b.dirs ?? []).filter((x) => !d0.includes(x.toLowerCase()) && !/^c:\\inetpub/i.test(x))) set(`Eksplorator plików → ПКМ → Nowy → Folder: ${d}`)
+  // folders that Windows itself makes (roaming profiles <login>.V6, home folders made by ADUC) are not typed by the student
+  const auto = (p: string) => /\.v6(\\|$)/i.test(p) || (B.ad?.users ?? []).some((u) => u.homeDrive && u.homeDirectory && p.toLowerCase().endsWith(`\\${u.logon.toLowerCase()}`))
+  for (const d of (b.dirs ?? []).filter((x) => !d0.includes(x.toLowerCase()) && !/^c:\\inetpub/i.test(x) && !auto(x))) set(`Eksplorator plików → ПКМ → Nowy → Folder: ${d}`)
   for (const sh of (B.shares ?? []).filter((x) => !(A.shares ?? []).some((y) => y.name === x.name)))
     set(`Eksplorator → ${sh.path} → Właściwości → Udostępnianie → Udostępnianie zaawansowane… → «Udostępnij ten folder», nazwa udziału «${sh.name}» → Uprawnienia: ${sh.perms.map((p) => `${shortWho(p.who)} — ${p.type === 'deny' ? 'Odmów ' : ''}${levelLabel(p.level)}`).join(', ')}`)
-  for (const [path, acl] of Object.entries(B.acl ?? {}).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify((A.acl ?? {})[k]))) {
+  for (const [path, acl] of Object.entries(B.acl ?? {}).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify((A.acl ?? {})[k]) && !auto(k))) {
     const orig = b.dirs?.find((x) => x.toLowerCase() === path) ?? path
     if (!acl.inherit) set(`Eksplorator → ${orig} → Właściwości → Zabezpieczenia → Zaawansowane → «Wyłącz dziedziczenie» → «Usuń wszystkie odziedziczone uprawnienia z tego obiektu» (albo «Konwertuj…» i usuń zbędne wpisy ręcznie)`)
     for (const e of acl.aces) set(`Zabezpieczenia → Edytuj… / Zaawansowane → Dodaj: ${shortWho(e.who)} — ${e.type === 'deny' ? 'Odmów' : 'Zezwalaj'}: ${bitsText(e.bits)}`)
@@ -190,7 +212,12 @@ function serverLines(a: PcState | undefined, b: PcState | undefined, clientCmds:
   for (const st of iisOf(b).sites.slice(i0)) set(`inetmgr → Witryny → Dodaj witrynę sieci Web: «${st.name}», ścieżka fizyczna ${st.path}, ${st.bindings.map((x) => `${x.type} ${x.ip === '*' ? 'wszystkie IP' : x.ip}:${x.port}${x.host ? ` ${x.host}` : ''}`).join(', ')}`)
   for (const r of (b.fwRules ?? []).slice(a.fwRules?.length ?? 0)) set(`wf.msc → Reguły przychodzące → Nowa reguła → Port: ${r.protocol.toUpperCase()} ${r.ports ?? ''} → Zezwalaj na połączenie (nazwa «${r.name}»)`)
   if (b.firewallIcmp && !a.firewallIcmp) set('wf.msc → Reguły przychodzące: włącz «Udostępnianie plików i drukarek (Żądanie echa — ICMPv4)»')
-  for (const [path, text] of Object.entries(b.files ?? {})) if (!a.files?.[path] && !/iisstart\.htm$/i.test(path) && !clientCmds.some((c) => c.toLowerCase().includes(path.slice(path.lastIndexOf('\\') + 1).toLowerCase()))) out.push({ device: 'server', kind: 'file', text: `Notatnik → Plik → Zapisz jako → «Wszystkie pliki» → ${path}`, body: text.replace(/\r\n/g, '\n') })
+  for (const u of B.ad?.users ?? []) if (u.lockedAt !== undefined && ad0.users.find((x) => x.logon === u.logon)?.lockedAt === undefined) out.push({ device: 'pc', kind: 'set', text: `Ekran logowania → Inny użytkownik → ${B.domain?.netbios}\\${u.logon} + błędne hasło (${u.badPw ?? ''} razy) → «Konto, którego dotyczy odwołanie, jest obecnie zablokowane…»` })
+  for (const d of (b.dirs ?? []).filter((x) => /\.v6$/i.test(x) && !d0.includes(x.toLowerCase()))) {
+    const login = d.slice(d.lastIndexOf('\\') + 1).replace(/\.v6$/i, '')
+    out.push({ device: 'pc', kind: 'set', text: `Ekran logowania → Inny użytkownik → ${B.domain?.netbios}\\${login} → po zalogowaniu: Start → konto → Wyloguj się (na serwerze powstaje ${d})` })
+  }
+  for (const [path, text] of Object.entries(b.files ?? {})) if (!a.files?.[path] && !/iisstart\.htm$/i.test(path) && !auto(path) && !clientCmds.some((c) => c.toLowerCase().includes(path.slice(path.lastIndexOf('\\') + 1).toLowerCase()))) out.push({ device: 'server', kind: 'file', text: `Notatnik → Plik → Zapisz jako → «Wszystkie pliki» → ${path}`, body: text.replace(/\r\n/g, '\n') })
   for (const c of b.history.slice(a.history.length)) out.push({ device: 'server', kind: 'cmd', text: c })
   return out
 }
@@ -238,7 +265,9 @@ export function linuxRecorder(lx: SolLine[]): T {
 export function stateLines(fresh: LabSave, s: LabSave, renewed: string[] = []): SolLine[] {
   const pc = pcLines(fresh.pc, s.pc)
   if (renewed.length && !pc.some((l) => /ipconfig \/renew/i.test(l.text))) pc.push({ device: 'pc', kind: 'cmd', text: 'ipconfig /renew' })
-  return [...linkLines(fresh.links, s.links), ...routerLines(fresh.router, s.router), ...switchLines(fresh.switch, s.switch), ...serverLines(fresh.server, s.server, s.pc?.history.slice(fresh.pc?.history.length ?? 0) ?? []), ...pc]
+  const srvL = serverLines(fresh.server, s.server, s.pc?.history.slice(fresh.pc?.history.length ?? 0) ?? [])
+  // sign-ins seen on the server (lockout, roaming profile folders) come after what is set on the station
+  return [...linkLines(fresh.links, s.links), ...routerLines(fresh.router, s.router), ...switchLines(fresh.switch, s.switch), ...srvL.filter((l) => l.device !== 'pc'), ...pc, ...srvL.filter((l) => l.device === 'pc')]
 }
 
 /** Replays the drill's reference solution. null = no reference solution for this drill. */

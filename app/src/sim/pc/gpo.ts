@@ -1,6 +1,7 @@
 // Group Policy model: catalog of the exam-relevant policies, editor tree, defaults. Pure, no React.
 import type { Gpo, GpoLink, GpoState, GpoVal, PcState } from '../net'
 import { srv } from './server'
+import { SEC_POLICIES, secValueText, type SecSpec } from './secdefs'
 
 export const guidOf = (n: number) => `{${(0x31b2f340 + n * 0x1f3).toString(16).toUpperCase().padStart(8, '0')}-016D-11D2-945F-00C04FB984F9}`
 
@@ -16,8 +17,8 @@ export interface PolDef {
   node: string
   name: string
   desc: string
-  /** security setting (number / on-off) */
-  sec?: { kind: 'num' | 'bool'; label: string; unit?: string; min?: number; max?: number }
+  /** security setting (Ustawienia zabezpieczeń), see secdefs.ts for how the value is kept in GpoVal */
+  sec?: SecSpec
   opts?: Opt[]
   supported?: string
 }
@@ -26,15 +27,7 @@ export const WALLPAPER_STYLES = ['Wyśrodkowane', 'Sąsiadujące', 'Rozciągnię
 const YN = ['Nie', 'Tak']
 
 export const POLICIES: PolDef[] = [
-  { id: 'pw.history', node: 'c.pw', name: 'Wymuszaj tworzenie historii haseł', desc: 'Ta ustawienie zabezpieczeń określa liczbę unikatowych nowych haseł, które muszą zostać skojarzone z kontem użytkownika, zanim stare hasło będzie mogło zostać ponownie użyte. Wartość musi zawierać się w przedziale od 0 do 24 haseł.', sec: { kind: 'num', label: 'Zapamiętane hasła:', unit: 'zapamiętane hasła', min: 0, max: 24 } },
-  { id: 'pw.maxage', node: 'c.pw', name: 'Maksymalny okres ważności hasła', desc: 'To ustawienie zabezpieczeń określa okres (w dniach), przez jaki można używać hasła, zanim system zażąda od użytkownika jego zmiany. Można ustawić wygasanie haseł po liczbie dni od 1 do 999 lub 0, jeśli hasła nie mają nigdy wygasać.', sec: { kind: 'num', label: 'Hasło wygasa po:', unit: 'dni', min: 0, max: 999 } },
-  { id: 'pw.minage', node: 'c.pw', name: 'Minimalny okres ważności hasła', desc: 'To ustawienie zabezpieczeń określa okres (w dniach), przez jaki należy używać hasła, zanim użytkownik będzie mógł je zmienić.', sec: { kind: 'num', label: 'Hasło można zmienić po:', unit: 'dni', min: 0, max: 998 } },
-  { id: 'pw.minlen', node: 'c.pw', name: 'Minimalna długość hasła', desc: 'To ustawienie zabezpieczeń określa najmniejszą liczbę znaków, jaką może zawierać hasło konta użytkownika. Można ustawić wartość od 1 do 14 znaków lub wartość 0, jeśli hasło nie jest wymagane.', sec: { kind: 'num', label: 'Hasło musi zawierać co najmniej:', unit: 'znak(ów)', min: 0, max: 14 } },
-  { id: 'pw.complex', node: 'c.pw', name: 'Hasło musi spełniać wymagania co do złożoności', desc: 'To ustawienie zabezpieczeń określa, czy hasła muszą spełniać wymagania co do złożoności. Hasło nie może zawierać nazwy konta użytkownika ani więcej niż dwóch kolejnych znaków z jego pełnej nazwy i musi zawierać znaki z trzech z czterech kategorii: wielkie litery, małe litery, cyfry i znaki niealfanumeryczne.', sec: { kind: 'bool', label: '' } },
-  { id: 'pw.reversible', node: 'c.pw', name: 'Przechowuj hasła przy użyciu szyfrowania odwracalnego', desc: 'To ustawienie zabezpieczeń określa, czy system operacyjny ma przechowywać hasła przy użyciu szyfrowania odwracalnego.', sec: { kind: 'bool', label: '' } },
-  { id: 'lock.duration', node: 'c.lock', name: 'Czas trwania blokady konta', desc: 'To ustawienie zabezpieczeń określa liczbę minut, przez jaką konto pozostaje zablokowane, zanim zostanie automatycznie odblokowane. Wartość 0 oznacza, że konto będzie zablokowane do momentu jawnego odblokowania go przez administratora.', sec: { kind: 'num', label: 'Konto jest zablokowane na:', unit: 'min.', min: 0, max: 99999 } },
-  { id: 'lock.threshold', node: 'c.lock', name: 'Próg blokady konta', desc: 'To ustawienie zabezpieczeń określa liczbę nieudanych prób logowania, po których konto użytkownika zostanie zablokowane. Wartość 0 oznacza, że konto nigdy nie zostanie zablokowane.', sec: { kind: 'num', label: 'Konto zostanie zablokowane po:', unit: 'nieprawidłowe próby logowania', min: 0, max: 999 } },
-  { id: 'lock.reset', node: 'c.lock', name: 'Wyzeruj licznik blokady konta po', desc: 'To ustawienie zabezpieczeń określa liczbę minut, które muszą upłynąć po nieudanej próbie logowania, zanim licznik nieudanych prób logowania zostanie wyzerowany do 0.', sec: { kind: 'num', label: 'Wyzeruj licznik blokady konta po:', unit: 'min.', min: 1, max: 99999 } },
+  ...SEC_POLICIES,
   { id: 'wallpaper', node: 'u.desk.desk', name: 'Tapeta pulpitu', desc: 'Określa tapetę pulpitu dla użytkowników.\n\nTo ustawienie umożliwia określenie tapety na pulpicie wszystkich użytkowników. Aby użyć tego ustawienia, wpisz pełną ścieżkę do pliku obrazu (lokalną lub UNC), np. \\\\serwer\\tapeta$\\logo.jpg.', supported: 'Co najmniej system Windows 2000', opts: [{ id: 'path', label: 'Nazwa tapety:', type: 'text' }, { id: 'style', label: 'Styl tapety:', type: 'select', choices: WALLPAPER_STYLES, def: 'Wypełnione' }] },
   { id: 'nodeskitems', node: 'u.desk', name: 'Ukryj i wyłącz wszystkie elementy pulpitu', desc: 'Usuwa ikony, skróty i inne elementy domyślne z pulpitu. To ustawienie nie usuwa elementów menu Start ani paska zadań.', supported: 'Co najmniej system Windows 2000' },
   { id: 'norecycle', node: 'u.desk', name: 'Usuń ikonę Kosz z pulpitu', desc: 'Usuwa ikonę Kosz z pulpitu i z Eksploratora plików.', supported: 'Co najmniej system Windows 2000' },
@@ -63,9 +56,9 @@ export const EDITOR_TREE: TreeNode[] = [
   T('c.lock', 'Zasady blokady konta', 6),
   T('c.kerb', 'Zasady protokołu Kerberos', 6, 'info'),
   T('c.local', 'Zasady lokalne', 5, 'info'),
-  T('c.audit', 'Zasady inspekcji', 6, 'info'),
-  T('c.rights', 'Przypisywanie praw użytkownika', 6, 'info'),
-  T('c.secopt', 'Opcje zabezpieczeń', 6, 'info'),
+  T('c.audit', 'Zasady inspekcji', 6),
+  T('c.rights', 'Przypisywanie praw użytkownika', 6),
+  T('c.secopt', 'Opcje zabezpieczeń', 6),
   T('c.fw', 'Zasady zapory systemu Windows Defender z zabezpieczeniem zaawansowanym', 5, 'info'),
   T('c.nla', 'Zasady dostępu do sieci', 5, 'info'),
   T('c.pk', 'Zasady kluczy publicznych', 5, 'info'),
@@ -117,13 +110,8 @@ export const SCRIPT_KINDS: Record<string, [string, string][]> = {
 export const polOf = (id: string) => POLICIES.find((p) => p.id === id)!
 
 export function polStateText(d: PolDef, val?: GpoVal): string {
-  if (!val) return d.sec ? 'Nie zdefiniowano' : 'Nie skonfigurowano'
-  if (d.sec) {
-    if (d.sec.kind === 'bool') return val.state === 'enabled' ? 'Włączony' : 'Wyłączony'
-    const n = Number(val.v?.n ?? 0)
-    if (d.id === 'lock.duration' && n === 0) return '0 (do odblokowania przez administratora)'
-    return `${n} ${d.sec.unit}`
-  }
+  if (d.sec) return secValueText(d, val)
+  if (!val) return 'Nie skonfigurowano'
   if (d.id.startsWith('redir.')) return val.state === 'enabled' ? 'Podstawowe — przekierowanie wszystkich do tej samej lokalizacji' : 'Nie skonfigurowano'
   return val.state === 'enabled' ? 'Włączone' : 'Wyłączone'
 }
@@ -165,4 +153,17 @@ export function gpoSettingLines(g: Gpo): string[] {
     ...Object.entries(g.settings).map(([id, val]) => `${id.startsWith('wall') || POLICIES.find((p) => p.id === id)?.node.startsWith('u') ? 'Konfiguracja użytkownika' : 'Konfiguracja komputera'}\\${polOf(id).name}: ${polStateText(polOf(id), val)}`),
     ...g.drives.map((d) => `Konfiguracja użytkownika\\Preferencje\\Mapowania dysków: ${d.letter}: ${d.path}`),
   ]
+}
+
+/** move one link of a container in the link order (Kolejność łączy; the links of other containers keep their places) */
+export function moveLinkIn(links: GpoLink[], target: string, id: string, to: 'top' | 'up' | 'down' | 'bottom'): GpoLink[] {
+  const mine = links.filter((l) => l.target === target)
+  const i = mine.findIndex((l) => l.gpo === id)
+  if (i < 0) return links
+  const order = [...mine]
+  const [l] = order.splice(i, 1)
+  const j = to === 'top' ? 0 : to === 'bottom' ? order.length : to === 'up' ? Math.max(0, i - 1) : Math.min(order.length, i + 1)
+  order.splice(j, 0, l)
+  let k = 0
+  return links.map((x) => (x.target === target ? order[k++] : x))
 }

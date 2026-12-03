@@ -30,8 +30,9 @@ import { cim, systeminfo, wlan, wmic } from './hwcmd'
 import { cmdFiles, cwdOf, expandVars, type BatchRun } from './batch'
 import { serverCmd, clientCmd } from './shell-srv'
 import { smbCmd } from './smb-cmd'
-import { addAdUser, dnsLookup, dnsReverse, domainPasswordPolicy, fwAllows, policyOn, pwViolation, serverAt } from '../domain'
-import { isServer, srv, hasRole } from './server'
+import { addAdUser, dnsLookup, dnsReverse, fwAllows, policyOn, pwViolation, serverAt } from '../domain'
+import { adOf, isServer, srv, hasRole, withSrv } from './server'
+import { netAccountsSet, netAccountsText, pwPolicyOf, PW_POLICY_MSG, seceditExport, seceditImport } from './secpol'
 import { resolveHost } from './smb'
 import { ftpCd, ftpDelete, ftpGet, ftpList, ftpLogin, ftpMkdir, ftpPut, ftpSiteAt, ftpUser, type FtpSiteHit } from './ftp'
 import { fileKey, isDir, parentOf, readFile, resolvePath, writeFile } from './fs'
@@ -695,6 +696,12 @@ function net(ctx: ShellCtx, t: string[]): ExecResult {
     const x = flag(f)
     return x ? x.slice(x.indexOf(':') + 1).replace(/^"|"$/g, '') : undefined
   }
+  if (sub === 'accounts') {
+    if (!flags.length) return ok(st, ...netAccountsText(st), OK, '')
+    const next = netAccountsSet(st, flags)
+    if (!next) return ok(st, 'Składnia tego polecenia:', '', 'NET ACCOUNTS', '[/FORCELOGOFF:{minuty | NO}] [/MINPWLEN:długość]', '              [/MAXPWAGE:{dni | UNLIMITED}] [/MINPWAGE:dni]', '              [/UNIQUEPW:liczba] [/DOMAIN]', '')
+    return ok(next, OK, '')
+  }
   if (sub === 'user' || sub === 'users') {
     if (!args.length)
       return ok(st, '', `Konta użytkowników dla \\\\${st.hostname}`, '', '-------------------------------------------------------------------------------', ...columns([...st.users.map((u) => u.name), ...HIDDEN_USERS].sort((a, b) => a.localeCompare(b))), OK, '')
@@ -705,10 +712,8 @@ function net(ctx: ShellCtx, t: string[]): ExecResult {
       if (!validUserName(name)) return ok(st, 'Nazwa użytkownika jest niepoprawna.', '')
       const exp = flagVal('expires')
       const dc = isServer(st) && !!srv(st).domain
-      if (dc) {
-        const v = pwViolation(domainPasswordPolicy(st), pass && pass !== '*' ? pass : '', name)
-        if (v) return ok(st, 'Hasło nie spełnia wymagań zasad haseł. Sprawdź minimalną długość hasła, złożoność hasła i wymagania dotyczące historii haseł.', '', 'Więcej informacji można uzyskać, wpisując NET HELPMSG 2245.', '')
-      }
+      // Zasady haseł in force here (on a DC: the domain's)
+      if (pwViolation(pwPolicyOf(st), pass && pass !== '*' ? pass : '', name, flagVal('fullname') ?? '')) return ok(st, PW_POLICY_MSG, '', 'Aby uzyskać dodatkową pomoc, wpisz NET HELPMSG 2245.', '')
       const created = addUser(st, {
           name,
           admin: false,
@@ -722,12 +727,36 @@ function net(ctx: ShellCtx, t: string[]): ExecResult {
         })
       return ok(dc ? addAdUser(created, { logon: name, full: flagVal('fullname'), password: pass && pass !== '*' ? pass : '', mustChange: /yes/i.test(flagVal('logonpasswordchg') ?? ''), disabled: /no/i.test(flagVal('active') ?? '') }) : created, OK, '')
     }
+    // on a DC the accounts made in ADUC live only in Active Directory
+    const adOnly = !u && isServer(st) && srv(st).domain ? adOf(st).users.find((q) => q.logon.toLowerCase() === name.toLowerCase()) : undefined
+    if (adOnly && (pass || flags.length) && !flag('del')) {
+      if (pass && pass !== '*' && pwViolation(pwPolicyOf(st), pass, adOnly.logon, adOnly.full)) return ok(st, PW_POLICY_MSG, '', 'Aby uzyskać dodatkową pomoc, wpisz NET HELPMSG 2245.', '')
+      const p = {
+        ...(pass && pass !== '*' ? { password: pass } : {}),
+        ...(flagVal('profilepath') !== undefined ? { profilePath: flagVal('profilepath') || undefined } : {}),
+        ...(flagVal('scriptpath') !== undefined ? { scriptPath: flagVal('scriptpath') || undefined } : {}),
+        ...(flagVal('homedir') !== undefined ? { homeDirectory: flagVal('homedir') || undefined } : {}),
+        ...(flagVal('active') !== undefined ? { disabled: /no/i.test(flagVal('active')!) } : {}),
+        ...(flagVal('logonpasswordchg') !== undefined ? { mustChange: /yes/i.test(flagVal('logonpasswordchg')!) } : {}),
+      }
+      return ok(withSrv(st, (x) => ({ ...x, ad: { ...adOf(st), users: adOf(st).users.map((q) => (q === adOnly ? { ...q, ...p } : q)) } })), OK, '')
+    }
     if (!u) return ok(st, 'Nie można odnaleźć nazwy użytkownika.', '', 'Aby uzyskać dodatkową pomoc, wpisz NET HELPMSG 2221.', '')
     if (flag('del')) {
       if (u.name === 'Administrator' && st.users.length === 1) return ok(st, 'Nie można wykonać tej operacji na wbudowanym koncie.', '')
       return ok(deleteUser(st, u.name), OK, '')
     }
+    if (pass && pass !== '*' && pwViolation(pwPolicyOf(st), pass, u.name, u.fullName ?? '')) return ok(st, PW_POLICY_MSG, '', 'Aby uzyskać dodatkową pomoc, wpisz NET HELPMSG 2245.', '')
     if (pass || flags.length) {
+      const dc = isServer(st) && !!srv(st).domain
+      // a domain account on the DC: profile path, logon script, home folder (net user login /profilepath:\\SERWER\profile$\login)
+      const adPatch = {
+        ...(pass && pass !== '*' ? { password: pass } : {}),
+        ...(flagVal('profilepath') !== undefined ? { profilePath: flagVal('profilepath') || undefined } : {}),
+        ...(flagVal('scriptpath') !== undefined ? { scriptPath: flagVal('scriptpath') || undefined } : {}),
+        ...(flagVal('homedir') !== undefined ? { homeDirectory: flagVal('homedir') || undefined } : {}),
+      }
+      const withAd = (s: PcState) => (dc && Object.keys(adPatch).length ? withSrv(s, (x) => ({ ...x, ad: { ...adOf(s), users: adOf(s).users.map((q) => (q.logon.toLowerCase() === u.name.toLowerCase() ? { ...q, ...adPatch } : q)) } })) : s)
       const patch = {
         ...(pass && pass !== '*' ? { password: pass } : {}),
         ...(flagVal('fullname') !== undefined ? { fullName: flagVal('fullname') } : {}),
@@ -737,9 +766,10 @@ function net(ctx: ShellCtx, t: string[]): ExecResult {
         ...(flagVal('logonpasswordchg') !== undefined ? { mustChange: /yes/i.test(flagVal('logonpasswordchg')!) } : {}),
         ...(flagVal('expires') !== undefined ? { accountExpires: /never|nigdy/i.test(flagVal('expires')!) ? undefined : flagVal('expires') } : {}),
       }
-      return ok({ ...st, users: st.users.map((x) => (x === u ? { ...x, ...patch } : x)) }, OK, '')
+      return ok(withAd({ ...st, users: st.users.map((x) => (x === u ? { ...x, ...patch } : x)) }), OK, '')
     }
     const groups = userGroups(st, u.name)
+    const adU = isServer(st) && srv(st).domain ? adOf(st).users.find((q) => q.logon.toLowerCase() === u.name.toLowerCase()) : undefined
     return ok(
       st,
       `Nazwa użytkownika                       ${u.name}`,
@@ -757,9 +787,9 @@ function net(ctx: ShellCtx, t: string[]): ExecResult {
       `Użytkownik może zmieniać hasło          ${u.cannotChange ? 'Nie' : 'Tak'}`,
       '',
       'Dozwolone stacje robocze                Wszystkie',
-      'Skrypt logowania',
-      'Profil użytkownika',
-      'Katalog macierzysty',
+      `Skrypt logowania                        ${adU?.scriptPath ?? ''}`.trimEnd(),
+      `Profil użytkownika                      ${adU?.profilePath ?? ''}`.trimEnd(),
+      `Katalog macierzysty                     ${adU?.homeDirectory ?? ''}`.trimEnd(),
       'Ostatnie logowanie                      Nigdy',
       '',
       'Dozwolone godziny logowania             Wszystkie',
@@ -841,6 +871,8 @@ export const GUI_CMDS: Record<string, string> = {
   'fsrm.msc': 'fsrm',
   'rrasmgmt.msc': 'rras',
   'printmanagement.msc': 'printmgmt',
+  'secpol.msc': 'secpol',
+  'gpedit.msc': 'gpedit-local',
 }
 
 
@@ -1125,6 +1157,23 @@ export function exec(ctx: ShellCtx, raw: string): ExecResult {
       return netsh(ctx, args)
     case 'net':
       return net(ctx, args)
+    case 'secedit': {
+      // secedit /export /cfg plik.inf | secedit /configure /db secedit.sdb /cfg plik.inf
+      const opt = (n: string) => {
+        const i = args.findIndex((a) => a.toLowerCase() === `/${n}`)
+        return i >= 0 ? args[i + 1]?.replace(/^"|"$/g, '') : undefined
+      }
+      const DONE = ['', 'Zadanie zostało ukończone. Aby uzyskać szczegółowe informacje, zobacz dziennik %windir%\\security\\logs\\scesrv.log.', '']
+      const cfg = opt('cfg')
+      const has = (n: string) => args.some((a) => a.toLowerCase() === `/${n}`)
+      if (has('export') && cfg) return ok(L(...DONE), writeFile(st, resolvePath(cwdOf(ctx), cfg), seceditExport(st)))
+      if (has('configure') && cfg) {
+        const text = readFile(st, resolvePath(cwdOf(ctx), cfg))
+        if (text === null) return ok(E('', `Nie można odnaleźć pliku ${cfg}.`, ''))
+        return ok(L(...DONE), seceditImport(st, text))
+      }
+      return ok(L('', 'Składnia polecenia secedit:', '', 'secedit /configure /db nazwa_pliku [/cfg nazwa_pliku] [/overwrite] [/areas obszar1 obszar2...] [/log nazwa_pliku] [/quiet]', 'secedit /export [/db nazwa_pliku] [/mergedpolicy] /cfg nazwa_pliku [/areas obszar1 obszar2...] [/log nazwa_pliku] [/quiet]', ''))
+    }
     case 'cls':
     case 'clear':
     case 'clear-host':
@@ -1529,6 +1578,7 @@ function powershell(ctx: ShellCtx, t: string[]): ExecResult | null {
       if (!name) return ok(E('New-LocalUser : Brak argumentu parametru „Name”.'))
       if (findUser(st, name)) return ok(psErr(cmd, `Użytkownik ${name} już istnieje.`, line, 'ResourceExists', 'UserExists,Microsoft.PowerShell.Commands.NewLocalUserCommand'))
       const pw = /ConvertTo-SecureString\s+(?:-String\s+)?["']([^"']*)["']/i.exec(line)?.[1] ?? ''
+      if (pwViolation(pwPolicyOf(st), pw, name, p.fullname ?? '')) return ok(psErr(cmd, PW_POLICY_MSG, line, 'InvalidOperation', 'InvalidPassword,Microsoft.PowerShell.Commands.NewLocalUserCommand'))
       const next = addUser(st, { name, admin: false, password: pw, fullName: p.fullname, description: p.description, neverExpires: !!p.passwordneverexpires, cannotChange: !!p.usermaynotchangepassword, ...(p.accountexpires ? { accountExpires: p.accountexpires.replace(/^\(?get-date\s+/i, '').replace(/^["']|["')]+$/g, '') } : {}), disabled: !!p.disabled })
       return ok(L(...table([['Name', 18], ['Enabled', 7], ['Description', 40]], [[name, 'True', p.description ?? '']])), next)
     }
@@ -1537,7 +1587,10 @@ function powershell(ctx: ShellCtx, t: string[]): ExecResult | null {
       const u = name ? findUser(st, name) : undefined
       if (!u) return ok(psErr(cmd, `Nie znaleziono użytkownika ${name ?? ''}.`, line, 'ObjectNotFound', 'UserNotFound'))
       const yes = (v: string | undefined) => v !== undefined && !/false|0/i.test(v)
+      const newPw = /ConvertTo-SecureString\s+(?:-String\s+)?["']([^"']*)["']/i.exec(line)?.[1]
+      if (newPw !== undefined && pwViolation(pwPolicyOf(st), newPw, u.name, u.fullName ?? '')) return ok(psErr(cmd, PW_POLICY_MSG, line, 'InvalidOperation', 'InvalidPassword,Microsoft.PowerShell.Commands.SetLocalUserCommand'))
       const patch = {
+        ...(newPw !== undefined ? { password: newPw } : {}),
         ...(p.fullname !== undefined ? { fullName: p.fullname } : {}),
         ...(p.description !== undefined ? { description: p.description } : {}),
         ...(p.passwordneverexpires !== undefined ? { neverExpires: yes(p.passwordneverexpires) } : {}),
