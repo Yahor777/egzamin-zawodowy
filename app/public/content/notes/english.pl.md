@@ -1,44 +1,27 @@
 # Język angielski w IT
 
 ## Jak to wygląda na egzaminie
+**Prostymi słowami.** Pełna forma skrótu często sama zawiera odpowiedź (Dynamic Host **Configuration** → autokonfiguracja).
 
-**Prostymi słowami.** Skrót to skompresowany opis technologii: pełna
-forma często sama zawiera odpowiedź (Dynamic Host **Configuration** →
-autokonfiguracja).
+- W pytaniach INF.02: **rozwinięcia skrótów** (np. „ARP (Address Resolution Protocol)”), dopiski „(ang. …)”, komunikaty programów i BIOS-u („PAPER JAM”, „403 Forbidden”, „Display switch is set incorrectly”), nazwy funkcji urządzeń.
+- Strategia: znać **pełną formę skrótu** (Trivial File **Transfer** → przesyłanie plików).
 
-- Angielskie słowa w pytaniach INF.02: **rozwinięcia skrótów** (np. „ARP
-  (Address Resolution Protocol)”), dopiski „(ang. …)”, komunikaty
-  programów i BIOS-u („PAPER JAM”, „403 Forbidden”, „Display switch is
-  set incorrectly”), nazwy funkcji urządzeń.
-- Strategia: znać **pełną formę skrótu** — z niej można wywnioskować
-  odpowiedź (Trivial File **Transfer** → przesyłanie plików).
-
-**Przykład.** „Który protokół służy do przesyłania plików?” Opcje:
-SMTP, TFTP, SNMP, ICMP → Simple Mail **Transfer** — poczta; Trivial
-**File Transfer** — pliki; Simple **Network Management** — zarządzanie;
-Internet **Control Message** — komunikaty. Odpowiedź — **TFTP**.
+**Przykład.** „Który protokół służy do przesyłania plików?” SMTP — Simple Mail **Transfer** (poczta); TFTP — Trivial **File Transfer** (pliki); SNMP — Simple **Network Management** (zarządzanie); ICMP — Internet **Control Message** (komunikaty) → **TFTP**.
 
 **Pułapki na egzaminie**
-
-- „Transfer” występuje w SMTP, FTP i HTTP. Patrz, **co** jest
-  przesyłane: Mail, File, Hypertext.
-- „Simple” w nazwie nie oznacza „niebezpieczny” ani „przestarzały”.
+- „Transfer” jest w SMTP, FTP, HTTP — patrz, **co** jest przesyłane: Mail, File, Hypertext.
+- „Simple” nie znaczy „niebezpieczny” ani „przestarzały”.
 
 **Sprawdź się**
-
-1. Jak rozwija się DHCP i co z tego wynika?
+1. Rozwinięcie DHCP i co z niego wynika?
    <details><summary>Odpowiedź</summary>Dynamic Host Configuration Protocol — automatyczna konfiguracja hostów (przydzielanie adresów IP).</details>
-2. Co przesyła protokół ze słowem „Mail” w nazwie?
+2. Co przesyła protokół z „Mail” w nazwie?
    <details><summary>Odpowiedź</summary>Pocztę: SMTP — Simple Mail Transfer Protocol.</details>
 
 ## Rozwinięcia skrótów
-
-**Prostymi słowami.** Przydatne „klocki”: Protocol — protokół,
-Transfer — przesyłanie, Network — sieć, Access — dostęp, Service —
-usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
+**Prostymi słowami.** „Klocki”: Protocol — protokół, Transfer — przesyłanie, Network — sieć, Access — dostęp, Service — usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 
 ### Protokoły
-
 | Skrót | English | Polski | Znaczenie |
 |---|---|---|---|
 | ARP / RARP | (Reverse) Address Resolution Protocol | protokół odwzorowania adresów | adres IP → adres MAC |
@@ -56,17 +39,13 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | SIP / VoIP | Session Initiation Protocol / Voice over IP | telefonia internetowa | rozmowy przez Internet |
 | TCP / UDP | Transmission Control / User Datagram Protocol | protokół sterowania transmisją / datagramów użytkownika | — |
 
-- **ARP** — po znanym adresie IP poznaje MAC („Address Resolution” —
-  „wyjaśnianie adresu”). RARP (Reverse) — odwrotnie.
-- **TFTP** — „Trivial” = uproszczony: bez haseł, do ładowania firmware.
-  FTPS — FTP z szyfrowaniem (Secure).
-- **ICMP** — komunikaty kontrolne sieci; używa go `ping`.
-- **POP3** pobiera pocztę z serwera, **IMAP** pracuje na niej na
-  serwerze.
+- **ARP** — po adresie IP poznaje MAC; RARP (Reverse) — odwrotnie.
+- **TFTP** — „Trivial” = uproszczony, bez haseł, do firmware; FTPS — FTP z szyfrowaniem (Secure).
+- **ICMP** — komunikaty kontrolne, używa go `ping`.
+- **POP3** pobiera pocztę z serwera, **IMAP** pracuje na niej na serwerze.
 - **TCP** — z potwierdzeniem dostarczenia, **UDP** — bez („datagram”).
 
 ### Sieci i przełączanie
-
 | Skrót | English | Polski | Znaczenie |
 |---|---|---|---|
 | NAT | Network Address Translation | translacja adresów sieciowych | adresy prywatne → publiczne |
@@ -83,16 +62,11 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | IBSS | Independent Basic Service Set | sieć ad-hoc | sieć bez punktu dostępu |
 | RMON | Remote Network Monitoring | zdalne monitorowanie sieci | monitoring zdalny |
 
-- **CSMA/CD**: Carrier Sense — „słucham nośnej”, Multiple Access —
-  wspólny dostęp, Collision Detection — wykrywanie kolizji (Ethernet).
-  CA — Avoidance, unikanie (Wi‑Fi).
-- **TTL** — „czas życia”: każdy ruter zmniejsza go o 1.
-- **SSID** — nazwa sieci Wi‑Fi na liście sieci.
-- **MAC** — fizyczny adres karty; w rozwinięciu — podwarstwa „Media
-  Access Control” warstwy łącza danych (razem z LLC).
+- **CSMA/CD**: Carrier Sense — „słucham nośnej”, Multiple Access — wspólny dostęp, Collision Detection — wykrywanie (Ethernet); CA — Avoidance, unikanie (Wi‑Fi).
+- **TTL** — każdy ruter zmniejsza o 1; **SSID** — nazwa Wi‑Fi na liście sieci.
+- **MAC** — fizyczny adres karty; w rozwinięciu — podwarstwa „Media Access Control” warstwy łącza danych (razem z LLC).
 
 ### Kable i normy
-
 | Skrót | English | Polski | Znaczenie |
 |---|---|---|---|
 | MDF / FD / BD / CD | Main Distribution Frame / Floor / Building / Campus Distributor | punkt dystrybucyjny główny / kondygnacyjny / budynkowy / kampusowy | punkty dystrybucyjne |
@@ -101,14 +75,11 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | ISO / IEEE / IETF / ANSI | International Organization for Standardization / Institute of Electrical and Electronics Engineers / Internet Engineering Task Force / American National Standards Institute | organizacje normalizacyjne | twórcy norm |
 | RFC | Request For Comments | dokumenty standardów Internetu | dokumenty IETF |
 
-- **F**loor = kondygnacja, **B**uilding = budynek, **C**ampus = kampus,
-  **M**ain = główny.
+- **F**loor = kondygnacja, **B**uilding = budynek, **C**ampus = kampus, **M**ain = główny.
 - **NEXT**: Near End = bliższy koniec, Crosstalk = przesłuch.
-- **RFC** („prośba o komentarze”) — dokumenty standardów Internetu;
-  publikuje IETF.
+- **RFC** („prośba o komentarze”) publikuje IETF.
 
 ### Bezpieczeństwo, licencje, Windows
-
 | Skrót | English | Polski | Znaczenie |
 |---|---|---|---|
 | OEM / CAL | Original Equipment Manufacturer / Client Access License | licencja OEM / dostępowa | — |
@@ -120,14 +91,10 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | WDS | Windows Deployment Services | usługi wdrażania systemu | instalacja przez sieć |
 | SMB / NFS | Server Message Block / Network File System | udostępnianie plików | współdzielenie plików |
 
-- **DDoS**: Distributed = rozproszony (z wielu adresów), Denial of
-  Service = odmowa usługi.
-- **UNC** — ścieżka postaci `\\serwer\udział` w Eksploratorze lub
-  `net use`.
-- **WDS** — instalacja Windows przez sieć na wielu komputerach.
+- **DDoS**: Distributed = z wielu adresów, Denial of Service = odmowa usługi.
+- **UNC** — ścieżka `\\serwer\udział` w Eksploratorze lub `net use`; **WDS** — instalacja Windows przez sieć na wielu komputerach.
 
 ### Sprzęt
-
 | Skrót | English | Polski | Znaczenie |
 |---|---|---|---|
 | MTBF | Mean Time Between Failures | średni czas między awariami | miara niezawodności |
@@ -136,28 +103,24 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | SLI | Scalable Link Interface | łączenie dwóch kart graficznych | dwie karty graficzne |
 | BSOD | Blue Screen of Death | niebieski ekran | błąd krytyczny Windows |
 
-- **MTBF** — im większy, tym urządzenie bardziej niezawodne.
-- **UPS**: Uninterruptible = „nieprzerywane” zasilanie.
+- **MTBF** — większy = bardziej niezawodne; **UPS**: Uninterruptible = „nieprzerywane” zasilanie.
 
 **Pułapki na egzaminie**
-
-- MAC w pytaniach o adresy — adres fizyczny; nie mylić z macOS.
-- RFC publikuje **IETF**, a nie IEEE (IEEE — normy 802.x).
+- MAC w pytaniach o adresy — adres fizyczny, nie macOS.
+- RFC publikuje **IETF**, nie IEEE (IEEE — 802.x).
 - AES i DES — symetryczne (jeden klucz).
 
 **Sprawdź się**
-
-1. Jak rozwija się NAT?
+1. Rozwinięcie NAT?
    <details><summary>Odpowiedź</summary>Network Address Translation — translacja adresów sieciowych.</details>
-2. Co oznacza litera D w DDoS?
+2. Litera D w DDoS?
    <details><summary>Odpowiedź</summary>Distributed — rozproszony atak z wielu adresów.</details>
-3. Który protokół po adresie IP znajduje adres MAC?
+3. Protokół znajdujący MAC po IP?
    <details><summary>Odpowiedź</summary>ARP (Address Resolution Protocol).</details>
 
 ## Słowa i zwroty
 
 ### Sieć
-
 | English | Polski | Znaczenie |
 |---|---|---|
 | access point | punkt dostępu | urządzenie Wi‑Fi |
@@ -179,15 +142,11 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | sniffer | analizator pakietów | podsłuchuje ruch |
 | trap (SNMP) | pułapka, powiadomienie | komunikat agenta do zarządcy |
 
-- „Configure the **default gateway** on the client.” — brama domyślna
-  (adres rutera).
-- „**Bandwidth**” — teoretyczne pasmo łącza, „**throughput**” —
-  rzeczywista przepustowość.
-- „**Loopback**” — adres 127.0.0.1, „pętla” do własnego komputera.
-- „SNMP **trap**” — komunikat, który agent sam wysyła do zarządcy.
+- „Configure the **default gateway** on the client.” — brama domyślna (adres rutera).
+- „**Bandwidth**” — teoretyczne pasmo, „**throughput**” — rzeczywista przepustowość.
+- „**Loopback**” — 127.0.0.1; „SNMP **trap**” — agent sam wysyła komunikat do zarządcy.
 
 ### Kable i montaż
-
 | English | Polski | Znaczenie |
 |---|---|---|
 | crimping tool | zaciskarka | zaciska wtyk RJ45 |
@@ -202,11 +161,9 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | outlet / socket | gniazdo | gniazdo |
 
 - „Use a **crimping tool** to attach the RJ45 plug.” — zacisnąć wtyk.
-- „Use a **punch-down tool** to terminate wires in the **patch
-  panel**.” — wbić żyły w panel krosowy narzędziem uderzeniowym.
+- „Use a **punch-down tool** to terminate wires in the **patch panel**.” — wbić żyły w panel krosowy.
 
 ### Bezpieczeństwo
-
 | English | Polski | Znaczenie |
 |---|---|---|
 | firewall | zapora sieciowa | filtruje ruch |
@@ -218,12 +175,9 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | permission | uprawnienie | prawo dostępu |
 | Forbidden (403) | zabroniony, brak uprawnień | odmowa dostępu |
 
-- „**Access denied**: you do not have **permission**.” — brak prawa.
-- „**403 Forbidden**” — serwer zrozumiał żądanie, ale dostęp
-  zabroniony.
+- „**Access denied**: you do not have **permission**.” — brak prawa; „**403 Forbidden**” — żądanie zrozumiane, dostęp zabroniony.
 
 ### System i usługi
-
 | English | Polski | Znaczenie |
 |---|---|---|
 | device driver | sterownik urządzenia | obsługuje sprzęt |
@@ -246,15 +200,11 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | domain controller | kontroler domeny | serwer domeny |
 | group policy | zasady grupy | polityka GPO |
 
-- „**Update**” — poprawki tej samej wersji, „**upgrade**” — przejście na
-  nową wersję lub mocniejszy sprzęt.
-- „DHCP **lease**” — adres „w dzierżawę” na **lease time**;
-  „**reservation**” — ten sam adres zawsze dla konkretnego MAC.
-- „Start Windows in **Safe Mode**” — minimum sterowników dla znalezienia
-  usterki.
+- „**Update**” — poprawki tej samej wersji, „**upgrade**” — nowa wersja lub mocniejszy sprzęt.
+- „DHCP **lease**” — adres w dzierżawę na **lease time**; „**reservation**” — zawsze ten sam adres dla MAC.
+- „Start Windows in **Safe Mode**” — minimum sterowników do szukania usterki.
 
 ### Sprzęt i drukarki
-
 | English | Polski | Znaczenie |
 |---|---|---|
 | power supply | zasilacz | zasila komputer |
@@ -271,14 +221,11 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 | feed / tray | podajnik / zasobnik | podawanie papieru |
 | paper jam | zacięcie papieru | blokada papieru |
 
-- „**PAPER JAM** in **tray** 2” — zacięcie papieru w zasobniku 2.
-- „Replace the **toner** cartridge”, „the **drum** is worn” — toner się
-  skończył, bęben zużyty (drukarka laserowa).
-- „**Unlocked multiplier**” — procesor można podkręcać (u Intel —
-  modele z literą K).
+- „**PAPER JAM** in **tray** 2” — zacięcie w zasobniku 2.
+- „Replace the **toner** cartridge”, „the **drum** is worn” — toner się skończył, bęben zużyty.
+- „**Unlocked multiplier**” — procesor można podkręcać (Intel — modele z literą K).
 
 ### Dokumenty
-
 | English | Polski | Znaczenie |
 |---|---|---|
 | warranty | gwarancja | ochrona kupującego |
@@ -287,78 +234,52 @@ usługa, Control — sterowanie/zarządzanie, Secure — zabezpieczony.
 - „By installing, you accept the **license agreement** (EULA).”
 
 **Pułapki na egzaminie**
-
-- „Trap” — nie „pułapka-atak”, tylko powiadomienie SNMP.
-- „Share” w Windows — zasób sieciowy (udział), a nie „udostępnij w
-  mediach społecznościowych”.
-- „Token” w sieciach — żeton Token Ring, a nie „token logowania”.
+- „Trap” — powiadomienie SNMP, nie atak.
+- „Share” w Windows — zasób sieciowy (udział), nie media społecznościowe.
+- „Token” w sieciach — żeton Token Ring, nie „token logowania”.
 
 **Sprawdź się**
-
-1. Jak po polsku „subnet mask”?
+1. „Subnet mask” po polsku?
    <details><summary>Odpowiedź</summary>Maska podsieci.</details>
-2. Co oznacza „hot-swap”?
+2. „Hot-swap”?
    <details><summary>Odpowiedź</summary>Podłączanie lub wymiana „na gorąco” — bez wyłączania urządzenia.</details>
-3. Czym różnią się update i upgrade?
+3. Update a upgrade?
    <details><summary>Odpowiedź</summary>Update — aktualizacja, upgrade — uaktualnienie, przejście na nową wersję.</details>
 
 ## 10 przykładowych zdań
+| English | Polski |
+|---|---|
+| **The router forwards packets between different networks.** | Ruter przekazuje pakiety między różnymi sieciami. |
+| **A switch creates a separate collision domain on each port.** | Przełącznik tworzy osobną domenę kolizyjną na każdym porcie. |
+| **DHCP automatically assigns IP addresses to client computers.** | DHCP automatycznie przydziela adresy IP komputerom klienckim. |
+| **Disable SSID broadcast and enable WPA2 encryption.** | Wyłącz rozgłaszanie SSID i włącz szyfrowanie WPA2. |
+| **The user does not have permission to access the requested resource.** | Użytkownik nie ma uprawnień do żądanego zasobu (błąd 403). |
+| **Remove the jammed paper before restarting the printer.** | Usuń zacięty papier przed ponownym uruchomieniem drukarki. |
+| **Wear an antistatic wrist strap when installing memory modules.** | Załóż opaskę antystatyczną podczas montażu modułów pamięci. |
+| **Back up your data regularly to an external drive or the cloud.** | Regularnie wykonuj kopię zapasową danych na dysk zewnętrzny lub w chmurze. |
+| **Update the device driver to fix the display problem.** | Zaktualizuj sterownik urządzenia, aby usunąć problem z wyświetlaniem. |
+| **The ping command uses ICMP to test connectivity between two hosts.** | Polecenie ping używa ICMP do testowania łączności między dwoma hostami. |
 
-1. **The router forwards packets between different networks.** — Ruter
-   przekazuje pakiety między różnymi sieciami.
-2. **A switch creates a separate collision domain on each port.** —
-   Przełącznik tworzy osobną domenę kolizyjną na każdym porcie.
-3. **DHCP automatically assigns IP addresses to client computers.** —
-   DHCP automatycznie przydziela adresy IP komputerom klienckim.
-4. **Disable SSID broadcast and enable WPA2 encryption.** — Wyłącz
-   rozgłaszanie SSID i włącz szyfrowanie WPA2.
-5. **The user does not have permission to access the requested
-   resource.** — Użytkownik nie ma uprawnień do żądanego zasobu (błąd
-   403).
-6. **Remove the jammed paper before restarting the printer.** — Usuń
-   zacięty papier przed ponownym uruchomieniem drukarki.
-7. **Wear an antistatic wrist strap when installing memory modules.** —
-   Załóż opaskę antystatyczną podczas montażu modułów pamięci.
-8. **Back up your data regularly to an external drive or the cloud.** —
-   Regularnie wykonuj kopię zapasową danych na dysk zewnętrzny lub w
-   chmurze.
-9. **Update the device driver to fix the display problem.** —
-   Zaktualizuj sterownik urządzenia, aby usunąć problem z
-   wyświetlaniem.
-10. **The ping command uses ICMP to test connectivity between two
-    hosts.** — Polecenie ping używa ICMP do testowania łączności między
-    dwoma hostami.
-
-Instrukcje zaczynają się od czasownika w trybie rozkazującym — Disable,
-Enable, Remove, Wear, Update.
+Instrukcje zaczynają się od czasownika w trybie rozkazującym: Disable, Enable, Remove, Wear, Update.
 
 **Sprawdź się**
-
-1. Przetłumacz: „Disable SSID broadcast”.
+1. Przetłumacz „Disable SSID broadcast”.
    <details><summary>Odpowiedź</summary>Wyłącz rozgłaszanie SSID — wyłącz widoczność nazwy sieci.</details>
-2. Które słowo w zdaniu 7 oznacza „opaska”?
+2. „Opaska” w zdaniu 7?
    <details><summary>Odpowiedź</summary>Wrist strap (antistatic wrist strap — opaska antystatyczna).</details>
 
 ## Częste pułapki na egzaminie
-
-- „Store and forward” — tryb pracy **mostu/przełącznika**, a nie
-  koncentratora: przyjąć ramkę w całości, potem przesłać.
-- „Trap” w SNMP — **powiadomienie agenta do zarządcy**, a nie atak.
+- „Store and forward” — tryb **mostu/przełącznika**, nie koncentratora: przyjąć ramkę w całości, potem przesłać.
+- „Trap” w SNMP — **powiadomienie agenta do zarządcy**, nie atak.
 - „Forbidden 403” — brak uprawnień; „Not Found 404” — nie ma zasobu.
-- „Malware” obejmuje keylogger, exploit, scumware, ale **nie CAM
-  (computer aided manufacturing)**.
-- „Plug-ins” — rozszerzenia przeglądarki (np. VPN, obsługa dokumentów
-  nie-HTML).
-- „Hot-plug” — urządzenie działa **od razu po podłączeniu, bez
-  restartu**.
-- „Token” — żeton w topologii **pierścienia**; „overclocking” u Intel —
-  procesory z literą **K**.
-- „Display switch is set incorrectly” (Award BIOS) — **błędny tryb
-  wyświetlania**.
+- „Malware” obejmuje keylogger, exploit, scumware, ale **nie CAM (computer aided manufacturing)**.
+- „Plug-ins” — rozszerzenia przeglądarki (VPN, obsługa dokumentów nie-HTML).
+- „Hot-plug” — działa **od razu po podłączeniu, bez restartu**.
+- „Token” — żeton w topologii **pierścienia**; „overclocking” u Intel — procesory z literą **K**.
+- „Display switch is set incorrectly” (Award BIOS) — **błędny tryb wyświetlania**.
 
 **Sprawdź się**
-
-1. Co oznacza błąd 404 Not Found?
+1. Błąd 404 Not Found?
    <details><summary>Odpowiedź</summary>Żądanego zasobu nie ma na serwerze (403 — zasób jest, ale brak uprawnień).</details>
 2. Czy CAM to złośliwe oprogramowanie?
    <details><summary>Odpowiedź</summary>Nie, to legalne programy do sterowania produkcją.</details>

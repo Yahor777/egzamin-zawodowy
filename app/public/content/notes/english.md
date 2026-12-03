@@ -1,44 +1,27 @@
 # Английский в ИТ (Język angielski w IT)
 
 ## Как это встречается на экзамене
+**Простыми словами.** Полная форма аббревиатуры часто сама содержит ответ (Dynamic Host **Configuration** → автоконфигурация).
 
-**Простыми словами.** Аббревиатура — сжатое описание технологии: полная
-форма часто сама содержит ответ (Dynamic Host **Configuration** →
-автоконфигурация).
+- В вопросах INF.02: **расшифровки аббревиатур** (np. «ARP (Address Resolution Protocol)»), пометки «(ang. …)», сообщения программ и BIOS («PAPER JAM», «403 Forbidden», «Display switch is set incorrectly»), названия функций устройств.
+- Стратегия: знать **полную форму аббревиатуры** (Trivial File **Transfer** → передача файлов).
 
-- Английские слова в вопросах INF.02: **расшифровки аббревиатур** (np.
-  «ARP (Address Resolution Protocol)»), пометки «(ang. …)», сообщения
-  программ и BIOS («PAPER JAM», «403 Forbidden», «Display switch is set
-  incorrectly»), названия функций устройств.
-- Стратегия: знать **полную форму аббревиатуры** — по ней угадывается
-  ответ (Trivial File **Transfer** → передача файлов).
-
-**Пример.** «Który protokół służy do przesyłania plików?» Варианты:
-SMTP, TFTP, SNMP, ICMP → Simple Mail **Transfer** — почта; Trivial
-**File Transfer** — файлы; Simple **Network Management** — управление;
-Internet **Control Message** — служебные. Ответ — **TFTP**.
+**Пример.** «Który protokół służy do przesyłania plików?» SMTP — Simple Mail **Transfer** (почта); TFTP — Trivial **File Transfer** (файлы); SNMP — Simple **Network Management** (управление); ICMP — Internet **Control Message** (служебные) → **TFTP**.
 
 **Ловушки на экзамене**
-
-- «Transfer» есть и в SMTP, и в FTP, и в HTTP. Смотрите, **что**
-  передаётся: Mail, File, Hypertext.
-- «Simple» в названии не означает «небезопасный» или «устаревший».
+- «Transfer» есть в SMTP, FTP, HTTP — смотри, **что** передаётся: Mail, File, Hypertext.
+- «Simple» не значит «небезопасный» или «устаревший».
 
 **Проверь себя**
-
-1. Как расшифровывается DHCP и что из этого следует?
+1. Расшифровка DHCP и что из неё следует?
    <details><summary>Ответ</summary>Dynamic Host Configuration Protocol — автоматическая настройка узлов (раздача IP-адресов).</details>
 2. Что передаёт протокол с «Mail» в названии?
    <details><summary>Ответ</summary>Почту: SMTP — Simple Mail Transfer Protocol.</details>
 
 ## Расшифровки аббревиатур (najczęstsze skróty)
-
-**Простыми словами.** Полезные «кирпичики»: Protocol — протокол,
-Transfer — передача, Network — сеть, Access — доступ, Service — служба,
-Control — управление, Secure — защищённый.
+**Простыми словами.** «Кирпичики»: Protocol — протокол, Transfer — передача, Network — сеть, Access — доступ, Service — служба, Control — управление, Secure — защищённый.
 
 ### Протоколы (protokoły)
-
 | Аббревиатура | English | Polski | Русский |
 |---|---|---|---|
 | ARP / RARP | (Reverse) Address Resolution Protocol | protokół odwzorowania adresów | протокол разрешения адресов |
@@ -56,16 +39,13 @@ Control — управление, Secure — защищённый.
 | SIP / VoIP | Session Initiation Protocol / Voice over IP | telefonia internetowa | установление сеанса / голос по IP |
 | TCP / UDP | Transmission Control / User Datagram Protocol | protokół sterowania transmisją / datagramów użytkownika | — |
 
-- **ARP** — по известному IP узнаёт MAC («Address Resolution» — «выяснение
-  адреса»). RARP (Reverse) — наоборот.
-- **TFTP** — «Trivial» = упрощённый: без паролей, для загрузки прошивок.
-  FTPS — FTP с шифрованием (Secure).
-- **ICMP** — служебные сообщения сети; его использует `ping`.
+- **ARP** — по IP узнаёт MAC; RARP (Reverse) — наоборот.
+- **TFTP** — «Trivial» = упрощённый, без паролей, для прошивок; FTPS — FTP с шифрованием (Secure).
+- **ICMP** — служебные сообщения, его использует `ping`.
 - **POP3** забирает почту с сервера, **IMAP** работает с ней на сервере.
 - **TCP** — с подтверждением доставки, **UDP** — без него («datagram»).
 
 ### Сети и коммутация (sieci i przełączanie)
-
 | Аббревиатура | English | Polski | Русский |
 |---|---|---|---|
 | NAT | Network Address Translation | translacja adresów sieciowych | трансляция сетевых адресов |
@@ -82,16 +62,11 @@ Control — управление, Secure — защищённый.
 | IBSS | Independent Basic Service Set | sieć ad-hoc | независимый набор услуг |
 | RMON | Remote Network Monitoring | zdalne monitorowanie sieci | удалённый мониторинг |
 
-- **CSMA/CD**: Carrier Sense — «слушаю несущую», Multiple Access — общий
-  доступ, Collision Detection — обнаружение коллизий (Ethernet). CA —
-  Avoidance, избегание (Wi‑Fi).
-- **TTL** — «время жизни»: каждый роутер уменьшает его на 1.
-- **SSID** — имя Wi‑Fi сети в списке сетей.
-- **MAC** — физический адрес карты; в расшифровке — подуровень «Media
-  Access Control» канального уровня (вместе с LLC).
+- **CSMA/CD**: Carrier Sense — «слушаю несущую», Multiple Access — общий доступ, Collision Detection — обнаружение (Ethernet); CA — Avoidance, избегание (Wi‑Fi).
+- **TTL** — каждый роутер уменьшает на 1; **SSID** — имя Wi‑Fi в списке сетей.
+- **MAC** — физический адрес карты; в расшифровке — подуровень «Media Access Control» канального уровня (вместе с LLC).
 
 ### Кабели и стандарты (okablowanie i normy)
-
 | Аббревиатура | English | Polski | Русский |
 |---|---|---|---|
 | MDF / FD / BD / CD | Main Distribution Frame / Floor / Building / Campus Distributor | punkt dystrybucyjny główny / kondygnacyjny / budynkowy / kampusowy | распределительный пункт |
@@ -100,14 +75,11 @@ Control — управление, Secure — защищённый.
 | ISO / IEEE / IETF / ANSI | International Organization for Standardization / Institute of Electrical and Electronics Engineers / Internet Engineering Task Force / American National Standards Institute | organizacje normalizacyjne | организации стандартизации |
 | RFC | Request For Comments | dokumenty standardów Internetu | документы стандартов Интернета |
 
-- **F**loor = этаж, **B**uilding = здание, **C**ampus = территория,
-  **M**ain = главный.
+- **F**loor = этаж, **B**uilding = здание, **C**ampus = территория, **M**ain = главный.
 - **NEXT**: Near End = ближний конец, Crosstalk = перекрёстная помеха.
-- **RFC** («просьба о комментариях») — документы стандартов Интернета;
-  публикует IETF.
+- **RFC** («просьба о комментариях») публикует IETF.
 
 ### Безопасность, лицензии, Windows (bezpieczeństwo, licencje, Windows)
-
 | Аббревиатура | English | Polski | Русский |
 |---|---|---|---|
 | OEM / CAL | Original Equipment Manufacturer / Client Access License | licencja OEM / dostępowa | — |
@@ -119,13 +91,10 @@ Control — управление, Secure — защищённый.
 | WDS | Windows Deployment Services | usługi wdrażania systemu | службы развёртывания |
 | SMB / NFS | Server Message Block / Network File System | udostępnianie plików | общий доступ к файлам |
 
-- **DDoS**: Distributed = распределённая (с многих адресов), Denial of
-  Service = отказ в обслуживании.
-- **UNC** — путь вида `\\serwer\udział` в Проводнике или `net use`.
-- **WDS** — установка Windows по сети на много компьютеров.
+- **DDoS**: Distributed = с многих адресов, Denial of Service = отказ в обслуживании.
+- **UNC** — путь `\\serwer\udział` в Проводнике или `net use`; **WDS** — установка Windows по сети на много ПК.
 
 ### Оборудование (sprzęt)
-
 | Аббревиатура | English | Polski | Русский |
 |---|---|---|---|
 | MTBF | Mean Time Between Failures | średni czas między awariami | средняя наработка на отказ |
@@ -134,28 +103,24 @@ Control — управление, Secure — защищённый.
 | SLI | Scalable Link Interface | łączenie dwóch kart graficznych | связка видеокарт |
 | BSOD | Blue Screen of Death | niebieski ekran | синий экран |
 
-- **MTBF** — чем больше, тем надёжнее устройство.
-- **UPS**: Uninterruptible = «непрерываемое» питание.
+- **MTBF** — больше = надёжнее; **UPS**: Uninterruptible = «непрерываемое» питание.
 
 **Ловушки на экзамене**
-
-- MAC в вопросах про адреса — физический адрес; не путайте с macOS.
-- RFC публикует **IETF**, а не IEEE (IEEE — стандарты 802.x).
+- MAC в вопросах про адреса — физический адрес, не macOS.
+- RFC публикует **IETF**, не IEEE (IEEE — 802.x).
 - AES и DES — симметричные (один ключ).
 
 **Проверь себя**
-
-1. Как расшифровывается NAT?
+1. Расшифровка NAT?
    <details><summary>Ответ</summary>Network Address Translation — translacja adresów sieciowych.</details>
-2. Что означает буква D в DDoS?
+2. Буква D в DDoS?
    <details><summary>Ответ</summary>Distributed — распределённая атака с многих адресов.</details>
-3. Какой протокол по IP-адресу находит MAC-адрес?
+3. Протокол, находящий MAC по IP?
    <details><summary>Ответ</summary>ARP (Address Resolution Protocol).</details>
 
 ## Слова и фразы (słownictwo)
 
 ### Сеть (sieć)
-
 | English | Polski | Русский |
 |---|---|---|
 | access point | punkt dostępu | точка доступа |
@@ -177,15 +142,11 @@ Control — управление, Secure — защищённый.
 | sniffer | analizator pakietów | сниффер |
 | trap (SNMP) | pułapka, powiadomienie | ловушка (уведомление) |
 
-- «Configure the **default gateway** on the client.» — шлюз по
-  умолчанию (адрес роутера).
-- «**Bandwidth**» — теоретическая полоса канала, «**throughput**» —
-  реальная пропускная способность.
-- «**Loopback**» — адрес 127.0.0.1, «петля» на свой компьютер.
-- «SNMP **trap**» — сообщение, которое агент сам отправляет менеджеру.
+- «Configure the **default gateway** on the client.» — шлюз (адрес роутера).
+- «**Bandwidth**» — теоретическая полоса, «**throughput**» — реальная пропускная способность.
+- «**Loopback**» — 127.0.0.1; «SNMP **trap**» — агент сам шлёт сообщение менеджеру.
 
 ### Кабели и монтаж (okablowanie)
-
 | English | Polski | Русский |
 |---|---|---|
 | crimping tool | zaciskarka | обжимной инструмент |
@@ -200,11 +161,9 @@ Control — управление, Secure — защищённый.
 | outlet / socket | gniazdo | розетка / гнездо |
 
 - «Use a **crimping tool** to attach the RJ45 plug.» — обжать вилку.
-- «Use a **punch-down tool** to terminate wires in the **patch
-  panel**.» — забить жилы в патч-панель ударным инструментом.
+- «Use a **punch-down tool** to terminate wires in the **patch panel**.» — забить жилы в патч-панель.
 
 ### Безопасность (bezpieczeństwo)
-
 | English | Polski | Русский |
 |---|---|---|
 | firewall | zapora sieciowa | межсетевой экран |
@@ -216,11 +175,9 @@ Control — управление, Secure — защищённый.
 | permission | uprawnienie | право доступа |
 | Forbidden (403) | zabroniony, brak uprawnień | запрещено, нет прав |
 
-- «**Access denied**: you do not have **permission**.» — нет права.
-- «**403 Forbidden**» — сервер понял запрос, но доступ запрещён.
+- «**Access denied**: you do not have **permission**.» — нет права; «**403 Forbidden**» — запрос понят, доступ запрещён.
 
 ### Система и службы (system i usługi)
-
 | English | Polski | Русский |
 |---|---|---|
 | device driver | sterownik urządzenia | драйвер устройства |
@@ -243,15 +200,11 @@ Control — управление, Secure — защищённый.
 | domain controller | kontroler domeny | контроллер домена |
 | group policy | zasady grupy | групповая политика |
 
-- «**Update**» — исправления той же версии, «**upgrade**» — переход на
-  новую версию или более мощное железо.
-- «DHCP **lease**» — адрес «в аренду» на **lease time**;
-  «**reservation**» — тот же адрес всегда для конкретного MAC.
-- «Start Windows in **Safe Mode**» — минимум драйверов для поиска
-  неисправности.
+- «**Update**» — исправления той же версии, «**upgrade**» — новая версия или мощнее железо.
+- «DHCP **lease**» — адрес в аренду на **lease time**; «**reservation**» — всегда тот же адрес для MAC.
+- «Start Windows in **Safe Mode**» — минимум драйверов для поиска неисправности.
 
 ### Оборудование и принтеры (sprzęt i drukarki)
-
 | English | Polski | Русский |
 |---|---|---|
 | power supply | zasilacz | блок питания |
@@ -268,14 +221,11 @@ Control — управление, Secure — защищённый.
 | feed / tray | podajnik / zasobnik | подача / лоток |
 | paper jam | zacięcie papieru | замятие бумаги |
 
-- «**PAPER JAM** in **tray** 2» — замятие бумаги в лотке 2.
-- «Replace the **toner** cartridge», «the **drum** is worn» — тонер
-  закончился, барабан изношен (лазерный принтер).
-- «**Unlocked multiplier**» — процессор можно разгонять (у Intel —
-  модели с буквой K).
+- «**PAPER JAM** in **tray** 2» — замятие в лотке 2.
+- «Replace the **toner** cartridge», «the **drum** is worn» — тонер закончился, барабан изношен.
+- «**Unlocked multiplier**» — процессор можно разгонять (Intel — модели с буквой K).
 
 ### Документы (dokumenty)
-
 | English | Polski | Русский |
 |---|---|---|
 | warranty | gwarancja | гарантия |
@@ -284,85 +234,52 @@ Control — управление, Secure — защищённый.
 - «By installing, you accept the **license agreement** (EULA).»
 
 **Ловушки на экзамене**
-
-- «Trap» — не «ловушка-атака», а уведомление SNMP.
-- «Share» в Windows — общий ресурс (udział), а не «поделиться в соцсети».
-- «Token» в сетях — маркер Token Ring, а не «токен входа».
+- «Trap» — уведомление SNMP, не атака.
+- «Share» в Windows — общий ресурс (udział), не соцсеть.
+- «Token» в сетях — маркер Token Ring, не «токен входа».
 
 **Проверь себя**
-
-1. Как по-польски «subnet mask»?
+1. «Subnet mask» по-польски?
    <details><summary>Ответ</summary>Maska podsieci.</details>
-2. Что означает «hot-swap»?
+2. «Hot-swap»?
    <details><summary>Ответ</summary>«Горячее» подключение или замена — без выключения устройства.</details>
-3. Чем отличаются update и upgrade?
+3. Update против upgrade?
    <details><summary>Ответ</summary>Update — обновление (aktualizacja), upgrade — модернизация, переход на новую версию (uaktualnienie).</details>
 
 ## 10 примеров предложений
+| English | Polski / Русский |
+|---|---|
+| **The router forwards packets between different networks.** | Ruter przekazuje pakiety między różnymi sieciami. — Маршрутизатор пересылает пакеты между разными сетями. |
+| **A switch creates a separate collision domain on each port.** | Przełącznik tworzy osobną domenę kolizyjną na każdym porcie. — Коммутатор создаёт отдельный домен коллизий на каждом порту. |
+| **DHCP automatically assigns IP addresses to client computers.** | DHCP automatycznie przydziela adresy IP komputerom klienckim. — DHCP автоматически назначает IP-адреса клиентским компьютерам. |
+| **Disable SSID broadcast and enable WPA2 encryption.** | Wyłącz rozgłaszanie SSID i włącz szyfrowanie WPA2. — Отключите вещание SSID и включите шифрование WPA2. |
+| **The user does not have permission to access the requested resource.** | Użytkownik nie ma uprawnień do żądanego zasobu. — У пользователя нет прав на запрошенный ресурс (ошибка 403). |
+| **Remove the jammed paper before restarting the printer.** | Usuń zacięty papier przed ponownym uruchomieniem drukarki. — Удалите замятую бумагу перед перезапуском принтера. |
+| **Wear an antistatic wrist strap when installing memory modules.** | Załóż opaskę antystatyczną podczas montażu modułów pamięci. — Надевайте антистатический браслет при установке модулей памяти. |
+| **Back up your data regularly to an external drive or the cloud.** | Regularnie wykonuj kopię zapasową danych na dysk zewnętrzny lub w chmurze. — Регулярно делайте резервную копию на внешний диск или в облако. |
+| **Update the device driver to fix the display problem.** | Zaktualizuj sterownik urządzenia, aby usunąć problem z wyświetlaniem. — Обновите драйвер устройства, чтобы устранить проблему с изображением. |
+| **The ping command uses ICMP to test connectivity between two hosts.** | Polecenie ping używa ICMP do testowania łączności między dwoma hostami. — Команда ping использует ICMP для проверки связи между двумя хостами. |
 
-1. **The router forwards packets between different networks.** — Ruter
-   przekazuje pakiety między różnymi sieciami. — Маршрутизатор пересылает
-   пакеты между разными сетями.
-2. **A switch creates a separate collision domain on each port.** —
-   Przełącznik tworzy osobną domenę kolizyjną na każdym porcie. —
-   Коммутатор создаёт отдельный домен коллизий на каждом порту.
-3. **DHCP automatically assigns IP addresses to client computers.** —
-   DHCP automatycznie przydziela adresy IP komputerom klienckim. — DHCP
-   автоматически назначает IP-адреса клиентским компьютерам.
-4. **Disable SSID broadcast and enable WPA2 encryption.** — Wyłącz
-   rozgłaszanie SSID i włącz szyfrowanie WPA2. — Отключите вещание SSID
-   и включите шифрование WPA2.
-5. **The user does not have permission to access the requested
-   resource.** — Użytkownik nie ma uprawnień do żądanego zasobu. — У
-   пользователя нет прав на запрошенный ресурс (ошибка 403).
-6. **Remove the jammed paper before restarting the printer.** — Usuń
-   zacięty papier przed ponownym uruchomieniem drukarki. — Удалите
-   замятую бумагу перед перезапуском принтера.
-7. **Wear an antistatic wrist strap when installing memory modules.** —
-   Załóż opaskę antystatyczną podczas montażu modułów pamięci. —
-   Надевайте антистатический браслет при установке модулей памяти.
-8. **Back up your data regularly to an external drive or the cloud.** —
-   Regularnie wykonuj kopię zapasową danych na dysk zewnętrzny lub w
-   chmurze. — Регулярно делайте резервную копию на внешний диск или в
-   облако.
-9. **Update the device driver to fix the display problem.** — Zaktualizuj
-   sterownik urządzenia, aby usunąć problem z wyświetlaniem. — Обновите
-   драйвер устройства, чтобы устранить проблему с изображением.
-10. **The ping command uses ICMP to test connectivity between two
-    hosts.** — Polecenie ping używa ICMP do testowania łączności między
-    dwoma hostami. — Команда ping использует ICMP для проверки связи
-    между двумя хостами.
-
-Инструкции начинаются с глагола в повелительном наклонении — Disable,
-Enable, Remove, Wear, Update.
+Инструкции начинаются с глагола в повелительном наклонении: Disable, Enable, Remove, Wear, Update.
 
 **Проверь себя**
-
-1. Переведите: «Disable SSID broadcast».
+1. Переведите «Disable SSID broadcast».
    <details><summary>Ответ</summary>Wyłącz rozgłaszanie SSID — отключите вещание имени сети.</details>
-2. Какое слово в предложении 7 означает «браслет»?
+2. «Браслет» в предложении 7?
    <details><summary>Ответ</summary>Wrist strap (antistatic wrist strap — opaska antystatyczna).</details>
 
 ## Частые ловушки на экзамене
-
-- «Store and forward» — режим работы **моста/коммутатора**, а не
-  концентратора: принять кадр целиком, потом переслать.
-- «Trap» в SNMP — **уведомление агента менеджеру**, а не атака.
+- «Store and forward» — режим **моста/коммутатора**, не концентратора: принять кадр целиком, потом переслать.
+- «Trap» в SNMP — **уведомление агента менеджеру**, не атака.
 - «Forbidden 403» — нет прав; «Not Found 404» — нет ресурса.
-- «Malware» включает keylogger, exploit, scumware, но **не CAM (computer
-  aided manufacturing)**.
-- «Plug-ins» — расширения браузера (например, VPN, поддержка не-HTML
-  документов).
-- «Hot-plug» — устройство работает **сразу после подключения без
-  перезагрузки**.
-- «Token» — маркер в топологии **кольца**; «overclocking» у Intel —
-  процессоры с буквой **K**.
-- «Display switch is set incorrectly» (Award BIOS) — **неверный режим
-  отображения**.
+- «Malware» включает keylogger, exploit, scumware, но **не CAM (computer aided manufacturing)**.
+- «Plug-ins» — расширения браузера (VPN, поддержка не-HTML документов).
+- «Hot-plug» — работает **сразу после подключения без перезагрузки**.
+- «Token» — маркер в топологии **кольца**; «overclocking» у Intel — процессоры с буквой **K**.
+- «Display switch is set incorrectly» (Award BIOS) — **неверный режим отображения**.
 
 **Проверь себя**
-
-1. Что означает ошибка 404 Not Found?
-   <details><summary>Ответ</summary>Ресурс не найден (запрошенная страница/файл отсутствует на сервере; 403 — ресурс есть, но нет прав).</details>
-2. Является ли CAM вредоносным ПО?
+1. Ошибка 404 Not Found?
+   <details><summary>Ответ</summary>Ресурс не найден (страница/файл отсутствует на сервере; 403 — ресурс есть, но нет прав).</details>
+2. CAM — вредоносное ПО?
    <details><summary>Ответ</summary>Нет, это легальные программы управления производством (computer aided manufacturing).</details>

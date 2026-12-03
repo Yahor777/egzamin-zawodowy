@@ -1,10 +1,7 @@
 # Bezpieczeństwo systemów komputerowych
 
 ## Złośliwe oprogramowanie (malware)
-
-**Prostymi słowami.** Rodzaje różnią się tym, **jak się dostają** do
-ciebie i **co robią**: wirus żyje wewnątrz pliku i czeka na uruchomienie,
-robak sam pełza po sieci, koń trojański udaje użyteczny program.
+**Prostymi słowami.** Rodzaje różnią się tym, **jak się dostają** i **co robią**: wirus czeka na uruchomienie pliku, robak sam pełza po sieci, koń trojański udaje użyteczny program.
 
 | Typ | Polski | Istota |
 |---|---|---|
@@ -23,52 +20,30 @@ robak sam pełza po sieci, koń trojański udaje użyteczny program.
 | Exploit | | wykorzystuje **lukę** w oprogramowaniu |
 
 ### Jak odróżnić podobne rodzaje
-
-- **Wirus czy robak?** Wirusowi potrzebny nośnik (plik) i uruchomienie
-  przez człowieka; robak sam szuka w sieci podatnych komputerów.
-- **Robak czy wabbit?** Oba rozmnażają się same, ale wabbit — tylko
-  **wewnątrz jednego komputera** (fork bomb), robak — **przez sieć**.
-- **Trojan czy backdoor?** Trojan — „opakowanie” (udaje użyteczny
-  program), backdoor — to, co zostawia: otwarty port, ukryte wejście.
-- **Spyware czy keylogger?** Keylogger — wąski rodzaj spyware: zapisuje
-  naciśnięcia klawiszy; spyware — każde zbieranie danych.
-- **Rootkit** — nie tyle szkodzi, ile **ukrywa** inne programy, działając
-  w jądrze.
-- Bot/zombie — urządzenie sterowane zdalnie; wiele takich (botnet)
-  przeprowadza DDoS.
-- Exploit — kod wykorzystujący **lukę** (podatność, „dziurę”) w
-  oprogramowaniu.
-- **Nie** malware: CAM (computer aided manufacturing — sterowanie
-  maszynami w fabryce).
+- **Wirus czy robak?** Wirusowi potrzebny plik i uruchomienie przez człowieka; robak sam szuka podatnych komputerów w sieci.
+- **Robak czy wabbit?** Wabbit rozmnaża się tylko **wewnątrz jednego komputera**, robak — przez sieć.
+- **Trojan czy backdoor?** Trojan — „opakowanie”, backdoor — to, co zostawia (otwarty port, ukryte wejście).
+- **Spyware czy keylogger?** Keylogger — wąski rodzaj spyware (naciśnięcia klawiszy). **Rootkit** nie szkodzi, lecz **ukrywa** inne programy.
+- Exploit — kod wykorzystujący **lukę** (podatność); **nie** malware: CAM (computer aided manufacturing — sterowanie maszynami).
 - Niepohamowane zapełnianie dysku — cecha **wirusa**.
 
-**Przykład.** „Program rozprzestrzenia się samodzielnie przez sieć” →
-**robak**. „Rezydentny, powiela się lokalnie, nie przez sieć” →
-**wabbit**.
+**Przykład.** „Program rozprzestrzenia się samodzielnie przez sieć” → **robak**; „Rezydentny, powiela się lokalnie, nie przez sieć” → **wabbit**.
 
 **Pułapki na egzaminie**
-
-- „Trojan rozprzestrzenia się sam przez sieć” — nie, to robak. Trojan
-  maskuje się i otwiera port.
-- „CAM — rodzaj malware” — nie, to legalne oprogramowanie dla produkcji.
-- Przeciw spyware — **antyspyware**, a nie „defragmentacja” i nie
-  „firewall”.
+- Sam przez sieć — robak; trojan maskuje się i otwiera port.
+- CAM — legalne oprogramowanie produkcyjne, nie malware.
+- Przeciw spyware — **antyspyware**, nie defragmentacja ani firewall.
 
 **Sprawdź się**
-
-1. Jakie złośliwe oprogramowanie szyfruje dane i żąda okupu?
+1. Szyfruje dane i żąda okupu?
    <details><summary>Odpowiedź</summary>Ransomware.</details>
 2. Co robi keylogger?
    <details><summary>Odpowiedź</summary>Rejestruje naciśnięte klawisze.</details>
-3. Czym wabbit różni się od robaka?
+3. Wabbit a robak?
    <details><summary>Odpowiedź</summary>Wabbit rozmnaża się lokalnie, na jednym komputerze; robak — przez sieć.</details>
 
 ## Ataki
-
-**Prostymi słowami.** Prawie wszystkie ataki: **zawalić** serwer
-żądaniami (DoS), **podszyć się** pod kogoś (spoofing), **podsłuchać**
-(sniffing), **oszukać człowieka** (phishing), **zgadnąć hasło**
-(brute force).
+**Prostymi słowami.** Ataki: **zawalić** żądaniami (DoS), **podszyć się** (spoofing), **podsłuchać** (sniffing), **oszukać człowieka** (phishing), **zgadnąć hasło** (brute force).
 
 | Atak | Istota / ochrona |
 |---|---|
@@ -81,84 +56,45 @@ robak sam pełza po sieci, koń trojański udaje użyteczny program.
 | **Phishing** | **wyłudzanie danych osobowych** fałszywymi wiadomościami „od banku/instytucji” |
 | Pharming | podmiana DNS → fałszywa strona |
 | Vishing / smishing | przez telefon / SMS |
-| Brute force / słownikowy | zgadywanie haseł → blokada konta, złożone hasła |
+| Brute force / słownikowy | wszystkie warianty / słowa ze słownika → blokada konta, złożone hasła |
 | SQL injection, XSS | ataki na aplikacje WWW |
 | Session hijacking | kradzież sesji |
 | Zero-day | nieznana podatność |
 
-- **DoS vs DDoS.** DoS — jedno źródło; DDoS (distributed) — tysiące.
-  Przykład: atak na dostawcę DNS Dyn botnetem z kamer i czujników IoT.
-- **Smurf.** ICMP echo (ping) na adres broadcast z adresem ofiary jako
-  nadawcy → wszystkie węzły odpowiadają ofierze. Ochrona — firewall.
-- **Spoofing** = fałszerstwo „adresu zwrotnego”: cudzy IP, MAC,
-  odpowiedź ARP lub DNS.
-- **Sniffing** = podsłuchiwanie pakietów w sieci.
-- **Phishing vs pharming.** Phishing — każą kliknąć link z wiadomości;
-  pharming — podmieniony DNS, i poprawny adres prowadzi na podróbkę.
-- **Brute force** — wszystkie warianty; **słownikowy** — słowa ze
-  słownika. Pomagają blokada po kilku błędach i złożone hasła.
+- **DoS vs DDoS.** Jedno źródło / tysiące (botnet).
+- **Smurf.** Wszystkie węzły segmentu odpowiadają na ping ofierze.
+- **Phishing vs pharming.** Phishing — link z wiadomości; pharming — podmieniony DNS, poprawny adres prowadzi na podróbkę.
 
 ### Inżynieria społeczna (socjotechnika)
+- Włamanie do człowieka: pretexting (wymyślony pretekst: „jestem z działu IT, podaj hasło”), baiting (pendrive-przynęta), tailgating (wejście za pracownikiem przez drzwi na kartę), **shoulder surfing** (podglądanie przez ramię).
+- Ochrona: szkolenia, procedury, nie podawać haseł, sprawdzać nadawcę i adres (HTTPS, certyfikat), **nie używać przestarzałych przeglądarek**.
 
-Tu włamuje się nie do komputera, a do człowieka.
-
-- Wykorzystanie zaufania/nieuwagi:
-  - pretexting (wymyślony pretekst: „jestem z działu IT, podaj hasło”);
-  - baiting (pendrive-przynęta na korytarzu);
-  - tailgating (wejście za pracownikiem przez drzwi na kartę);
-  - **shoulder surfing** (podglądanie przez ramię).
-- Ochrona: szkolenie użytkowników, procedury, nie podawać haseł,
-  sprawdzać nadawcę i adres (HTTPS, certyfikat), **nie używać
-  przestarzałych przeglądarek**.
-
-**Przykład.** „Atakujący podszywa się pod adres IP innego komputera” →
-**spoofing**. „Przechwytywanie pakietów w sieci” → **sniffing
-(nasłuchiwanie)**. „E-mail rzekomo z banku z prośbą o hasło” →
-**phishing**.
+**Przykład.** „Atakujący podszywa się pod adres IP innego komputera” → **spoofing**; „Przechwytywanie pakietów w sieci” → **sniffing (nasłuchiwanie)**; „E-mail rzekomo z banku z prośbą o hasło” → **phishing**.
 
 **Pułapki na egzaminie**
-
-- Podszywanie się — to spoofing, a nie sniffing. Sniffing —
-  podsłuchiwanie.
-- Smurf zatrzymuje **firewall**, a nie antywirus.
-- DDoS — cecha „z wielu adresów”; pojedyncze źródło — zwykły DoS.
+- Podszywanie się — spoofing; sniffing — podsłuchiwanie.
+- Smurf zatrzymuje **firewall**, nie antywirus.
+- DDoS — „z wielu adresów”; jedno źródło — DoS.
 
 **Sprawdź się**
-
-1. Jak nazywa się atak polegający na przechwytywaniu pakietów?
+1. Atak z przechwytywaniem pakietów?
    <details><summary>Odpowiedź</summary>Sniffing (nasłuchiwanie).</details>
-2. Co chroni przed atakiem Smurf?
+2. Ochrona przed Smurf?
    <details><summary>Odpowiedź</summary>Zapora sieciowa (firewall).</details>
-3. Co to jest shoulder surfing?
+3. Shoulder surfing?
    <details><summary>Odpowiedź</summary>Podglądanie przez ramię (np. wpisywania hasła).</details>
 
 ## Zapora sieciowa (firewall)
+**Prostymi słowami.** Firewall przepuszcza tylko to, na co pozwalają reguły dla IP, portów i protokołów.
 
-**Prostymi słowami.** Firewall — strażnik z listą reguł: jakich „gości”
-(IP), do jakich „drzwi” (porty), w jakim „języku” (protokół)
-przepuszczać. Niedozwolone — nie przechodzi.
-
-- **Podstawowa ochrona sieci przed atakami z zewnątrz**; filtruje po IP,
-  portach, protokołach.
-- Rodzaje:
-  - filtr pakietów — każdy pakiet osobno;
-  - **stateful inspection** — pamięta połączenia, przepuszcza odpowiedzi
-    na „swoje” zapytania;
-  - proxy/aplikacyjny — rozumie zawartość (HTTP);
-  - NGFW/**UTM** — „wszystko w jednym”.
-- **Programowa** (Zapora Windows, `wf.msc`, iptables/ufw) — program.
-  **Sprzętowa** — osobne urządzenie; dodatkowe funkcje: szyfrowanie VPN,
-  autoaktualizacje.
-- **Pakiety Internet Security** = antywirus **+ zapora sieciowa** (+
-  antyspam, kontrola rodzicielska).
-- **DMZ** — strefa serwerów publicznych (WWW, poczta): dostępne z
-  Internetu, oddzielone od sieci wewnętrznej.
-- **NAT** — translacja adresów (ukrywa sieć wewnętrzną).
-- **IDS/IPS** — wykrywanie/zapobieganie włamaniom: IDS sygnalizuje, IPS
-  blokuje.
+- **Podstawowa ochrona sieci przed atakami z zewnątrz**.
+- Rodzaje: filtr pakietów (każdy pakiet osobno); **stateful inspection** (pamięta połączenia, przepuszcza odpowiedzi na swoje zapytania); proxy/aplikacyjny (rozumie zawartość HTTP); NGFW/**UTM** („wszystko w jednym”).
+- **Programowa** (Zapora Windows, `wf.msc`, iptables/ufw); **Sprzętowa** — osobne urządzenie, dodatkowo szyfrowanie VPN, autoaktualizacje.
+- **Pakiety Internet Security** = antywirus **+ zapora sieciowa** (+ antyspam, kontrola rodzicielska).
+- **DMZ** — strefa serwerów publicznych (WWW, poczta), oddzielona od sieci wewnętrznej; **NAT** ukrywa sieć wewnętrzną.
+- **IDS/IPS** — wykrywanie/zapobieganie włamaniom: IDS sygnalizuje, IPS blokuje.
 
 ### Porty, które się blokuje/otwiera
-
 | Port | Usługa |
 |---|---|
 | **20, 21** | **FTP** (dane, sterowanie) |
@@ -174,31 +110,23 @@ przepuszczać. Niedozwolone — nie przechodzi.
 | 445 | SMB |
 | **3389** | **RDP** |
 
-**Przykład.** „Zablokuj FTP na zaporze” → zamknąć **20 i 21** (21 —
-polecenia, 20 — dane).
+**Przykład.** „Zablokuj FTP na zaporze” → zamknąć **20 i 21** (21 — polecenia, 20 — dane).
 
 **Pułapki na egzaminie**
-
-- Internet Security różni się od zwykłego antywirusa właśnie **zaporą
-  sieciową**.
-- SFTP — port 22 (to SSH), a nie 21.
-- RDP — 3389, a nie 389 (389 — LDAP).
+- Internet Security różni się od antywirusa **zaporą sieciową**.
+- SFTP — port 22 (SSH), nie 21.
+- RDP — 3389, nie 389 (LDAP).
 
 **Sprawdź się**
-
-1. Jakie porty blokuje się, by zamknąć FTP?
+1. Porty do zablokowania FTP?
    <details><summary>Odpowiedź</summary>20 i 21.</details>
-2. Jak nazywa się strefa dla serwerów publicznych?
+2. Strefa dla serwerów publicznych?
    <details><summary>Odpowiedź</summary>DMZ.</details>
-3. Jaki port ma RDP?
+3. Port RDP?
    <details><summary>Odpowiedź</summary>3389.</details>
 
 ## Szyfrowanie
-
-**Prostymi słowami.** Symetryczne — jeden klucz do zamknięcia i
-otwarcia. Asymetryczne — para kluczy: zaszyfrować publicznym może każdy,
-odszyfrować prywatnym — tylko właściciel. Skrót — „odcisk” danych:
-odtworzyć nie można, podmianę widać.
+**Prostymi słowami.** Symetryczne — jeden klucz; asymetryczne — publicznym szyfruje każdy, prywatnym odszyfrowuje tylko właściciel. Skrót — nieodwracalny „odcisk”: podmianę widać.
 
 | Rodzaj | Algorytmy | Cecha |
 |---|---|---|
@@ -206,40 +134,28 @@ odtworzyć nie można, podmianę widać.
 | Asymetryczne | **RSA**, ECC, Diffie-Hellman | klucz publiczny + prywatny; podpis, wymiana kluczy |
 | Skrót | MD5, SHA-1, **SHA-256** | integralność, przechowywanie haseł (nieodwracalny) |
 
-- **Podpis cyfrowy** — potwierdza autora i integralność. **Certyfikat**
-  wiąże klucz publiczny z właścicielem; wydaje urząd certyfikacji
-  (PKI, CA).
-- Komunikat przeglądarki o niebezpiecznym połączeniu → **problem
-  weryfikacji certyfikatu** (przeterminowany, nie ta strona, nieznany CA).
-- Protokoły z szyfrowaniem: **SSH**, **HTTPS** (TLS, 443), **SFTP**,
-  **FTPS** („S” = szyfrowanie SSL/TLS), IMAPS, SMTPS.
-- Bez szyfrowania: **Telnet**, HTTP, FTP — hasło idzie jawnym tekstem.
-- **VPN** — **tunelowanie**: szyfrowane połączenie przez Internet (PPTP,
-  L2TP/IPsec, SSTP, OpenVPN, IKEv2); site-to-site / remote access.
-- Windows: **EFS** (pliki na NTFS, polecenie **`cipher`**),
-  **BitLocker** (cały dysk, TPM), BitLocker To Go (pendrive'y).
+- **Podpis cyfrowy** — autor i integralność; **Certyfikat** wiąże klucz publiczny z właścicielem, wydaje urząd certyfikacji (PKI, CA).
+- Komunikat przeglądarki o niebezpiecznym połączeniu → **problem weryfikacji certyfikatu** (przeterminowany, nie ta strona, nieznany CA).
+- Z szyfrowaniem: **SSH**, **HTTPS** (TLS, 443), **SFTP**, **FTPS** („S” = szyfrowanie SSL/TLS), IMAPS, SMTPS; bez: **Telnet**, HTTP, FTP — hasło jawnym tekstem.
+- **VPN** — **tunelowanie** przez Internet (PPTP, L2TP/IPsec, SSTP, OpenVPN, IKEv2); site-to-site / remote access.
+- Windows: **EFS** (pliki na NTFS, polecenie **`cipher`**), **BitLocker** (cały dysk, TPM), BitLocker To Go (pendrive'y).
 
-**Przykład.** „Bezpieczny zdalny dostęp do konsoli serwera” → **SSH**.
-„Zaszyfrować pojedynczy folder na NTFS” → **EFS** (`cipher`).
-„Zaszyfrować cały dysk” → **BitLocker**.
+**Przykład.** „Bezpieczny zdalny dostęp do konsoli serwera” → **SSH**; „Zaszyfrować pojedynczy folder na NTFS” → **EFS** (`cipher`); „Zaszyfrować cały dysk” → **BitLocker**.
 
 **Pułapki na egzaminie**
-
-- **AES — symetryczny**, RSA — asymetryczny. Nie odwrotnie.
-- Skrót — to nie szyfrowanie: „odszyfrować” go nie można.
-- „S” na końcu (HTTPS, FTPS, IMAPS) = jest szyfrowanie.
+- **AES — symetryczny**, RSA — asymetryczny.
+- Skrót to nie szyfrowanie — nie da się odszyfrować.
+- „S” na końcu (HTTPS, FTPS, IMAPS) = szyfrowanie.
 
 **Sprawdź się**
-
-1. Do jakiego rodzaju szyfrowania należy AES?
+1. Rodzaj szyfrowania AES?
    <details><summary>Odpowiedź</summary>Symetryczne (jeden klucz).</details>
-2. Jakie polecenie zarządza EFS?
+2. Polecenie EFS?
    <details><summary>Odpowiedź</summary>cipher.</details>
-3. Czym zastąpić Telnet, by ruch był szyfrowany?
+3. Szyfrowany zamiennik Telnetu?
    <details><summary>Odpowiedź</summary>SSH (port 22).</details>
 
 ## Sieci bezprzewodowe (Wi-Fi)
-
 | Standard | Szyfrowanie | Ocena |
 |---|---|---|
 | **WEP** | RC4 | **najsłabszy**, łatwo złamać |
@@ -247,65 +163,44 @@ odtworzyć nie można, podmianę widać.
 | **WPA2** | **AES-CCMP** | niezawodny (do 2018 najlepszy) |
 | **WPA3** | SAE | **najnowszy** |
 
-- Personal (**PSK**, wspólne hasło) vs **Enterprise** (802.1X +
-  **RADIUS** — własny login każdego).
-- Środki dodatkowe: **filtrowanie adresów MAC**, **wyłączenie
-  rozgłaszania SSID**, zmiana loginu/hasła administratora (**w pierwszej
-  kolejności**), wyłączenie WPS, aktualizacja oprogramowania,
-  zmniejszenie mocy.
-- Sieć bez szyfrowania widać w skanerze (Acrylic Wi-Fi) jako „Open”.
+- Personal (**PSK**, wspólne hasło) vs **Enterprise** (802.1X + **RADIUS** — własny login każdego).
+- Środki dodatkowe: **filtrowanie adresów MAC**, **wyłączenie rozgłaszania SSID**, zmiana loginu/hasła administratora (**w pierwszej kolejności**), wyłączenie WPS, aktualizacja oprogramowania, zmniejszenie mocy.
+- Sieć bez szyfrowania w skanerze (Acrylic Wi-Fi) — „Open”.
 
 **Pułapki na egzaminie**
-
-- „Najwyższy poziom zabezpieczeń” w starym pytaniu bez WPA3 — **WPA2**.
-- Filtrowanie MAC — środek dodatkowy, a nie szyfrowanie.
+- „Najwyższy poziom zabezpieczeń” bez WPA3 w wariantach — **WPA2**.
+- Filtrowanie MAC — środek dodatkowy, nie szyfrowanie.
 
 **Sprawdź się**
-
-1. Co trzeba zrobić z nowym ruterem w pierwszej kolejności?
+1. Pierwsza czynność z nowym ruterem?
    <details><summary>Odpowiedź</summary>Zmienić login i hasło administratora.</details>
-2. Który standard jest najnowszy?
+2. Najnowszy standard?
    <details><summary>Odpowiedź</summary>WPA3 (SAE).</details>
 
 ## Uwierzytelnianie
+**Prostymi słowami.** „To ja” udowadnia się tym, co **wiesz**, co **masz** i kim **jesteś**; dwa różne sposoby — 2FA.
 
-**Prostymi słowami.** Udowodnić „to ja” można tym, co **wiesz**, tym, co
-**masz**, i tym, kim **jesteś**. Dwa różne sposoby razem — 2FA.
+- Czynniki: **co wiesz** (hasło, PIN); **co masz** (token, karta, telefon); **kim jesteś** (biometria: odcisk palca, tęczówka, rysy twarzy).
+- **MFA / 2FA** — minimum dwa **różne** czynniki; hasło + PIN — jeden czynnik („wiem”).
+- **Kerberos** (AD), NTLM, **RADIUS**, TACACS+, LDAP.
+- Hasła: długość ≥ 12, różne klasy znaków, bez słów ze słownika i powtórek; menedżer haseł.
+- Windows: `net accounts`, GPO (złożoność — min. 6 znaków, historia, blokada); Linux: `passwd`, `usermod -L`, `chage`.
+- **UAC**, minimalne uprawnienia (konto z ograniczeniami) — wirus ma mało uprawnień.
 
-- Czynniki:
-  - **co wiesz** (hasło, PIN);
-  - **co masz** (token, karta, telefon);
-  - **kim jesteś** (biometria: odcisk palca, tęczówka, rysy twarzy).
-- **MFA / 2FA** — minimum dwa **różne** czynniki. Hasło + PIN — nadal
-  jeden czynnik („wiem”).
-- Protokoły/usługi: **Kerberos** (AD), NTLM, **RADIUS**, TACACS+, LDAP.
-- Dobre hasła: długość ≥ 12, różne klasy znaków, bez słów ze słownika,
-  bez ponownego użycia; menedżer haseł.
-- Polityki Windows: `net accounts`, GPO (złożoność — min. 6 znaków,
-  historia, blokada). Linux: `passwd`, `usermod -L`, `chage`.
-- **UAC**, zasada minimalnych uprawnień (konto z ograniczeniami): wirus
-  będzie miał mało uprawnień.
-
-**Przykład.** Hasło + kod z SMS → „wiem” + „mam” → **2FA**. Hasło +
-pytanie pomocnicze → oba „wiem” → nie 2FA.
+**Przykład.** Hasło + kod z SMS (wiem + mam) → **2FA**; hasło + pytanie pomocnicze (oba „wiem”) → nie 2FA.
 
 **Pułapki na egzaminie**
-
-- Dwa hasła — to nie uwierzytelnianie dwuskładnikowe.
-- W domenie AD uwierzytelnianie wykonuje **Kerberos**.
+- Dwa hasła — nie 2FA.
+- W domenie AD uwierzytelnia **Kerberos**.
 
 **Sprawdź się**
-
-1. Do jakiego czynnika należy odcisk palca?
+1. Czynnik odcisku palca?
    <details><summary>Odpowiedź</summary>„Kim jesteś” — biometria.</details>
-2. Jakim poleceniem w Linuksie zablokować konto?
+2. Blokada konta w Linuksie?
    <details><summary>Odpowiedź</summary>usermod -L.</details>
 
 ## Tworzenie kopii zapasowych
-
-**Prostymi słowami.** „Bit archiwalny” — znacznik pliku „zmieniono
-mnie”. Przyrostowa kopiuje zmiany **od ostatniej dowolnej kopii**,
-różnicowa — **od ostatniej pełnej**.
+**Prostymi słowami.** Bit archiwalny — znacznik „plik zmieniony”. Przyrostowa kopiuje zmiany **od ostatniej dowolnej kopii**, różnicowa — **od ostatniej pełnej**.
 
 | Typ | Co kopiuje | Bit archiwalny | Odtwarzanie |
 |---|---|---|---|
@@ -314,146 +209,91 @@ różnicowa — **od ostatniej pełnej**.
 | **Różnicowa (differential)** | zmiany **od ostatniej pełnej** | **nie zeruje** | pełna + **ostatnia** różnicowa |
 | Kopiująca (copy) | wszystko, jak pełna | nie zeruje | |
 
-Przyrostowa zeruje znacznik → jutro tylko nowe z doby. Różnicowa nie
-rusza → codziennie wszystko od kopii pełnej: kopie rosną, za to
-odtworzenie jedną ostatnią.
-
-Przykład (pełna w pon., zmiany po 10 GB dziennie, awaria w czw. przed
-kopią):
-- przyrostowe: wt. 10 GB, śr. 10 GB → odtwarzanie = pełna(pon.) + wt. +
-  śr.; mniej miejsca, dłuższe odtwarzanie.
-- różnicowe: wt. 10 GB, śr. 20 GB → odtwarzanie = pełna(pon.) + śr.;
-  więcej miejsca, szybsze odtwarzanie.
+Pełna w pon., po 10 GB zmian dziennie, awaria w czw. przed kopią:
+- przyrostowe: wt. 10 GB, śr. 10 GB → pełna(pon.) + wt. + śr.; mniej miejsca, dłuższe odtwarzanie.
+- różnicowe: wt. 10 GB, śr. 20 GB → pełna(pon.) + śr.; więcej miejsca, szybsze odtwarzanie.
 
 ### Schematy rotacji
-
-- **Dziadek–Ojciec–Syn (GFS)**: Syn — codziennie, Ojciec — co tydzień,
-  **Dziadek — na koniec miesiąca**.
-- **Wieża Hanoi** — rotacja nośników według schematu łamigłówki (A co
-  2 dni, B co 4, C co 8…).
-- **3-2-1**: 3 kopie, 2 różne nośniki, 1 poza firmą.
-- Oddziały w odległych miastach → **kopia w chmurze firmowej**.
-- Nośniki: dyski, taśmy (LTO), NAS, chmura; **DVD-ROM nie można** (tylko
-  odczyt).
-- **RAID — to nie kopia zapasowa**: skasowany plik znika od razu na
-  wszystkich dyskach. Obraz dysku (Acronis True Image, `dd`) — ochrona
-  przed poważną awarią.
-- Usunięcie danych bezpowrotnie — **zerowanie / nadpisywanie**; szybkie
-  formatowanie — dane można odzyskać.
+- **Dziadek–Ojciec–Syn (GFS)**: Syn — codziennie, Ojciec — co tydzień, **Dziadek — na koniec miesiąca**.
+- **Wieża Hanoi** — rotacja nośników (A co 2 dni, B co 4, C co 8…).
+- **3-2-1**: 3 kopie, 2 różne nośniki, 1 poza firmą; oddziały w odległych miastach → **kopia w chmurze firmowej**.
+- Nośniki: dyski, taśmy (LTO), NAS, chmura; **DVD-ROM nie można** (tylko odczyt).
+- **RAID — to nie kopia zapasowa**: skasowanie od razu na wszystkich dyskach; obraz dysku (Acronis True Image, `dd`) — ochrona przed poważną awarią.
+- Bezpowrotne usunięcie — **zerowanie / nadpisywanie**; szybkie formatowanie — dane do odzyskania.
 
 **Pułapki na egzaminie**
-
-- „Wszystkie dane niezależnie od poprzednich kopii” → **pełna**, a nie
-  różnicowa.
+- „Wszystkie dane niezależnie od poprzednich kopii” → **pełna**.
 - Dziadek — **miesiąc**, ojciec — tydzień, syn — dzień.
 - Szybkie formatowanie nie kasuje danych.
 
 **Sprawdź się**
-
-1. Która kopia zapisuje zmiany od ostatniej pełnej kopii?
+1. Kopia zmian od ostatniej pełnej?
    <details><summary>Odpowiedź</summary>Różnicowa (differential).</details>
-2. Co jest potrzebne do odtworzenia przy kopiach przyrostowych?
+2. Odtwarzanie przy przyrostowych?
    <details><summary>Odpowiedź</summary>Kopia pełna i wszystkie przyrostowe po kolei.</details>
-3. Dlaczego RAID nie zastępuje kopii zapasowej?
+3. Dlaczego RAID nie zastępuje kopii?
    <details><summary>Odpowiedź</summary>Skasowanie lub uszkodzenie pliku od razu powtarza się na wszystkich dyskach macierzy.</details>
 
 ## Ochrona zasilania
-
-- **UPS** — praca przy zaniku zasilania; offline / line-interactive /
-  **online (VFI)** dla serwerów (stale z falownika → przełączania nie
-  ma).
-- **Listwa / ochronnik przeciwprzepięciowy** — ochrona przed
-  przepięciami (burza); dla LAN — ochronnik na linię sieciową.
-- Znak **CE** — zgodność z wymaganiami UE dotyczącymi bezpieczeństwa,
-  zdrowia, środowiska (obowiązkowy w Polsce/UE).
+- **UPS** — praca bez zasilania sieciowego; offline / line-interactive / **online (VFI)** dla serwerów (stale z falownika, bez przełączania).
+- **Listwa / ochronnik przeciwprzepięciowy** — przed przepięciami (burza); dla LAN — ochronnik na linię sieciową.
+- **CE** — zgodność z wymaganiami UE dotyczącymi bezpieczeństwa, zdrowia, środowiska (obowiązkowy w Polsce/UE).
 
 **Pułapki na egzaminie**
-
-- Zwykła listwa (przedłużacz) bez ochrony nie ratuje przed skokami —
-  potrzebna właśnie przeciwprzepięciowa.
+- Zwykła listwa bez ochrony nie ratuje — potrzebna przeciwprzepięciowa.
 - Dla serwera — UPS **online (VFI)**.
 
 **Sprawdź się**
-
-1. Jaki typ UPS zaleca się dla serwerów?
+1. UPS dla serwerów?
    <details><summary>Odpowiedź</summary>Online (VFI).</details>
-2. Co oznacza znak CE?
+2. Znak CE?
    <details><summary>Odpowiedź</summary>Zgodność z wymaganiami UE dotyczącymi bezpieczeństwa, zdrowia i środowiska.</details>
 
 ## Antywirus i aktualizacje
-
-- Instalować **od razu po instalacji systemu**, potem **regularnie
-  aktualizować program i bazy sygnatur** oraz **skanować system**.
-- Metody: sygnatury, heurystyka (podejrzane zachowanie), piaskownica;
-  **skanowanie w czasie rzeczywistym (rezydentne)**, kwarantanna.
-- Kolejność ochrony komputera podłączonego do Internetu: **antywirus +
-  aktualizacja baz + firewall + aktualizacja systemu**.
-- **Ochrona przed ransomware** — przed zagrożeniami, **szyfrującymi
-  dane i żądającymi okupu** (foldery chronione, Kontrolowany dostęp do
-  folderów).
-- Windows: **Windows Defender**, **SmartScreen** (nieznane aplikacje z
-  sieci), Zapora, Windows Update.
-- **Aktualizacje systemu** — przede wszystkim **łatają luki
-  (podatności)**.
-- Wykryto spyware → po oczyszczeniu zainstalować **antyspyware**.
-- Fragmentacja dysku — **nie** jest mechanizmem bezpieczeństwa
-  (defragmentacja tylko przyspiesza dysk).
+- Instalować **od razu po instalacji systemu**, potem **regularnie aktualizować program i bazy sygnatur** oraz **skanować system**.
+- Metody: sygnatury, heurystyka, piaskownica; **skanowanie w czasie rzeczywistym (rezydentne)**, kwarantanna.
+- Komputer w Internecie: **antywirus + aktualizacja baz + firewall + aktualizacja systemu**.
+- **Ochrona przed ransomware** — przed zagrożeniami **szyfrującymi dane i żądającymi okupu** (Kontrolowany dostęp do folderów).
+- Windows: **Windows Defender**, **SmartScreen** (nieznane aplikacje z sieci), Zapora, Windows Update.
+- **Aktualizacje systemu** przede wszystkim **łatają luki (podatności)**.
+- Po usunięciu spyware — zainstalować **antyspyware**.
+- Defragmentacja **nie** chroni, tylko przyspiesza dysk.
 
 **Pułapki na egzaminie**
-
-- Antywirus instaluje się **od razu po systemie**, a nie „po wszystkich
-  programach”.
-- Główny cel aktualizacji systemu — zamknąć **luki**, a nie „nowe
-  funkcje”.
+- Antywirus — **od razu po systemie**, nie „po wszystkich programach”.
+- Aktualizacje systemu — zamknąć **luki**, nie „nowe funkcje”.
 
 **Sprawdź się**
-
 1. Kiedy instalować antywirusa?
    <details><summary>Odpowiedź</summary>Od razu po instalacji systemu, potem aktualizować bazy i skanować.</details>
 2. Co blokuje SmartScreen?
    <details><summary>Odpowiedź</summary>Nieznane aplikacje pobrane z sieci.</details>
 
 ## Sieciowe urządzenia bezpieczeństwa
-
-- **Firewall sprzętowy/UTM** — ochrona przed atakami + VPN, filtrowanie
-  treści.
-- Mostek (bridge, L2) — segmentacja i filtrowanie ramek; przełącznik —
-  dzieli domeny kolizyjne; ruter — domeny rozgłoszeniowe.
-- SNMP — monitorowanie urządzeń; RMON — rozszerzony monitoring w
-  przełączniku.
+- **Firewall sprzętowy/UTM** — ochrona przed atakami + VPN, filtrowanie treści.
+- Mostek (bridge, L2) — segmentacja i filtrowanie ramek; przełącznik — dzieli domeny kolizyjne; ruter — domeny rozgłoszeniowe.
+- SNMP — monitorowanie urządzeń; RMON — rozszerzony monitoring w przełączniku.
 
 **Pułapki na egzaminie**
-
-- Domeny rozgłoszeniowe dzieli ruter, a nie przełącznik.
+- Domeny rozgłoszeniowe dzieli ruter, nie przełącznik.
 
 **Sprawdź się**
-
-1. Jakie urządzenie łączy firewall, VPN i filtrowanie treści?
+1. Urządzenie: firewall + VPN + filtrowanie treści?
    <details><summary>Odpowiedź</summary>UTM (sprzętowy firewall).</details>
 
 ## Częste pułapki na egzaminie
-
-- **Robak** rozprzestrzenia się przez sieć sam; **trojan** otwiera port;
-  **wabbit** rozmnaża się lokalnie, nie przez sieć.
-- **Podszywanie się** = **spoofing**; **przechwytywanie pakietów** =
-  **nasłuchiwanie (sniffing)**; wyłudzanie danych wiadomościami =
-  **phishing**.
-- **Smurf** — chroni **firewall**; DDoS — wiele adresów (botnet IoT).
-- **AES — symetryczny**; RSA — asymetryczny; SSH — szyfrowany terminal,
-  **Telnet — bez szyfrowania**.
-- **WEP** — najsłabszy; **WPA3** — najnowszy; w starych pytaniach
-  „najwyższy poziom” — **WPA2**.
-- Archiwizacja wszystkich danych niezależnie od poprzednich kopii →
-  **pełna**; dziadek = **miesiąc**.
-- FTP blokuje się portami **20 i 21**; RDP = **3389**; HTTPS = **443**.
-- Internet Security różni się od antywirusa obecnością **zapory
-  sieciowej**.
-- Antywirus — **od razu po systemie**, potem aktualizacje baz;
-  aktualizacje systemu — **przeciw lukom**.
+- **Robak** — sam przez sieć; **trojan** otwiera port; **wabbit** — lokalnie.
+- **Podszywanie się** = **spoofing**; **przechwytywanie pakietów** = **nasłuchiwanie (sniffing)**; wyłudzanie danych wiadomościami = **phishing**.
+- **Smurf** — **firewall**; DDoS — wiele adresów (botnet IoT).
+- **AES — symetryczny**; RSA — asymetryczny; SSH szyfruje, **Telnet — bez szyfrowania**.
+- **WEP** — najsłabszy; **WPA3** — najnowszy; bez niego „najwyższy poziom” — **WPA2**.
+- Wszystkie dane niezależnie od poprzednich kopii → **pełna**; dziadek = **miesiąc**.
+- FTP — **20 i 21**; RDP = **3389**; HTTPS = **443**.
+- Internet Security różni się od antywirusa obecnością **zapory sieciowej**.
+- Antywirus — **od razu po systemie**; aktualizacje systemu — **przeciw lukom**.
 
 **Sprawdź się**
-
-1. Jak po polsku nazywa się spoofing?
+1. Spoofing po polsku?
    <details><summary>Odpowiedź</summary>Podszywanie się.</details>
-2. Jaki port ma HTTPS?
+2. Port HTTPS?
    <details><summary>Odpowiedź</summary>443.</details>

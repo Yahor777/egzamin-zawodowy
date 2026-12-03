@@ -1,10 +1,7 @@
 # Prawo, licencje, BHP i ekologia
 
 ## Licencje oprogramowania
-
-**Prostymi słowami.** Kupując program, kupujesz **zezwolenie** (licencję)
-na jego używanie: ile kosztuje, czy można zmieniać kod, czy można
-przenosić, ile dni/uruchomień.
+**Prostymi słowami.** Kupując program, kupujesz **zezwolenie** (licencję): cena, prawo zmiany kodu, przenoszenia, liczba dni/uruchomień.
 
 | Licencja | Istota | Słowo kluczowe w pytaniu |
 |---|---|---|
@@ -30,276 +27,169 @@ przenosić, ile dni/uruchomień.
 | **CAL** (Client Access License) | prawo klienta do **korzystania z usług serwera** Windows Server | — |
 | Indywidualna (wyłączna/indywidualna) | napisana pod jednego zamawiającego na podstawie umowy (bank) | — |
 
-- Mozilla Firefox — **MPL**; Apache — otwarty serwer WWW.
-- **EULA** — umowa licencyjna użytkownika końcowego.
+- Mozilla Firefox — **MPL**; Apache — otwarty serwer WWW; **EULA** — umowa licencyjna użytkownika końcowego.
 
 ### Jak uporządkować licencje
+1. **Otwarte (kod dostępny).** GPL (copyleft), BSD/MIT/Apache (można do zamkniętego), LGPL (biblioteki).
+2. **Darmowe, ale bez kodu.** Freeware; public domain — autor zrzekł się praw majątkowych.
+3. **„Wypróbuj, potem zapłać”.** Shareware, trial (N dni/uruchomień), demo (okrojona).
+4. **„Za darmo, ale…”.** Adware, nagware, liteware, freemium.
+5. **„Zapłać, czym chcesz”.** Donationware, postcardware, beerware, careware.
+6. **Komercyjne Microsoft.** OEM (żyje i umiera z komputerem), BOX, MOLP, CAL.
 
-1. **Otwarte (kod dostępny).** GPL — pochodne też otwarte (copyleft).
-   BSD/MIT/Apache — można do programu zamkniętego. LGPL — pośrodku, dla
-   bibliotek.
-2. **Darmowe, ale bez kodu.** Freeware — po prostu za darmo. Public
-   domain — autor zrzekł się praw majątkowych całkowicie.
-3. **„Wypróbuj, potem zapłać”.** Shareware — test przed zakupem. Trial —
-   pełna wersja na N dni/uruchomień. Demo — okrojona.
-4. **„Za darmo, ale…”.** Adware — z reklamami. Nagware — stale okno
-   „zapłać”. Liteware — okrojona, potem przypomnienia. Freemium — baza za
-   darmo, premium za pieniądze.
-5. **„Zapłać, czym chcesz”.** Donationware — datek, postcardware —
-   kartka pocztowa, beerware — „piwo”, careware — charytatywność.
-6. **Komercyjne Microsoft.** OEM — żyje i umiera z komputerem.
-   BOX — można przenosić. MOLP — pakiet dla organizacji. CAL — prawo
-   podłączania się do serwera.
-
-**Przykład.** „Licencja pozwala na używanie programu przez określoną
-liczbę uruchomień” → **trialware**. „System zainstalowany fabrycznie,
-nie można przenieść na inny komputer” → **OEM**.
+**Przykład.** „Licencja pozwala na używanie programu przez określoną liczbę uruchomień” → **trialware**; „System zainstalowany fabrycznie, nie można przenieść na inny komputer” → **OEM**.
 
 **Pułapki na egzaminie**
-
 - Shareware ≠ freeware: shareware — **test przed zakupem**.
-- Freeware nie daje prawa zmiany programu — to daje GPL.
-- Licencja adware (z reklamami) — nie to samo, co adware-szkodnik.
-- Po wymianie sprawnej płyty na lepszą licencja OEM nie przechodzi.
+- Freeware nie daje prawa zmiany programu — to GPL.
+- Licencja adware ≠ adware-szkodnik.
+- OEM nie przechodzi także po wymianie sprawnej płyty na lepszą.
 
 **Sprawdź się**
-
-1. Która licencja daje dostęp do kodu źródłowego i prawo jego zmiany?
+1. Licencja z dostępem do kodu i prawem jego zmiany?
    <details><summary>Odpowiedź</summary>GNU GPL.</details>
-2. Jak nazywa się program, który stale przypomina o opłacie?
+2. Program stale przypominający o opłacie?
    <details><summary>Odpowiedź</summary>Nagware (nagscreen).</details>
-3. Jaka licencja jest potrzebna klientowi do korzystania z usług Windows Server?
+3. Licencja klienta na usługi Windows Server?
    <details><summary>Odpowiedź</summary>CAL (Client Access License).</details>
 
 ## Prawo autorskie
+**Prostymi słowami.** Prawa autora: **osobiste** („to ja napisałem”, na zawsze, niezbywalne) i **majątkowe** (zarabianie, zbywalne, wygasają).
 
-**Prostymi słowami.** Autor ma dwa rodzaje praw: **osobiste** — „to ja
-napisałem” (na zawsze, nie sprzedaje się) i **majątkowe** — prawo
-zarabiania (sprzedaje się, ale wygasa).
-
-- Ustawa: Ustawa o prawie autorskim i prawach pokrewnych (1994).
-  Program = utwór.
+- Ustawa o prawie autorskim i prawach pokrewnych (1994); program = utwór.
 - **Prawa osobiste (osobiste)** — bezterminowe, niezbywalne.
-- **Prawa majątkowe (majątkowe)** — wygasają po **70 latach od śmierci
-  autora**; przy kilku autorach — **70 lat od śmierci ostatniego
-  współautora**.
-- Znak **©** — zastrzeżenie praw autorskich; ® — zarejestrowany znak
-  towarowy; ™ — znak towarowy.
-- Naruszenie: publikacja w Internecie **obrazu dysku Windows**
-  (komercyjne oprogramowanie). Własna kopia zapasowa legalnie nabytego
-  programu jest dopuszczalna.
-- Dokumenty **RFC** publikuje **IETF**.
+- **Prawa majątkowe (majątkowe)** — wygasają po **70 latach od śmierci autora**; przy kilku — **70 lat od śmierci ostatniego współautora**.
+- **©** — zastrzeżenie praw autorskich; ® — zarejestrowany znak towarowy; ™ — znak towarowy.
+- Naruszenie: publikacja w Internecie **obrazu dysku Windows**; własna kopia zapasowa legalnego programu dopuszczalna.
+- **RFC** publikuje **IETF**.
 
-**Przykład.** Dwaj autorzy, jeden zmarł w 2000, drugi w 2010 → prawa do
-**2080** roku (70 lat po śmierci **ostatniego**).
+**Przykład.** Autorzy zmarli w 2000 i 2010 → prawa do **2080** (70 lat po śmierci **ostatniego**).
 
 **Pułapki na egzaminie**
-
-- 70 lat liczy się od śmierci **ostatniego** współautora, a nie
-  pierwszego.
+- 70 lat — od śmierci **ostatniego** współautora.
 - Prawa osobiste nie wygasają i nie są zbywalne.
-- ® — to nie „prawo autorskie”, tylko zarejestrowany znak towarowy.
+- ® — znak towarowy, nie prawo autorskie.
 
 **Sprawdź się**
-
-1. Kiedy wygasają prawa majątkowe przy kilku autorach?
+1. Wygaśnięcie praw majątkowych przy kilku autorach?
    <details><summary>Odpowiedź</summary>Po 70 latach od śmierci ostatniego współautora.</details>
 2. Czy można zrobić kopię zapasową kupionego programu?
    <details><summary>Odpowiedź</summary>Tak, własna kopia legalnie nabytego programu jest dopuszczalna.</details>
 
 ## RODO / GDPR (ochrona danych osobowych)
+**Prostymi słowami.** Firma bierze dane człowieka tylko w jasnym celu, w minimum, i musi je chronić.
 
-**Prostymi słowami.** Dane należą do człowieka; firma może je brać tylko
-dla jasnego celu, nie więcej niż potrzeba, i ma obowiązek je chronić.
-
-- RODO (Rozporządzenie o Ochronie Danych Osobowych) = GDPR, UE, od
-  25.05.2018.
-- Dane osobowe — każda informacja pozwalająca zidentyfikować osobę
-  (imię i nazwisko, PESEL, e-mail, IP, zdjęcie).
-- Role:
-  - **administrator danych** — określa cele;
-  - **podmiot przetwarzający** — na zlecenie (hosting);
-  - **IOD/DPO** (Inspektor Ochrony Danych) — czuwa nad przestrzeganiem.
-- Zasady: zgodność z prawem, ograniczenie celu, minimalizacja,
-  poprawność, ograniczenie przechowywania, integralność i poufność.
-- Prawa osoby: dostęp, sprostowanie, **usunięcie („prawo do bycia
-  zapomnianym”)**, ograniczenie, przenoszenie, sprzeciw.
-- Naruszenie zgłosić do **UODO** w ciągu **72 godzin**. Nadzór w
-  Polsce — **UODO** (Prezes Urzędu Ochrony Danych Osobowych).
-- Serwis: nie przeglądać danych klienta; przy utylizacji dysków —
-  trwałe kasowanie (zerowanie, niszczenie).
-
-**Przykład.** Technik może sprawdzić działanie systemu, ale zdjęć i
-dokumentów klienta nie powinien otwierać. Stary dysk przed utylizacją —
-wyzerować lub fizycznie zniszczyć.
+- RODO (Rozporządzenie o Ochronie Danych Osobowych) = GDPR, UE, od 25.05.2018.
+- Dane osobowe — wszystko, co identyfikuje osobę: imię i nazwisko, PESEL, e-mail, IP, zdjęcie.
+- Role: **administrator danych** — określa cele; **podmiot przetwarzający** — na zlecenie (hosting); **IOD/DPO** (Inspektor Ochrony Danych) — czuwa nad przestrzeganiem.
+- Zasady: zgodność z prawem, ograniczenie celu, minimalizacja, poprawność, ograniczenie przechowywania, integralność i poufność.
+- Prawa osoby: dostęp, sprostowanie, **usunięcie („prawo do bycia zapomnianym”)**, ograniczenie, przenoszenie, sprzeciw.
+- Naruszenie zgłosić do **UODO** (Prezes Urzędu Ochrony Danych Osobowych — nadzór w Polsce) w ciągu **72 godzin**.
+- Serwis: nie przeglądać danych klienta (zdjęcia, dokumenty); dyski przed utylizacją — trwale skasować (zerowanie) lub zniszczyć (niszczenie).
 
 **Pułapki na egzaminie**
-
-- Adres IP i e-mail — to też dane osobowe.
-- Termin zgłoszenia naruszenia — 72 godziny, a nie „7 dni”.
+- IP i e-mail — też dane osobowe.
+- Zgłoszenie naruszenia — 72 godziny, nie „7 dni”.
 
 **Sprawdź się**
-
-1. Jaki organ w Polsce nadzoruje ochronę danych osobowych?
+1. Organ nadzorczy w Polsce?
    <details><summary>Odpowiedź</summary>UODO (Prezes Urzędu Ochrony Danych Osobowych).</details>
-2. W ciągu ilu godzin trzeba zgłosić naruszenie?
+2. Termin zgłoszenia naruszenia?
    <details><summary>Odpowiedź</summary>72 godziny.</details>
 
 ## BHP i ergonomia stanowiska pracy (stanowisko pracy z monitorem)
+Podstawa: rozporządzenie MPiPS z 1998 r. w sprawie BHP na stanowiskach z monitorami ekranowymi.
 
-Podstawa: rozporządzenie MPiPS z 1998 r. w sprawie BHP na stanowiskach z
-monitorami ekranowymi.
+| Parametr | Norma |
+|---|---|
+| Oczy — ekran | **40–75 cm** (zwykle ~50–70 cm) |
+| Góra ekranu | **na poziomie oczu lub nieco niżej**; ekran ~20° poniżej linii wzroku, bez odblasków |
+| Okno | ekran **prostopadle do okna** (okno z boku) |
+| Oświetlenie | **≥ 500 lx** (300–500 lx) |
+| Przerwa | **Przerwa ≥ 5 minut po każdej godzinie**, wliczana do czasu pracy |
+| Powierzchnia / kubatura | **powierzchnia na pracownika ≥ 2 m²**, ≥ 13 m³ |
+| Klimat, hałas | ~20–26 °C, wilgotność ≥ 40 %; ≤ 55 dB |
 
-Monitor i oczy:
+- Monitor: regulacja wysokości i nachylenia, powłoka antyrefleksyjna, bez migotania; jasność i kontrast do oświetlenia.
+- Praca przy monitorze ≥ 4 h dziennie — te przepisy, badania (badania okresowe, okulista); okulary według orzeczenia lekarza — koszt pracodawcy.
+- Fotel: regulowana wysokość i oparcie, podłokietniki, obrotowy, 5 podpór na kółkach; uda poziomo, stopy na podłodze/podnóżku, łokcie ~90°.
+- Klawiatura osobna, nachylenie 0–15°, miejsce na nadgarstki.
+- Serwis: **rękawice ochronne** (toner), opaska antystatyczna, okulary.
 
-- Odległość oczy — ekran: **40–75 cm** (zwykle ~50–70 cm, „na długość
-  ręki”).
-- Górna krawędź ekranu **na poziomie oczu lub nieco niżej**; ekran ~20°
-  poniżej linii wzroku; bez odblasków.
-- Ekran **prostopadle do okna** (okno z boku), nie naprzeciwko i nie za
-  plecami.
-- Natężenie oświetlenia stanowiska **≥ 500 lx** (300–500 lx).
-- Monitor: regulacja wysokości i nachylenia, powłoka antyrefleksyjna,
-  częstotliwość bez migotania; jasność i kontrast do oświetlenia.
-
-Czas pracy i zdrowie:
-
-- **Przerwa ≥ 5 minut po każdej godzinie** pracy przy monitorze,
-  zaliczana do czasu pracy.
-- Pracownik przy monitorze ≥ 4 h dziennie podlega tym przepisom;
-  obowiązkowe badania lekarskie (badania okresowe, okulista).
-- Okulary według orzeczenia lekarza — koszt pracodawcy.
-
-Meble i pomieszczenie:
-
-- Fotel: regulowana wysokość i oparcie, podłokietniki, obrotowy, na
-  kółkach (5 podpór); uda poziomo, stopy na podłodze/podnóżku; łokcie
-  ~90°.
-- Klawiatura osobna, nachylenie 0–15°, miejsce na nadgarstki;
-  **powierzchnia na pracownika ≥ 2 m²**, kubatura ≥ 13 m³.
-- Temperatura ~20–26 °C, wilgotność ≥ 40 %; hałas ≤ 55 dB dla pracy
-  umysłowej.
-- Środki ochrony w serwisie: **rękawice ochronne** (toner), opaska
-  antystatyczna, okulary.
-
-**Przykład.** Biurko ekranem do okna, użytkownik plecami do okna →
-odblaski; prawidłowo — **prostopadle do okna** (okno z boku).
+**Przykład.** Ekranem do okna lub plecami do okna → odblaski; prawidłowo — **prostopadle do okna**.
 
 **Pułapki na egzaminie**
-
-- Przerwa — 5 minut **co godzinę**, a nie 15 minut raz na 2 godziny.
-- Górna krawędź ekranu — na poziomie oczu, a nie środek ekranu.
-- 40–75 cm — od oczu do ekranu, a nie od krawędzi biurka.
+- Przerwa — 5 minut **co godzinę**, nie 15 minut raz na 2 godziny.
+- Na poziomie oczu — górna krawędź, nie środek ekranu.
+- 40–75 cm — od oczu do ekranu, nie od krawędzi biurka.
 
 **Sprawdź się**
-
-1. Jaka powinna być odległość od oczu do ekranu?
+1. Odległość oczy — ekran?
    <details><summary>Odpowiedź</summary>40–75 cm (zwykle ~50–70 cm).</details>
-2. Jak ustawić monitor względem okna?
+2. Monitor względem okna?
    <details><summary>Odpowiedź</summary>Prostopadle do okna — okno z boku.</details>
-3. Jaka minimalna przerwa przysługuje po godzinie pracy?
+3. Minimalna przerwa po godzinie?
    <details><summary>Odpowiedź</summary>5 minut, zaliczana do czasu pracy.</details>
 
 ## Pierwsza pomoc przy porażeniu prądem
+**Prostymi słowami.** Najważniejsze — **nie zostać drugą ofiarą**: najpierw odłączyć prąd.
 
-**Prostymi słowami.** Najważniejsze — **nie zostać drugą ofiarą**:
-dopóki człowiek dotyka przewodu, sam przewodzi prąd. Najpierw odłączyć.
-
-1. **Wyłączyć źródło prądu** (wyłącznik, bezpiecznik) — nie dotykać
-   gołymi rękami; jeśli nie można — odepchnąć suchym nieprzewodzącym
-   przedmiotem (drewno, tworzywo), stojąc na izolacji.
+1. **Wyłączyć źródło prądu** (wyłącznik, bezpiecznik); nie dotykać gołymi rękami, inaczej — odepchnąć suchym nieprzewodzącym przedmiotem (drewno, tworzywo), stojąc na izolacji.
 2. Ocenić przytomność i **oddech** (10 s: patrzę, słucham, czuję).
 3. Wezwać pomoc: **112** (999 — pogotowie).
-4. Brak oddechu → **RKO**: **30 uciśnięć : 2 oddechy**, głębokość
-   5–6 cm, tempo 100–120/min; użyć **AED**.
-5. Oddycha, nieprzytomny → **pozycja boczna ustalona**; oparzenia
-   chłodzić wodą, przykryć sterylnie.
+4. Brak oddechu → **RKO**: **30 uciśnięć : 2 oddechy**, głębokość 5–6 cm, tempo 100–120/min; **AED**.
+5. Oddycha, nieprzytomny → **pozycja boczna ustalona**; oparzenia chłodzić wodą, przykryć sterylnie.
 
-Powiązane zasady:
+- Pożar instalacji elektrycznej: **gaśnica proszkowa lub CO₂**, nie woda.
+- Symbol **błyskawicy w trójkącie** — niebezpieczeństwo **porażenia prądem**.
+- Gniazda z **stykiem ochronnym (zestykiem ochronnym)**; przed pracą wewnątrz komputera — odłączyć od sieci.
 
-- Pożar instalacji elektrycznej: **gaśnica proszkowa lub CO₂**, nie woda
-  (przewodzi prąd).
-- Symbol **błyskawicy w trójkącie** — niebezpieczeństwo **porażenia
-  prądem**.
-- Gniazda z **stykiem ochronnym (zestykiem ochronnym)**; przed pracą
-  wewnątrz komputera — odłączyć od sieci.
-
-**Przykład.** Kolega leży przy serwerze z uszkodzonym kablem, nie
-odpowiada: wyłączyć automat → sprawdzić oddech 10 s → zadzwonić 112 →
-brak oddechu: 30 uciśnięć i 2 oddechy, przynieść AED.
+**Przykład.** Kolega przy serwerze z uszkodzonym kablem nie odpowiada: automat → oddech 10 s → 112 → brak oddechu: 30 : 2, AED.
 
 **Pułapki na egzaminie**
-
-- Pierwsza czynność — **wyłączyć prąd**, a nie „sprawdzić tętno” i nie
-  „zadzwonić”.
-- Płonącego komputera nie gasi się wodą.
-- Oddycha, ale nieprzytomny → pozycja boczna, a nie RKO.
+- Najpierw **wyłączyć prąd**, nie tętno i nie telefon.
+- Komputera nie gasi się wodą.
+- Oddycha, nieprzytomny → pozycja boczna, nie RKO.
 
 **Sprawdź się**
-
-1. Jaki jest stosunek uciśnięć do oddechów przy RKO?
+1. Stosunek przy RKO?
    <details><summary>Odpowiedź</summary>30 : 2.</details>
-2. Czym gasić instalację elektryczną pod napięciem?
+2. Czym gasić instalację pod napięciem?
    <details><summary>Odpowiedź</summary>Gaśnicą proszkową lub CO₂, nie wodą.</details>
 
 ## ESD — wyładowanie elektrostatyczne
-
-- Statyczność uszkadza układy scalone (RAM, CPU, płyty) nawet przy
-  niezauważalnym wyładowaniu.
-- Ochrona: **opaska antystatyczna (opaska) + uziemiona mata (mata
-  antystatyczna)** — **neutralizacja ładunków elektrostatycznych**;
-  torebki antystatyczne; płyty trzymać za krawędzie.
-- Przy wymianie RAM w laptopie: rozłożyć i uziemić matę, założyć opaskę,
-  odłączyć zasilanie i akumulator.
+- Statyczność uszkadza układy scalone (RAM, CPU, płyty) nawet niezauważalnym wyładowaniem.
+- Ochrona: **opaska antystatyczna (opaska) + uziemiona mata (mata antystatyczna)** — **neutralizacja ładunków elektrostatycznych**; torebki antystatyczne; płyty za krawędzie.
+- Wymiana RAM w laptopie: uziemić matę, założyć opaskę, odłączyć zasilanie i akumulator.
 
 **Pułapki na egzaminie**
-
-- Opaska i mata służą do **neutralizacji ładunków**, a nie „do ochrony
-  przed porażeniem prądem z sieci”.
+- Opaska i mata — do **neutralizacji ładunków**, nie przed prądem z sieci.
 
 **Sprawdź się**
-
-1. Do czego służy mata antystatyczna z opaską?
+1. Po co mata z opaską?
    <details><summary>Odpowiedź</summary>Do neutralizacji ładunków elektrostatycznych.</details>
 2. Jak trzymać kartę rozszerzeń?
    <details><summary>Odpowiedź</summary>Za krawędzie, nie dotykając styków i układów scalonych.</details>
 
 ## Ekologia: WEEE, utylizacja, odpady
-
-- Dyrektywa **WEEE** (ZSEE, zużyty sprzęt elektryczny i elektroniczny) —
-  **przekreślony pojemnik na śmieci na kółkach**: nie wolno z odpadami
-  komunalnymi, **zbiórka selektywna**.
-- Ustawa o odpadach z 14.12.2012: hierarchia — zapobieganie,
-  przygotowanie do ponownego użycia, **w pierwszej kolejności —
-  odzysk/recykling (odzysk)**, potem unieszkodliwianie.
-- **Recykling = odzysk** (wtórne wykorzystanie surowców).
-- Kolory pojemników w Polsce: **żółty — tworzywa sztuczne i metale**,
-  niebieski — papier, zielony — szkło, brązowy — bio, czarny —
-  zmieszane.
-- **Zielony punkt (Der Grüne Punkt)** — producent **finansuje system
-  zbiórki i recyklingu** opakowań (nie oznacza „z surowców wtórnych”).
-- Pętla Möbiusa (trzy strzałki) — **opakowanie nadaje się do
-  recyklingu**; z liczbą % — udział surowców wtórnych.
+- **WEEE** (ZSEE, zużyty sprzęt elektryczny i elektroniczny) — **przekreślony pojemnik na śmieci na kółkach**: nie z odpadami komunalnymi, **zbiórka selektywna** (zepsuta myszka → punkt ZSEE).
+- Ustawa o odpadach z 14.12.2012: zapobieganie, przygotowanie do ponownego użycia, **w pierwszej kolejności — odzysk/recykling (odzysk)**, potem unieszkodliwianie. **Recykling = odzysk**.
+- Pojemniki: **żółty — tworzywa sztuczne i metale** (opakowanie po myszce), niebieski — papier, zielony — szkło, brązowy — bio, czarny — zmieszane.
+- **Zielony punkt (Der Grüne Punkt)** — producent **finansuje system zbiórki i recyklingu** opakowań (nie „z surowców wtórnych”).
+- Pętla Möbiusa — **opakowanie nadaje się do recyklingu**; z % — udział surowców wtórnych.
 - Baterie, tonery, kasety — specjalne punkty zbiórki.
 
-**Przykład.** Plastikowe opakowanie po myszce → **żółty** pojemnik.
-Zepsuta myszka → punkt zbiórki ZSEE.
-
 **Pułapki na egzaminie**
-
-- Zielony punkt ≠ „ekologiczny produkt”: to znak, że producent płaci za
-  recykling.
-- Tworzywa — żółty, a nie zielony (zielony — szkło).
+- Zielony punkt — producent płaci za recykling, nie „ekologiczny produkt”.
+- Tworzywa — żółty (zielony — szkło).
 
 **Sprawdź się**
-
-1. Co oznacza przekreślony pojemnik na kółkach?
+1. Przekreślony pojemnik na kółkach?
    <details><summary>Odpowiedź</summary>Zbiórka selektywna elektroniki (WEEE), nie wolno do śmieci komunalnych.</details>
-2. Jak po polsku nazywa się recykling?
+2. Recykling po polsku?
    <details><summary>Odpowiedź</summary>Odzysk.</details>
 
 ## Oznakowanie i symbole
-
 | Znak | Znaczenie |
 |---|---|
 | **CE** | zgodność z wymaganiami UE **dotyczącymi bezpieczeństwa, ochrony zdrowia i środowiska**; konieczny do sprzedaży w UE/Polsce |
@@ -314,110 +204,71 @@ Zepsuta myszka → punkt zbiórki ZSEE.
 | Znak Wi‑Fi | certyfikacja IEEE 802.11 |
 
 **Pułapki na egzaminie**
-
-- CE — to nie „made in China” i nie znak jakości, tylko zgodność z
-  wymaganiami UE.
-- RoHS — o substancjach niebezpiecznych, Energy Star — o energii.
+- CE — zgodność z wymaganiami UE, nie „made in China” ani znak jakości.
+- RoHS — substancje niebezpieczne, Energy Star — energia.
 
 **Sprawdź się**
-
-1. Co oznacza kwadrat w kwadracie?
+1. Kwadrat w kwadracie?
    <details><summary>Odpowiedź</summary>II klasa ochronności — podwójna izolacja.</details>
-2. Który znak mówi o ograniczeniu ołowiu i rtęci?
+2. Znak ograniczenia ołowiu i rtęci?
    <details><summary>Odpowiedź</summary>RoHS.</details>
 
 ## Bezpieczeństwo prac w serwisie (BHP w serwisie komputerowym)
+- Przed otwarciem komputera/drukarki — **odłączyć od sieci** (wyjąć wtyczkę), rozładować statyczność.
+- Zasilacz i monitor CRT/inwerter — **kondensatory pod wysokim napięciem**, ładunek trzyma się po odłączeniu; bez kwalifikacji nie otwierać.
+- Drukarka laserowa: zespół utrwalający ≈ 200 °C — odczekać; toner — drobny proszek: pracować w **rękawicach**, nie wdychać, specjalny odkurzacz (zwykły wydmuchuje pył z powrotem).
+- Czyszczenie: **sprężone powietrze** z przedłużoną rurką, **alkohol izopropylowy (izopropanol)** — optyka, klawiatura, styki; nie aceton do tworzyw i szyby skanera.
+- Lutowanie — przewietrzanie, podstawka, okulary ochronne; laptop — wyjąć **akumulator** (spuchnięty Li-ion — ryzyko pożaru).
+- Kabli nie w poprzek przejść — kanały kablowe (koryta, listwy).
+- Przyjęcie do serwisu: **oględziny + rozmowa z klientem (wywiad)**, potem diagnostyka.
 
-- Przed otwarciem komputera/drukarki — **odłączyć od sieci** (wyjąć
-  wtyczkę), rozładować statyczność.
-- Zasilacz i monitor CRT/inwerter zawierają **kondensatory pod wysokim
-  napięciem** — nie otwierać bez kwalifikacji: ładunek trzyma się i po
-  odłączeniu.
-- Drukarka laserowa: zespół utrwalający gorący (≈ 200 °C) — odczekać;
-  toner — drobny proszek, pracować w **rękawicach**, nie wdychać,
-  sprzątać specjalnym odkurzaczem.
-- Czyszczenie: **sprężone powietrze** z przedłużoną rurką, **alkohol
-  izopropylowy (izopropanol)** — optyka, klawiatura, styki; nie używać
-  acetonu do tworzyw i szyby skanera.
-- Lutowanie — przewietrzanie, podstawka na lutownicę, okulary ochronne.
-- Laptop: wyjąć **akumulator**; spuchnięte Li-ion — niebezpieczeństwo
-  pożaru.
-- Kabli nie prowadzić w poprzek przejść; kanały kablowe (koryta, listwy).
-- Przyjęcie sprzętu do serwisu: **oględziny + rozmowa z klientem
-  (wywiad)**, potem diagnostyka.
-
-**Przykład.** Czyszczenie drukarki z rozsypanego tonera: wyłączyć i
-wyjąć wtyczkę → ostudzić zespół utrwalający → rękawice → specjalny
-odkurzacz (zwykły wydmuchuje drobny pył z powrotem).
+**Przykład.** Rozsypany toner: wyłączyć i wyjąć wtyczkę → ostudzić zespół utrwalający → rękawice → specjalny odkurzacz.
 
 **Pułapki na egzaminie**
-
-- Szybę skanera czyści się izopropanolem, a nie acetonem.
-- Przyjęcie do serwisu zaczyna się od oględzin i wywiadu, a nie od
-  rozbiórki.
+- Szyba skanera — izopropanolem, nie acetonem.
+- Przyjęcie — od oględzin i wywiadu, nie od rozbiórki.
 
 **Sprawdź się**
-
 1. Co założyć przy pracy z tonerem?
    <details><summary>Odpowiedź</summary>Rękawice ochronne; toneru nie wdychać.</details>
 2. Czym czyścić styki i optykę?
    <details><summary>Odpowiedź</summary>Alkoholem izopropylowym (izopropanol).</details>
 
 ## Kosztorysowanie
+- Brutto = netto × **1,23** (VAT 23 %): 3 r-g × 120 zł = 360 → **442,80**; 300 zł netto → 369,00 brutto.
+- „Każda rozpoczęta jednostka” — w górę: 80 min → 2 r-g.
+- 5 komputerów × 1,5 h + serwer 2,5 h = 10 h × 100 zł = 1000 → **1230 zł** brutto.
+- Kolejność zniżki i VAT nie ma znaczenia (mnożenie).
 
-- Brutto = netto × **1,23** (VAT 23 %).
-- 3 r-g × 120 zł = 360 → ×1,23 = **442,80**; 300 zł netto → 369,00
-  brutto.
-- „Każda rozpoczęta jednostka robocza” — zaokrąglać w górę: 80 min →
-  2 r-g.
-- 5 komputerów × 1,5 h + serwer 2,5 h = 10 h × 100 zł = 1000 →
-  **1230 zł** brutto.
-- Zniżka i VAT — kolejność nie ma znaczenia (mnożenie w dowolnym
-  porządku).
-
-**Przykład po krokach.** Praca 100 min, stawka 80 zł za każdą rozpoczętą
-roboczogodzinę (r-g), zniżka 10 %, potrzebne brutto.
-
-1. 100 min = 1 h 40 min → rozpoczętych godzin **2**.
-2. 2 · 80 = 160 zł netto.
-3. Zniżka 10 %: 160 · 0,9 = 144 zł.
-4. Brutto: 144 · 1,23 = **177,12 zł**.
+**Przykład po krokach.** 100 min, 80 zł za każdą rozpoczętą roboczogodzinę (r-g), zniżka 10 %, brutto:
+1. 100 min = 1 h 40 min → **2** rozpoczęte godziny.
+2. 2 · 80 = 160 zł netto; zniżka: 160 · 0,9 = 144 zł.
+3. Brutto: 144 · 1,23 = **177,12 zł**.
 
 **Pułapki na egzaminie**
-
-- 80 min — to 2 r-g, a nie 1,33 (jeśli jest „każda rozpoczęta”).
-- Nie zapomnij ×1,23, jeśli pytają o kwotę brutto.
+- 80 min — 2 r-g, nie 1,33 (przy „każda rozpoczęta”).
+- Kwota brutto — nie zapomnij ×1,23.
 
 **Sprawdź się**
-
-1. Ile brutto przy 300 zł netto?
+1. Brutto przy 300 zł netto?
    <details><summary>Odpowiedź</summary>369,00 zł.</details>
-2. Ile r-g za 80 minut przy „każdej rozpoczętej jednostce”?
+2. R-g za 80 minut przy „każdej rozpoczętej”?
    <details><summary>Odpowiedź</summary>2 r-g.</details>
 
 ## Częste pułapki na egzaminie
-
-- OEM — **przypisana do komputera**; BOX — przenośna; CAL — dostęp do
-  serwera.
-- Shareware ≠ freeware: shareware — **test przed zakupem**; trialware —
-  ograniczona liczba uruchomień/dni.
-- GNU GPL — dostęp do **kodu źródłowego** i prawo modyfikacji; public
-  domain — **bez ograniczeń majątkowych**.
-- Prawa majątkowe wygasają po **70 latach od śmierci ostatniego
-  współautora**.
-- CE = bezpieczeństwo, zdrowie, środowisko; znak potrzebny do sprzedaży
-  w UE.
-- Tworzywa — **żółty** pojemnik; recykling = **odzysk**; ustawa o
-  odpadach — najpierw **odzysk**.
+- OEM — **przypisana do komputera**; BOX — przenośna; CAL — dostęp do serwera.
+- Shareware — **test przed zakupem**; trialware — ograniczona liczba uruchomień/dni.
+- GNU GPL — dostęp do **kodu źródłowego** i modyfikacja; public domain — **bez ograniczeń majątkowych**.
+- Prawa majątkowe wygasają po **70 latach od śmierci ostatniego współautora**.
+- CE = bezpieczeństwo, zdrowie, środowisko; potrzebny do sprzedaży w UE.
+- Tworzywa — **żółty**; recykling = **odzysk**; ustawa — najpierw **odzysk**.
 - Przekreślony pojemnik = **zbiórka selektywna elektroniki**.
 - Mata i opaska — do **neutralizacji ładunków elektrostatycznych**.
-- Przy porażeniu prądem najpierw **wyłączyć prąd**, potem sprawdzić
-  oddech.
+- Porażenie: najpierw **wyłączyć prąd**, potem oddech.
 - Przerwa **5 min co godzinę**; ekran **40–75 cm** od oczu.
 
 **Sprawdź się**
-
-1. Której licencji nie można przenieść na inny komputer?
+1. Licencja, której nie można przenieść na inny komputer?
    <details><summary>Odpowiedź</summary>OEM.</details>
-2. Co zrobić najpierw przy porażeniu prądem?
+2. Pierwsza czynność przy porażeniu prądem?
    <details><summary>Odpowiedź</summary>Wyłączyć źródło prądu.</details>
