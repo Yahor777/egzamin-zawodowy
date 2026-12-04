@@ -1,0 +1,427 @@
+/* ======================================================================
+   MMC frame (desktop) — layout and colours of the classic Microsoft Management Console 3.0 as in Windows Server 2022:
+   white menu bar and toolbar, grey #f0f0f0 frame with 1 px #828790 pane borders, light grey selection in the
+   unfocused tree, blue gradient section headers in „Akcje”, grey status bar.
+   ====================================================================== */
+.mmc.mmc2 {
+  position: relative;
+  background: #f0f0f0;
+  font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  font-size: 12px;
+  color: #000;
+}
+.mmc2 .mmc-menu {
+  background: #fff;
+  border-bottom: 1px solid #dadada;
+  padding: 0 2px;
+  gap: 0;
+  height: 21px;
+  align-items: stretch;
+}
+.mmc2 .mmc-menu-btn {
+  padding: 0 7px !important;
+  height: 20px;
+  line-height: 20px;
+  border: 1px solid transparent !important;
+}
+.mmc2 .mmc-menu-btn:hover,
+.mmc2 .mmc-menu-btn:focus-visible {
+  background: #e5f3ff !important;
+  border-color: #cce8ff !important;
+}
+.mmc2 .mmc-tool {
+  background: #fff;
+  padding: 2px 3px;
+  gap: 1px;
+  border-bottom: 1px solid #dcdcdc;
+  height: 30px;
+  overflow: hidden;
+  flex-wrap: nowrap;
+}
+.mmc-tbtn {
+  width: 24px;
+  height: 24px;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center;
+  border: 1px solid transparent !important;
+  flex: none;
+}
+.mmc-tbtn:hover:not(:disabled) {
+  background: #e5f3ff !important;
+  border-color: #cce8ff !important;
+}
+.mmc-tbtn:active:not(:disabled) {
+  background: #cce8ff !important;
+  border-color: #99d1ff !important;
+}
+.mmc-tbtn:disabled {
+  cursor: default;
+}
+.mmc-tbtn:disabled svg {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.mmc-tsep {
+  width: 1px;
+  height: 20px;
+  background: #b9b9b9;
+  margin: 0 4px;
+  flex: none;
+}
+.mi-del {
+  color: #d13438;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* panes */
+.mmc-split {
+  width: 4px;
+  margin: 0 -4px;
+  flex: none;
+  cursor: col-resize;
+  touch-action: none;
+}
+.mmc2 .mmc-body {
+  display: flex;
+  gap: 4px;
+  padding: 5px 0 0;
+  background: #f0f0f0;
+  min-height: 0;
+}
+.mmc2 .mmc-tree {
+  flex: 0 0 auto;
+  width: clamp(170px, 24%, 280px);
+  border: 1px solid #828790;
+  border-left: 0;
+  background: #fff;
+  overflow: auto;
+  padding: 1px 0;
+  outline: none;
+}
+.mmc2 .mmc-center {
+  position: static;
+  flex: 1 1 0;
+  border: 1px solid #828790;
+  background: #fff;
+}
+.mmc2 .mmc-body:not(.has-tree) .mmc-center {
+  border-left: 0;
+}
+.mmc2 .mmc-body:not(.has-act) .mmc-center {
+  border-right: 0;
+}
+.mmc2 .mmc-actions {
+  flex: 0 0 auto;
+  width: clamp(170px, 20%, 230px);
+  border: 1px solid #828790;
+  border-right: 0;
+  background: #fff;
+  overflow: auto;
+}
+
+/* console tree */
+.mt-row {
+  display: flex !important;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-width: max-content;
+  height: 20px;
+  padding: 0 8px 0 2px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: default;
+}
+.mt-row .mt-lbl {
+  padding: 1px 3px;
+  border: 1px solid transparent;
+  line-height: 15px;
+}
+.mt-row.on .mt-lbl {
+  background: #d9d9d9;
+}
+.mmc-tree:focus-within .mt-row.on .mt-lbl {
+  background: #cce8ff;
+  border-color: #99d1ff;
+}
+.mt-row:hover .mt-lbl {
+  background: #e5f3ff;
+}
+.mt-row.on:hover .mt-lbl {
+  background: #cce8ff;
+}
+.mt-exp {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #919191;
+}
+.mt-row:hover .mt-exp {
+  color: #1c97ea;
+}
+.mt-row svg.mi,
+.mmc2 .fw-name svg.mi {
+  flex: none;
+}
+
+/* „Akcje” */
+.mmc2 .mmc-act-h {
+  background: #f0f0f0;
+  border-bottom: 1px solid #a0a0a0;
+  font-weight: 700;
+  padding: 2px 6px;
+  height: 22px;
+  line-height: 17px;
+}
+.mmc-asec-h {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 25px;
+  padding: 0 8px 0 5px !important;
+  border-top: 1px solid #a0a0a0 !important;
+  border-bottom: 1px solid #a0a0a0 !important;
+  margin-top: -1px;
+  background: linear-gradient(#bad2eb, #99b5d2) !important;
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.mmc-asec-h span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mmc-asec-h .mi-tri {
+  flex: none;
+  color: #000;
+}
+.mmc-asec-b {
+  display: flex;
+  flex-direction: column;
+  padding: 1px 0 4px;
+}
+.mmc2 .mmc-act {
+  display: flex !important;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 21px;
+  padding: 1px 8px 1px 10px !important;
+  text-align: left;
+  color: #000 !important;
+  line-height: 15px;
+}
+.mmc2 .mmc-act:hover:not(:disabled) {
+  background: #e5f3ff !important;
+  text-decoration: none;
+}
+.mmc2 .mmc-act:disabled {
+  color: #8d8d8d !important;
+}
+.mmc-act-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.mmc-act-t {
+  flex: 1;
+  min-width: 0;
+}
+.mmc-act.more {
+  justify-content: flex-start;
+}
+.mmc-act.more .mi-tri {
+  margin-left: auto;
+}
+/* a bare header/act written by older consoles directly into the pane */
+.mmc2 .mmc-asec-b > .mmc-act-g {
+  display: none;
+}
+
+/* status bar */
+.mmc-status {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px 140px;
+  height: 22px;
+  background: #f0f0f0;
+  border-top: 1px solid #f0f0f0;
+  padding: 2px 0 0;
+}
+.mmc-status span {
+  border-left: 1px solid #d7d7d7;
+  padding: 1px 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mmc-status span:first-child {
+  border-left: 0;
+}
+
+/* list view (details) */
+.mmc2 .lv {
+  outline: none;
+  background: #fff;
+}
+.mmc2 .fw-table {
+  font-size: 12px;
+}
+.mmc2 .fw-table.fixed {
+  table-layout: fixed;
+  min-width: 0;
+  width: max-content;
+}
+.mmc2 .fw-table th {
+  position: sticky;
+  top: 0;
+  height: 24px;
+  padding: 3px 6px 2px 6px;
+  font-weight: 400;
+  color: #000;
+  background: #fff;
+  border-right: 1px solid #e5e5e5;
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 #e5e5e5;
+  cursor: default;
+}
+.mmc2 .fw-table th:hover {
+  background: #d9ebf9;
+}
+.mmc2 .fw-table th.sorted {
+  position: sticky;
+}
+.lv-arrow {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #6d6d6d;
+  line-height: 10px;
+}
+.mmc2 .fw-table td {
+  height: 19px;
+  padding: 0 6px;
+  line-height: 17px;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 420px;
+}
+.mmc2 .fw-table.fixed td {
+  max-width: none;
+}
+.mmc2 .fw-table tbody tr:hover {
+  background: #e5f3ff;
+}
+.mmc2 .fw-table tbody tr.sel {
+  background: #cce8ff;
+}
+.mmc2 .fw-table tbody tr.sel td:first-child {
+  box-shadow: none;
+}
+.mmc2 .fw-table tr.off td {
+  color: inherit;
+}
+.mmc2 .fw-name {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.mmc2 .lv-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mmc2 .lv-down {
+  position: absolute;
+  left: 7px;
+  top: 7px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #555;
+  display: grid;
+  place-items: center;
+  font-size: 8px;
+  line-height: 8px;
+  margin: 0;
+  color: #000;
+  font-weight: 700;
+}
+.lv-empty {
+  text-align: center;
+  color: #000;
+  margin: 18px 8px;
+}
+.mmc2 .mmc-empty {
+  color: #000;
+}
+
+/* Windows Server: classic Win32 context menus */
+.srv .w-menu {
+  border-radius: 0;
+  padding: 2px;
+  background: #f0f0f0;
+  border: 1px solid #979797;
+  box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.3);
+  min-width: 180px;
+}
+.srv .w-menu button {
+  height: 22px;
+  border-radius: 0;
+  padding: 0 18px 0 2px !important;
+  border: 1px solid transparent !important;
+}
+.srv .w-menu button:hover:not(:disabled) {
+  background: #91c9f7 !important;
+  border-color: #91c9f7 !important;
+}
+.srv .w-menu-sep {
+  background: #d7d7d7;
+  margin: 3px 2px 3px 30px;
+}
+.srv .w-menu .w-menu-ic {
+  width: 26px;
+}
+.w-menu .w-sub-ar {
+  margin-left: auto;
+  padding-left: 18px;
+  display: inline-flex;
+}
+
+/* ---------- ADUC / GPMC / editors: dialogs that look like property sheets ---------- */
+.mm-sheet .sv-modal-body {
+  background: #f0f0f0;
+}
+
+/* device manager */
+.mmc2 .mmc-center > .dv-tree,
+.mmc .mmc-center > .dv-tree {
+  width: auto;
+  flex: 1;
+  border: 0;
+  min-height: 0;
+}
+.dv-info {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 6px;
+  margin: 14px 4px 8px 4px;
+}
+.dv-btns {
+  display: grid;
+  grid-template-columns: 150px;
+  gap: 6px;
+  margin-top: 10px;
+}

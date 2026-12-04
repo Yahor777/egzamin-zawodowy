@@ -186,6 +186,8 @@ export interface AdUser {
   /** failed sign-ins in a row and the lockout time (ms), as the DC keeps them; missing = 0 / not locked */
   badPw?: number
   lockedAt?: number
+  /** other attributes edited in ADUC (Adres, Telefony, Organizacja tabs): street, city, title, department… */
+  attrs?: Record<string, string>
 }
 /** computer account created by "Zmień → Członek domeny" on a client */
 export interface AdComputer {
@@ -200,6 +202,10 @@ export interface AdGroup {
   type: 'security' | 'distribution'
   ou: string
   members: string[]
+  /** Ogólne tab: Opis, Adres e-mail, Uwagi */
+  description?: string
+  email?: string
+  notes?: string
 }
 export interface ServerState {
   /** installed role / role-service ids (ADDS, DHCP, DNS, IIS, FS-FSRM …) */

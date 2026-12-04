@@ -311,7 +311,7 @@ const TOOLS: ToolDef[] = [
   { label: 'Menedżer zasobów serwera plików', req: 'FS-Resource-Manager', app: 'fsrm' },
   { label: 'Monitor wydajności' },
   { label: 'Monitor zasobów' },
-  { label: 'Podgląd zdarzeń' },
+  { label: 'Podgląd zdarzeń', app: 'eventvwr' },
   { label: 'Routing i dostęp zdalny', req: 'RAS', app: 'rras' },
   { label: 'Usługi', app: 'services' },
   { label: 'Usługi składowe' },

@@ -1,0 +1,448 @@
+/* ======================================================================
+   Classic snap-in dialogs (mmc-dlg.tsx): Nowy obiekt, Właściwości, Wybieranie
+   ====================================================================== */
+.mm-veil {
+  background: transparent;
+}
+.w-msg.mm-dlg {
+  border-radius: 0;
+  border: 1px solid #1883d7;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.3);
+  background: #f0f0f0;
+  font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  font-size: 12px;
+  color: #000;
+}
+.mm-dlg-t {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding-left: 9px;
+  background: #fff;
+  font-size: 12px;
+}
+.mm-dlg-t > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mm-dlg-cap {
+  width: 46px;
+  text-align: center;
+  font-size: 14px;
+}
+.mm-dlg-x {
+  width: 46px;
+  height: 30px;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center;
+}
+.mm-dlg-x:hover {
+  background: #e81123 !important;
+  color: #fff !important;
+}
+.mm-dlg .mm-dlg-b {
+  padding: 8px 10px 4px;
+  max-height: min(72vh, 560px);
+  overflow: auto;
+  background: #f0f0f0;
+}
+.mm-dlg.white .mm-dlg-b {
+  padding: 12px 14px 10px;
+}
+.mm-dlg-f {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 10px;
+  background: #f0f0f0;
+}
+.mm-dlg.white .mm-dlg-f {
+  margin: 0 10px;
+  padding: 14px 0 10px;
+  border-top: 1px solid #a0a0a0;
+  box-shadow: inset 0 1px 0 #fff;
+}
+.mm-flex {
+  flex: 1;
+}
+.mm-btn {
+  min-width: 75px;
+  height: 23px;
+  padding: 0 8px !important;
+  border: 1px solid #adadad !important;
+  background: #e1e1e1 !important;
+  color: #000 !important;
+  white-space: nowrap;
+  flex: none;
+}
+.mm-btn:hover:not(:disabled) {
+  background: #e5f1fb !important;
+  border-color: #0078d7 !important;
+}
+.mm-btn.def {
+  border-color: #0078d7 !important;
+  box-shadow: inset 0 0 0 1px #0078d7;
+}
+.mm-btn:disabled {
+  color: #838383 !important;
+  background: #cccccc !important;
+  border-color: #bfbfbf !important;
+}
+.mm-dlg .w-input {
+  height: 21px;
+  border-color: #7a7a7a;
+  font-size: 12px;
+}
+.mm-dlg textarea.w-input {
+  height: auto;
+}
+.mm-dlg .w-input[readonly] {
+  background: #f0f0f0;
+  border-color: #c8c8c8;
+}
+.mm-dlg.white .w-input[readonly] {
+  background: #f0f0f0;
+}
+.mm-dlg p {
+  margin: 4px 0 8px;
+}
+.mm-hr {
+  height: 1px;
+  background: #a0a0a0;
+  box-shadow: 0 1px 0 #fff;
+  margin: 8px 0 10px;
+}
+
+.mm-newhead {
+  display: grid;
+  grid-template-columns: 40px auto 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 0 2px;
+}
+.mm-objhead {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 4px 4px 0;
+}
+.mm-objhead .w-input {
+  flex: 1;
+}
+.mm-lbl {
+  display: block;
+  margin: 7px 0 2px;
+}
+.mm-dlg-b > .w-input,
+.mm-page > .w-input {
+  display: block;
+  width: 100%;
+}
+.mm-chk {
+  padding: 2px 0;
+  align-items: center;
+}
+.mm-gap {
+  height: 8px;
+}
+.mm-spacer {
+  height: 46px;
+}
+.mm-link {
+  color: #0066cc;
+  cursor: pointer;
+}
+.mm-row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0;
+}
+.mm-row > label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mm-row-f {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mm-2f {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.mm-2f > .w-input,
+.mm-2f > textarea {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.mm-2f.wide > .mm-lb {
+  flex: 1 1 auto;
+}
+.mm-2f.wide > .mm-btn {
+  min-width: 96px;
+}
+.mm-2f.top {
+  align-items: flex-start;
+}
+.mm-btnrow {
+  display: flex;
+  gap: 7px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.mm-btncol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mm-cols2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mm-box {
+  border: 1px solid #dcdcdc;
+  margin: 8px 0;
+  padding: 2px 9px 7px;
+  min-width: 0;
+}
+.mm-box legend {
+  padding: 0 3px;
+}
+.mm-notes {
+  width: 100%;
+  min-height: 56px;
+}
+.mm-sum {
+  width: 100%;
+  height: 170px !important;
+  white-space: pre-wrap;
+  background: #fff !important;
+}
+.mm-picktxt {
+  height: 54px !important;
+}
+.mm-picktxt.ok {
+  text-decoration: underline;
+}
+/* New User: Imię [ ] Inicjały [ ] */
+.mm-nu {
+  padding: 4px 44px 6px 2px;
+}
+.mm-nu.pw .mm-nu-r {
+  grid-template-columns: 140px minmax(0, 1fr);
+}
+.mm-nu-r3 {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr) auto 56px;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+.mm-nu-r3.g {
+  grid-template-columns: 118px minmax(0, 1fr) auto 64px;
+  gap: 6px;
+}
+.mm-nu-r {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+.mm-home2 {
+  display: grid;
+  grid-template-columns: auto 64px auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+/* list boxes with a header row */
+.mm-lb {
+  border: 1px solid #828790;
+  background: #fff;
+  overflow: auto;
+  min-height: 40px;
+}
+.mm-lb.tall {
+  height: 190px;
+}
+.mm-lb.opts {
+  height: 78px;
+  padding: 1px 3px;
+}
+.mm-lb > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 6px;
+  padding: 1px 4px;
+  white-space: nowrap;
+  cursor: default;
+}
+.mm-lb > label {
+  white-space: nowrap;
+}
+.mm-lb > div > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mm-lb > div.on {
+  background: #0078d7;
+  color: #fff;
+}
+.mm-lb > .mm-lb-h {
+  border-bottom: 1px solid #e5e5e5;
+  padding: 3px 4px;
+}
+.mm-lb > .mm-lb-h span + span {
+  border-left: 1px solid #e5e5e5;
+  padding-left: 6px;
+}
+/* property sheet tabs (several rows) */
+.mm-tabs2 {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+.mm-tabrow {
+  display: flex;
+  margin-bottom: -1px;
+}
+.mm-tabrow button {
+  flex: 0 0 auto;
+  height: 21px;
+  padding: 0 6px !important;
+  border: 1px solid #d9d9d9 !important;
+  border-bottom: 0 !important;
+  margin-right: -1px;
+  background: #f0f0f0 !important;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.mm-tabs2 .mm-tabrow:not(:last-child) button {
+  flex: 1 1 0;
+}
+.mm-tabrow button:hover {
+  background: #d8eaf9 !important;
+}
+.mm-tabrow button.on {
+  background: #fff !important;
+  position: relative;
+  z-index: 1;
+  height: 23px;
+  margin-top: -2px;
+}
+.mm-page {
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  padding: 8px 10px 10px;
+  min-height: 320px;
+}
+/* Godziny logowania */
+.mm-lh .mm-dlg-f {
+  display: none;
+}
+.mm-lh-wrap {
+  display: flex;
+  gap: 14px;
+}
+.mm-lh-wrap > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.mm-lh-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 170px;
+}
+.mm-lhg th,
+.mm-lhg td {
+  border-color: #c0c0c0;
+  height: 22px;
+}
+.mm-lhg td.on {
+  background: #0000ff;
+}
+.mm-lhg td.mk {
+  outline: 2px solid #000;
+  outline-offset: -2px;
+}
+.mm-lhg td:first-child,
+.mm-lhg th:first-child {
+  width: 92px;
+}
+.mm-lh-all,
+.mm-lh-day {
+  width: 100%;
+  height: 22px;
+  padding: 0 4px !important;
+  border: 1px solid #c0c0c0 !important;
+  background: #f0f0f0 !important;
+  font-size: 11px;
+}
+.mm-lh-h {
+  font-size: 10px;
+  cursor: pointer;
+}
+.mm-lh-desc {
+  min-height: 18px;
+}
+.mm-lh-sw {
+  display: inline-block;
+  width: 10px;
+  height: 22px;
+  border: 1px solid #888;
+  background: #fff;
+}
+.mm-lh-sw.on {
+  background: #0000ff;
+}
+
+/* phone: dialogs fill the console */
+.compact .mm-dlg .mm-dlg-b {
+  max-height: none;
+}
+.compact .mm-dlg .w-input {
+  height: 32px;
+  font-size: 16px;
+}
+.compact .mm-btn {
+  min-height: 44px;
+}
+.compact .mm-row,
+.compact .mm-nu-r,
+.compact .mm-nu-r3,
+.compact .mm-home2 {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.compact .mm-cols2 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.compact .mm-tabrow {
+  flex-wrap: wrap;
+}
+.compact .mm-tabrow button {
+  height: 36px;
+}
+.compact .mm-lh-wrap {
+  flex-direction: column;
+}
+.compact .mm-page {
+  min-height: 0;
+}

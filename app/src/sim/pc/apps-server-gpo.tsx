@@ -2,10 +2,12 @@
 import { useState, type ReactNode } from 'react'
 import type { Gpo, GpoDrive, GpoLink, GpoState, GpoVal } from '../net'
 import { Act, ListView, Mmc } from './apps-sys'
-import { moveLinkIn, gpoConfigured, gpoLinks, gpoOf, EDITOR_TREE, newGpo, POLICIES, polOf, polStateText, SCRIPT_KINDS, targetLabel, type Opt, type PolDef } from './gpo'
-import { IcFolder, IcMgmt, IcShield } from './icons'
+import { moveLinkIn, gpoLinks, gpoOf, EDITOR_TREE, newGpo, POLICIES, polOf, polStateText, SCRIPT_KINDS, targetLabel, type Opt, type PolDef } from './gpo'
+import { MiAdmPolicy, MiComputer, MiDisk as MiDiskIc, MiDomain, MiFilter as MiFilterIc, MiFolder, MiForest, MiGpmc, MiGpo, MiGroup as MiGroupIc, MiOu, MiPolicyDoc, MiSites, MiUser, MiWizardDoc } from './icons-mmc'
+import { DBtn, Dlg } from './mmc-dlg'
+import './gpo-mmc.css'
 import { adOf, srv, withSrv } from './server'
-import { Btn, Chk, Field, ListBox, OkCancel, Radio, Sel, SvModal, TabbedBody, type Node } from './sv-common'
+import { Btn, Chk, Field, OkCancel, Radio, Sel, SvModal, TabbedBody, type Node } from './sv-common'
 import { useMsg, usePc, type MenuItem, type WinProps } from './ui'
 import { accountsOf, SEC_NODES, SecDialog, SecTable, type SecScope } from './apps-secpol'
 
@@ -34,31 +36,31 @@ export function Gpmc(_p: WinProps) {
 
   if (!domain)
     return (
-      <Mmc title="Zarządzanie zasadami grupy" nodes={[{ id: 'root', label: 'Zarządzanie zasadami grupy', icon: <IcShield size={16} />, depth: 0 }]} cur="root" onNode={() => {}} actions={null}>
+      <Mmc title="Zarządzanie zasadami grupy" nodes={[{ id: 'root', label: 'Zarządzanie zasadami grupy', icon: <MiGpmc />, depth: 0 }]} cur="root" onNode={() => {}} actions={null} actionsPane={false} windowMenu>
         <p className="mmc-empty">Nie można połączyć się z domeną: ten serwer nie jest jeszcze kontrolerem domeny. Podnieś poziom serwera do kontrolera domeny w Menedżerze serwera.</p>
       </Mmc>
     )
 
   const gname = (id: string) => g.gpos.find((x) => x.id === id)?.name ?? id
   const ouKids = (parent: string, depth: number): Node[] =>
-    ad.ous.filter((o) => o.parent === parent).flatMap((o) => [{ id: `ou:${o.name}`, label: o.name, icon: <IcFolder size={14} />, depth }, ...linkNodes(`ou:${o.name}`, depth + 1), ...ouKids(o.name, depth + 1)])
-  const linkNodes = (target: string, depth: number): Node[] => gpoLinks(g, target).map((l) => ({ id: `lk:${target}|${l.gpo}`, label: gname(l.gpo), icon: <IcShield size={14} />, depth }))
+    ad.ous.filter((o) => o.parent === parent).flatMap((o) => [{ id: `ou:${o.name}`, label: o.name, icon: <MiOu />, depth, kids: true }, ...linkNodes(`ou:${o.name}`, depth + 1), ...ouKids(o.name, depth + 1)])
+  const linkNodes = (target: string, depth: number): Node[] => gpoLinks(g, target).map((l) => ({ id: `lk:${target}|${l.gpo}`, label: gname(l.gpo), icon: <MiGpo link />, depth }))
   const nodes: Node[] = [
-    { id: 'root', label: 'Zarządzanie zasadami grupy', icon: <IcShield size={16} />, depth: 0 },
-    { id: 'forest', label: `Las: ${domain}`, icon: <IcMgmt size={14} />, depth: 1 },
-    { id: 'domains', label: 'Domeny', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'dom', label: domain, icon: <IcMgmt size={14} />, depth: 3 },
+    { id: 'root', label: 'Zarządzanie zasadami grupy', icon: <MiGpmc />, depth: 0 },
+    { id: 'forest', label: `Las: ${domain}`, icon: <MiForest />, depth: 1 },
+    { id: 'domains', label: 'Domeny', icon: <MiFolder />, depth: 2 },
+    { id: 'dom', label: domain, icon: <MiDomain />, depth: 3 },
     ...linkNodes('domain', 4),
-    { id: 'ou:Domain Controllers', label: 'Domain Controllers', icon: <IcFolder size={14} />, depth: 4 },
+    { id: 'ou:Domain Controllers', label: 'Domain Controllers', icon: <MiOu />, depth: 4, kids: true },
     ...linkNodes('ou:Domain Controllers', 5),
     ...ouKids('', 4),
-    { id: 'gpos', label: 'Obiekty zasad grupy', icon: <IcFolder size={14} />, depth: 4 },
-    ...g.gpos.map((x) => ({ id: `gpo:${x.id}`, label: x.name, icon: <IcShield size={14} />, depth: 5 })),
-    { id: 'wmi', label: 'Filtry WMI', icon: <IcFolder size={14} />, depth: 4 },
-    { id: 'starter', label: 'Początkowe obiekty zasad grupy', icon: <IcFolder size={14} />, depth: 4 },
-    { id: 'sites', label: 'Witryny', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'gpm', label: 'Modelowanie zasad grupy', icon: <IcFolder size={14} />, depth: 1 },
-    { id: 'gpr', label: 'Wyniki zasad grupy', icon: <IcFolder size={14} />, depth: 1 },
+    { id: 'gpos', label: 'Obiekty zasad grupy', icon: <MiFolder />, depth: 4, closed: true },
+    ...g.gpos.map((x) => ({ id: `gpo:${x.id}`, label: x.name, icon: <MiGpo />, depth: 5 })),
+    { id: 'wmi', label: 'Filtry usługi WMI', icon: <MiFolder />, depth: 4, kids: true, closed: true },
+    { id: 'starter', label: 'Początkowe obiekty zasad grupy', icon: <MiFolder />, depth: 4, kids: true, closed: true },
+    { id: 'sites', label: 'Lokacje', icon: <MiSites />, depth: 2, kids: true, closed: true },
+    { id: 'gpm', label: 'Modelowanie zasad grupy', icon: <MiWizardDoc />, depth: 1 },
+    { id: 'gpr', label: 'Wyniki zasad grupy', icon: <MiPolicyDoc />, depth: 1 },
   ]
 
   const isCont = node === 'dom' || node.startsWith('ou:')
@@ -100,20 +102,70 @@ export function Gpmc(_p: WinProps) {
     const l = g.links.find((x) => x.target === t && x.gpo === id)!
     return [
       { label: 'Edytuj...', bold: true, onClick: () => edit(id) },
-      { label: `${l.enforced ? '✓ ' : ''}Wymuszone`, onClick: () => patchLink(t, id, (x) => ({ ...x, enforced: !x.enforced })) },
-      { label: `${l.enabled ? '✓ ' : ''}Link włączony`, onClick: () => patchLink(t, id, (x) => ({ ...x, enabled: !x.enabled })) },
+      { label: 'Wymuszone', icon: l.enforced ? '✓' : undefined, onClick: () => patchLink(t, id, (x) => ({ ...x, enforced: !x.enforced })) },
+      { label: 'Link włączony', icon: l.enabled ? '✓' : undefined, onClick: () => patchLink(t, id, (x) => ({ ...x, enabled: !x.enabled })) },
+      { label: 'Zapisz raport...', onClick: () => {} },
+      { sep: true },
+      { label: 'Widok', sub: [{ label: 'Nowe okno z tego miejsca', onClick: () => {} }] },
+      { label: 'Nowe okno z tego miejsca', onClick: () => {} },
       { sep: true },
       { label: 'Usuń', onClick: () => void delLink(t, id) },
+      { label: 'Zmień nazwę', disabled: true },
+      { label: 'Odśwież', onClick: () => {} },
+      { sep: true },
+      { label: 'Pomoc', onClick: () => {} },
     ]
   }
   const contMenu: MenuItem[] = [
     { label: 'Utwórz obiekt zasad grupy w tej domenie i umieść tu link...', onClick: () => setDlg({ k: 'new', target }) },
     { label: 'Połącz z istniejącym obiektem zasad grupy...', onClick: () => setDlg({ k: 'link', target }) },
+    { label: 'Zablokuj dziedziczenie', onClick: () => {} },
+    { label: 'Aktualizacja zasad grupy...', onClick: gpUpdate },
     { sep: true },
-    { label: 'Zablokuj dziedziczenie', disabled: true },
-    { label: 'Aktualizacja usługi Zasady grupy...', onClick: gpUpdate },
+    { label: 'Kreator modelowania zasad grupy...', onClick: () => {} },
+    { label: 'Nowa jednostka organizacyjna', disabled: true },
+    { sep: true },
+    { label: 'Widok', sub: [{ label: 'Nowe okno z tego miejsca', onClick: () => {} }] },
+    { label: 'Nowe okno z tego miejsca', onClick: () => {} },
+    { sep: true },
+    { label: 'Usuń', disabled: true },
+    { label: 'Zmień nazwę', disabled: true },
+    { label: 'Odśwież', onClick: () => {} },
+    { sep: true },
+    { label: 'Właściwości', onClick: () => {} },
+    { sep: true },
+    { label: 'Pomoc', onClick: () => {} },
   ]
-  const gpoMenu = (x: Gpo): MenuItem[] => [{ label: 'Edytuj...', bold: true, onClick: () => edit(x.id) }, { sep: true }, { label: 'Usuń', onClick: () => void delGpo(x) }]
+  const gpoMenu = (x: Gpo): MenuItem[] => [
+    { label: 'Edytuj...', bold: true, onClick: () => edit(x.id) },
+    { label: 'Stan obiektu GPO', sub: [{ label: 'Włączone', icon: '•', onClick: () => {} }, { label: 'Ustawienia konfiguracji użytkownika wyłączone', onClick: () => {} }, { label: 'Ustawienia konfiguracji komputera wyłączone', onClick: () => {} }, { label: 'Wszystkie ustawienia wyłączone', onClick: () => {} }] },
+    { sep: true },
+    { label: 'Utwórz kopię zapasową...', onClick: () => {} },
+    { label: 'Przywróć z kopii zapasowej...', disabled: true },
+    { label: 'Importuj ustawienia...', onClick: () => {} },
+    { label: 'Zapisz raport...', onClick: () => {} },
+    { sep: true },
+    { label: 'Widok', sub: [{ label: 'Nowe okno z tego miejsca', onClick: () => {} }] },
+    { label: 'Nowe okno z tego miejsca', onClick: () => {} },
+    { sep: true },
+    { label: 'Kopiuj', onClick: () => {} },
+    { label: 'Usuń', onClick: () => void delGpo(x) },
+    { label: 'Zmień nazwę', disabled: true },
+    { label: 'Odśwież', onClick: () => {} },
+    { sep: true },
+    { label: 'Pomoc', onClick: () => {} },
+  ]
+  const nodeMenu = (id: string): MenuItem[] => {
+    if (id === 'dom' || id.startsWith('ou:')) return contMenu
+    if (id.startsWith('lk:')) return linkMenu(id.slice(3).split('|')[0], id.slice(3).split('|')[1])
+    if (id.startsWith('gpo:')) {
+      const x = g.gpos.find((y) => y.id === id.slice(4))
+      return x ? gpoMenu(x) : []
+    }
+    if (id === 'gpos') return [{ label: 'Nowy', onClick: () => setDlg({ k: 'new' }) }, { label: 'Utwórz kopię zapasową wszystkich...', onClick: () => {} }, { label: 'Zarządzaj kopiami zapasowymi...', onClick: () => {} }, { label: 'Otwórz edytor tabeli migracji', onClick: () => {} }, { sep: true }, { label: 'Widok', sub: [{ label: 'Nowe okno z tego miejsca', onClick: () => {} }] }, { label: 'Odśwież', onClick: () => {} }, { sep: true }, { label: 'Pomoc', onClick: () => {} }]
+    return [{ label: 'Odśwież', onClick: () => {} }, { sep: true }, { label: 'Pomoc', onClick: () => {} }]
+  }
+  const head = (t: string) => <div className="gp-head">{t}</div>
 
   const actions = (
     <>
@@ -151,36 +203,67 @@ export function Gpmc(_p: WinProps) {
     const links = gpoLinks(g, target)
     return (
       <div className="mm-col">
-        {tabs(['Połączone obiekty zasad grupy', 'Dziedziczenie zasad grupy', 'Delegowanie'])}
-        {tab === 0 && sel?.startsWith('l:') && (
-          <div className="sv-btnrow gp-order" aria-label="Kolejność łączy">
-            <Btn onClick={() => moveLink(target, sel.slice(2), 'top')}>⤒ Przenieś łącze na górę</Btn>
-            <Btn onClick={() => moveLink(target, sel.slice(2), 'up')}>↑ Przenieś łącze w górę</Btn>
-            <Btn onClick={() => moveLink(target, sel.slice(2), 'down')}>↓ Przenieś łącze w dół</Btn>
-            <Btn onClick={() => moveLink(target, sel.slice(2), 'bottom')}>⤓ Przenieś łącze na dół</Btn>
-          </div>
-        )}
+        {head(node === 'dom' ? domain : node.slice(3))}
+        {tabs(['Powiązane obiekty zasad grupy', 'Dziedziczenie zasad grupy', 'Delegowanie'])}
         {tab === 0 && (
-          <ListView
-            cols={['Kolejność łączy', 'Obiekt zasad grupy', 'Wymuszone', 'Link włączony', 'Stan GPO', 'Filtr WMI', 'Zmodyfikowano', 'Domena']}
-            rows={links.map((l, i) => ({ key: `l:${l.gpo}`, icon: <IcShield size={16} />, cells: [String(i + 1), gname(l.gpo), l.enforced ? 'Tak' : 'Nie', l.enabled ? 'Tak' : 'Nie', 'Włączone', 'Brak', g.gpos.find((x) => x.id === l.gpo)?.created ?? '', domain], menu: linkMenu(target, l.gpo) }))}
-            sel={sel}
-            onSel={setSel}
-            onOpen={(k) => edit(k.slice(2))}
-            onBlankMenu={contMenu}
-          />
+          <div className="gp-linked">
+            <div className="gp-arrows" aria-label="Kolejność łączy">
+              {(
+                [
+                  ['top', 'Przenieś łącze na górę', 'M2 1.5h10M7 3.5l-5 5h3v4h4v-4h3z'],
+                  ['up', 'Przenieś łącze w górę', 'M7 2l-5 5h3v5h4V7h3z'],
+                  ['down', 'Przenieś łącze w dół', 'M7 12l-5-5h3V2h4v5h3z'],
+                  ['bottom', 'Przenieś łącze na dół', 'M2 12.5h10M7 10.5l-5-5h3v-4h4v4h3z'],
+                ] as const
+              ).map(([k, t, d]) => (
+                <button key={k} className="mmc-tbtn" title={t} aria-label={t} disabled={!sel?.startsWith('l:')} onClick={() => sel && moveLink(target, sel.slice(2), k)}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                    <path d={d} fill="#9fb4cc" stroke="#4f6b8a" strokeWidth=".8" />
+                  </svg>
+                </button>
+              ))}
+            </div>
+            <ListView
+              cols={['Kolejność linków', 'Obiekt zasad grupy', 'Wymuszone', 'Link włączony', 'Stan GPO', 'Filtr WMI', 'Zmodyfikowano', 'Domena']}
+              widths={[100, 190, 80, 90, 80, 70, 110, 120]}
+              sortable={false}
+              rows={links.map((l, i) => ({ key: `l:${l.gpo}`, icon: <MiGpo link />, cells: [String(i + 1), gname(l.gpo), l.enforced ? 'Tak' : 'Nie', l.enabled ? 'Tak' : 'Nie', 'Włączone', 'Brak', g.gpos.find((x) => x.id === l.gpo)?.created ?? '', domain], menu: linkMenu(target, l.gpo) }))}
+              sel={sel}
+              onSel={setSel}
+              onOpen={(k) => edit(k.slice(2))}
+              onBlankMenu={contMenu}
+              empty=""
+            />
+          </div>
         )}
         {tab === 1 && (
           <ListView
             cols={['Pierwszeństwo', 'Obiekt zasad grupy', 'Lokalizacja', 'Stan GPO']}
-            rows={[...chain(target)].reverse().flatMap((t) => gpoLinks(g, t).filter((l) => l.enabled).map((l) => ({ ...l, t }))).map((l, i) => ({ key: `i:${i}`, icon: <IcShield size={16} />, cells: [String(i + 1), gname(l.gpo), targetLabel(l.t, domain), 'Włączone'], menu: [] }))}
+            rows={[...chain(target)].reverse().flatMap((t) => gpoLinks(g, t).filter((l) => l.enabled).map((l) => ({ ...l, t }))).map((l, i) => ({ key: `i:${i}`, icon: <MiGpo link />, cells: [String(i + 1), gname(l.gpo), targetLabel(l.t, domain), 'Włączone'], menu: [] }))}
             sel={sel}
             onSel={setSel}
             onOpen={() => {}}
             onBlankMenu={[]}
           />
         )}
-        {tab === 2 && <p className="mmc-empty">Uprawnienia do łączenia obiektów GPO z tym kontenerem mają: Administratorzy domeny, Administratorzy przedsiębiorstwa, Administratorzy.</p>}
+        {tab === 2 && (
+          <div className="mm-pane">
+            <p>Następujące grupy i użytkownicy mają określone uprawnienia do tego kontenera:</p>
+            <ListView
+              cols={['Nazwa', 'Ustawienie', 'Dziedziczone z']}
+              widths={[220, 200, 120]}
+              rows={[
+                ['Administratorzy domeny', 'Łączenie obiektów GPO', 'Nie'],
+                ['Administratorzy przedsiębiorstwa', 'Łączenie obiektów GPO', 'Nie'],
+                ['SYSTEM', 'Łączenie obiektów GPO', 'Nie'],
+              ].map((c) => ({ key: c[0], icon: <MiGroupIc />, cells: c, menu: [] }))}
+              sel={null}
+              onSel={() => {}}
+              onOpen={() => {}}
+              onBlankMenu={[]}
+            />
+          </div>
+        )}
       </div>
     )
   }
@@ -188,108 +271,127 @@ export function Gpmc(_p: WinProps) {
     const all = g.links.filter((l) => l.gpo === x.id)
     return (
       <div className="mm-col">
-        <h3 className="mm-pane" style={{ flex: 'none', paddingBottom: 0 }}>
-          {x.name}
-        </h3>
+        {head(x.name)}
         {tabs(['Zakres', 'Szczegóły', 'Ustawienia', 'Delegowanie'])}
-        <div className="mm-pane">
+        <div className="mm-pane gp-scope">
           {tab === 0 && (
             <>
-              <p>
-                <b>Łącza</b>
-              </p>
-              <p>Następujące lokacje, domeny i jednostki organizacyjne są połączone z tym obiektem GPO:</p>
-              <table className="fw-table">
-                <thead>
-                  <tr>
-                    <th>Lokalizacja</th>
-                    <th>Wymuszone</th>
-                    <th>Link włączony</th>
-                    <th>Ścieżka</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {all.map((l) => (
-                    <tr key={l.target}>
-                      <td>{targetLabel(l.target, domain)}</td>
-                      <td>{l.enforced ? 'Tak' : 'Nie'}</td>
-                      <td>{l.enabled ? 'Tak' : 'Nie'}</td>
-                      <td>{l.target === 'domain' ? domain : `${domain}/${l.target.slice(3)}`}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p>
-                <b>Filtrowanie zabezpieczeń</b>
-              </p>
-              <p>Ustawienia tego obiektu GPO mogą być stosowane tylko do następujących grup, użytkowników i komputerów:</p>
-              <ListBox items={x.filter} sel={sel} onSel={setSel} height={70} />
-              <div className="sv-fillrow" style={{ margin: '6px 0' }}>
-                <Btn onClick={() => setDlg({ k: 'filter', id: x.id })}>Dodaj...</Btn>
-                <Btn disabled={!sel || !x.filter.includes(sel)} onClick={() => (patch(x.id, (y) => ({ ...y, filter: y.filter.filter((f) => f !== sel) })), setSel(null))}>
-                  Usuń
-                </Btn>
-                <Btn disabled>Właściwości</Btn>
+              <h4>Łącza</h4>
+              <div className="gp-inl">
+                <span>Wyświetlaj łącza w tej lokalizacji:</span>
+                <select className="w-input" value={domain} onChange={() => {}} aria-label="Lokalizacja">
+                  <option>{domain}</option>
+                </select>
               </div>
-              <p>
-                <b>Filtr WMI</b>
-              </p>
-              <p>Ten obiekt GPO jest połączony z następującym filtrem WMI: &lt;brak&gt;</p>
+              <p>Następujące lokacje, domeny i jednostki organizacyjne są połączone z tym obiektem GPO:</p>
+              <div className="gp-box">
+                <ListView
+                  cols={['Lokalizacja', 'Wymuszone', 'Link włączony', 'Ścieżka']}
+                  widths={[180, 80, 90, 200]}
+                  rows={all.map((l) => ({ key: `sl:${l.target}`, icon: l.target === 'domain' ? <MiDomain /> : <MiOu />, cells: [targetLabel(l.target, domain), l.enforced ? 'Tak' : 'Nie', l.enabled ? 'Tak' : 'Nie', l.target === 'domain' ? domain : `${domain}/${l.target.slice(3)}`], menu: linkMenu(l.target, x.id) }))}
+                  sel={null}
+                  onSel={() => {}}
+                  onOpen={(k) => go(k.slice(3) === 'domain' ? 'dom' : k.slice(3))}
+                  onBlankMenu={[]}
+                  empty=""
+                />
+              </div>
+              <h4>Filtrowanie zabezpieczeń</h4>
+              <p>Ustawienia tego obiektu GPO mogą być stosowane tylko do następujących grup, użytkowników i komputerów:</p>
+              <div className="gp-box small">
+                <ListView cols={['Nazwa']} widths={[360]} rows={x.filter.map((f) => ({ key: f, icon: /Użytkownicy uwierzytelnieni|grup|Administrator|domeny|Komputery/i.test(f) || ad.groups.some((gg) => gg.name === f) ? <MiGroupIc /> : <MiUser />, cells: [f], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={[]} empty="" />
+              </div>
+              <div className="mm-btnrow">
+                <DBtn onClick={() => setDlg({ k: 'filter', id: x.id })}>Dodaj...</DBtn>
+                <DBtn disabled={!sel || !x.filter.includes(sel)} onClick={() => (patch(x.id, (y) => ({ ...y, filter: y.filter.filter((f) => f !== sel) })), setSel(null))}>
+                  Usuń
+                </DBtn>
+                <DBtn disabled>Właściwości</DBtn>
+              </div>
+              <h4>Filtrowanie usługi WMI</h4>
+              <p>Ten obiekt GPO jest połączony z następującym filtrem usługi WMI:</p>
+              <div className="gp-inl">
+                <select className="w-input" value="<brak>" onChange={() => {}} aria-label="Filtr WMI">
+                  <option>&lt;brak&gt;</option>
+                </select>
+                <DBtn disabled>Otwórz</DBtn>
+              </div>
             </>
           )}
           {tab === 1 && (
-            <table className="fw-table">
-              <tbody>
-                {[
-                  ['Domena', domain],
-                  ['Właściciel', 'Administratorzy domeny (' + (v.domain?.netbios ?? '') + '\\Administratorzy domeny)'],
-                  ['Utworzono', x.created],
-                  ['Zmodyfikowano', x.created],
-                  ['Wersje użytkownika', '0 (usługa AD), 0 (usługa SYSVOL)'],
-                  ['Wersje komputera', `${gpoConfigured(x)} (usługa AD), ${gpoConfigured(x)} (usługa SYSVOL)`],
-                  ['Unikatowy identyfikator', x.id],
-                  ['Stan obiektu GPO', 'Włączone'],
-                ].map(([a, b]) => (
-                  <tr key={a}>
-                    <td>{a}</td>
-                    <td>{b}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="gp-details">
+              {[
+                ['Domena:', domain],
+                ['Właściciel:', `${v.domain?.netbios ?? ''}\\Administratorzy domeny`],
+                ['Utworzono:', x.created],
+                ['Zmodyfikowano:', x.created],
+                ['Wersja użytkownika:', `${x.drives.length + Object.keys(x.settings).filter((k) => polOf(k)?.node.startsWith('u')).length} (usługa AD), ${x.drives.length + Object.keys(x.settings).filter((k) => polOf(k)?.node.startsWith('u')).length} (folder Sysvol)`],
+                ['Wersja komputera:', `${Object.keys(x.settings).filter((k) => polOf(k)?.node.startsWith('c')).length} (usługa AD), ${Object.keys(x.settings).filter((k) => polOf(k)?.node.startsWith('c')).length} (folder Sysvol)`],
+                ['Unikatowy identyfikator:', `{${x.id.toUpperCase()}}`],
+              ].map(([a, b]) => (
+                <div key={a}>
+                  <span>{a}</span>
+                  <span>{b}</span>
+                </div>
+              ))}
+              <div>
+                <span>Stan obiektu GPO:</span>
+                <select className="w-input" value="Włączone" onChange={() => {}} aria-label="Stan obiektu GPO">
+                  <option>Włączone</option>
+                  <option>Ustawienia konfiguracji użytkownika wyłączone</option>
+                  <option>Ustawienia konfiguracji komputera wyłączone</option>
+                  <option>Wszystkie ustawienia wyłączone</option>
+                </select>
+              </div>
+              <div>
+                <span>Komentarz:</span>
+                <span />
+              </div>
+            </div>
           )}
-          {tab === 2 &&
-            (gpoConfigured(x) === 0 ? (
-              <p>Ten obiekt GPO nie zawiera skonfigurowanych ustawień.</p>
-            ) : (
-              <ul>
-                {Object.entries(x.settings).map(([id, val]) => (
-                  <li key={id}>
-                    {polOf(id).node.startsWith('c') ? 'Konfiguracja komputera' : 'Konfiguracja użytkownika'} — {polOf(id).name}: <b>{polStateText(polOf(id), val)}</b>
-                    {val.v?.path ? ` (${val.v.path})` : ''}
-                  </li>
-                ))}
-                {x.drives.map((d, i) => (
-                  <li key={i}>
-                    Konfiguracja użytkownika — Preferencje — Mapowania dysków: <b>{d.letter}: {d.path}</b>
-                  </li>
-                ))}
-              </ul>
-            ))}
-          {tab === 3 && <p>Uprawnienia: Użytkownicy uwierzytelnieni — Odczyt (z filtrowaniem zabezpieczeń); Administratorzy domeny — Edytowanie, usuwanie, modyfikowanie zabezpieczeń.</p>}
+          {tab === 2 && <GpoReport x={x} domain={domain} />}
+          {tab === 3 && (
+            <>
+              <p>Następujące grupy i użytkownicy mają określone uprawnienia do tego obiektu GPO</p>
+              <div className="gp-box">
+                <ListView
+                  cols={['Nazwa', 'Dozwolone uprawnienia', 'Dziedziczone']}
+                  widths={[220, 260, 90]}
+                  rows={[
+                    ['Administratorzy domeny', 'Edytowanie ustawień, usuwanie, modyfikowanie zabezpieczeń', 'Nie'],
+                    ['Administratorzy przedsiębiorstwa', 'Edytowanie ustawień, usuwanie, modyfikowanie zabezpieczeń', 'Nie'],
+                    ['ENTERPRISE DOMAIN CONTROLLERS', 'Odczyt', 'Nie'],
+                    ['SYSTEM', 'Edytowanie ustawień, usuwanie, modyfikowanie zabezpieczeń', 'Nie'],
+                    ['Użytkownicy uwierzytelnieni', 'Odczyt (z filtrowania zabezpieczeń)', 'Nie'],
+                  ].map((c) => ({ key: c[0], icon: <MiGroupIc />, cells: c, menu: [] }))}
+                  sel={null}
+                  onSel={() => {}}
+                  onOpen={() => {}}
+                  onBlankMenu={[]}
+                />
+              </div>
+              <div className="mm-btnrow">
+                <DBtn>Dodaj...</DBtn>
+                <DBtn disabled>Usuń</DBtn>
+                <DBtn disabled>Właściwości</DBtn>
+                <span className="mm-flex" />
+                <DBtn>Zaawansowane</DBtn>
+              </div>
+            </>
+          )}
         </div>
       </div>
     )
   }
 
   return (
-    <Mmc title="Zarządzanie zasadami grupy" nodes={nodes} cur={node} onNode={go} actions={actions}>
+    <Mmc title="Zarządzanie zasadami grupy" nodes={nodes} cur={node} onNode={go} actions={actions} actionsPane={false} windowMenu nodeMenu={nodeMenu} onProps={() => {}} onDelete={lk ? () => void delLink(lk.target, lk.gpo) : cur ? () => void delGpo(cur) : undefined}>
       {isCont && contView()}
       {cur && gpoView(cur)}
       {node === 'gpos' && (
         <ListView
           cols={['Nazwa', 'Stan GPO', 'Zmodyfikowano', 'Właściciel']}
-          rows={g.gpos.map((x) => ({ key: `gpo:${x.id}`, icon: <IcShield size={16} />, cells: [x.name, 'Włączone', x.created, 'Administratorzy domeny'], menu: gpoMenu(x) }))}
+          rows={g.gpos.map((x) => ({ key: `gpo:${x.id}`, icon: <MiGpo />, cells: [x.name, 'Włączone', x.created, 'Administratorzy domeny'], menu: gpoMenu(x) }))}
           sel={sel}
           onSel={setSel}
           onOpen={(k) => go(k)}
@@ -297,7 +399,7 @@ export function Gpmc(_p: WinProps) {
         />
       )}
       {(node === 'root' || node === 'forest' || node === 'domains') && (
-        <ListView cols={['Nazwa']} rows={(node === 'root' ? [`Las: ${domain}`] : node === 'forest' ? ['Domeny', 'Witryny'] : [domain]).map((n) => ({ key: n, icon: <IcFolder size={16} />, cells: [n], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => go(node === 'root' ? 'forest' : node === 'forest' ? 'domains' : 'dom')} onBlankMenu={[]} />
+        <ListView cols={['Nazwa']} rows={(node === 'root' ? [`Las: ${domain}`] : node === 'forest' ? ['Domeny', 'Lokacje'] : [domain]).map((n) => ({ key: n, icon: node === 'root' ? <MiForest /> : node === 'forest' ? <MiFolder /> : <MiDomain />, cells: [n], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => go(node === 'root' ? 'forest' : node === 'forest' ? 'domains' : 'dom')} onBlankMenu={[]} />
       )}
       {['sites', 'wmi', 'starter', 'gpm', 'gpr'].includes(node) && <p className="mmc-empty">Nie ma żadnych elementów do pokazania w tym widoku.</p>}
       {dlg?.k === 'new' && <NewGpoDlg domain={domain} names={g.gpos.map((x) => x.name)} where={dlg.target ? targetLabel(dlg.target, domain) : ''} onClose={() => setDlg(null)} onOk={(n) => createHere(n, dlg.target)} />}
@@ -365,6 +467,111 @@ function AddFilter({ ad, onClose, onOk }: { ad: ReturnType<typeof adOf>; onClose
   )
 }
 
+/** „Ustawienia” tab: the HTML report of the GPO, sections that can be hidden */
+function GpoReport({ x, domain }: { x: Gpo; domain: string }) {
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const sec = (id: string, title: string, body: ReactNode, cls = '') => (
+    <div className={`gr-sec ${cls}`} key={id}>
+      <div className="gr-h">
+        <span>{title}</span>
+        <button className="gr-link" onClick={() => setHidden((h) => (h.has(id) ? new Set([...h].filter((y) => y !== id)) : new Set([...h, id])))}>
+          {hidden.has(id) ? 'pokaż' : 'ukryj'}
+        </button>
+      </div>
+      {!hidden.has(id) && <div className="gr-b">{body}</div>}
+    </div>
+  )
+  const part = (pfx: 'c' | 'u') => {
+    const items = Object.entries(x.settings).filter(([id]) => polOf(id)?.node.startsWith(pfx))
+    const drives = pfx === 'u' ? x.drives : []
+    if (!items.length && !drives.length) return <p className="gr-none">Brak zdefiniowanych ustawień.</p>
+    const groups = new Map<string, [string, GpoVal][]>()
+    for (const it of items) {
+      const n = polOf(it[0]).node
+      const key = polOf(it[0]).sec ? 'Ustawienia systemu Windows/Ustawienia zabezpieczeń' : `Szablony administracyjne/${EDITOR_TREE.find((t) => t.id === n)?.label ?? ''}`
+      groups.set(key, [...(groups.get(key) ?? []), it])
+    }
+    return (
+      <>
+        {sec(`${pfx}-z`, 'Zasady', (
+          <>
+            {[...groups].map(([k, list]) =>
+              sec(`${pfx}-${k}`, k, (
+                <table className="gr-t">
+                  <thead>
+                    <tr>
+                      <th>Zasady</th>
+                      <th>Ustawienie</th>
+                      <th>Komentarz</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map(([id, val]) => (
+                      <tr key={id}>
+                        <td className="gr-pol">{polOf(id).name}</td>
+                        <td>
+                          {polStateText(polOf(id), val)}
+                          {val.v?.path ? ` (${val.v.path})` : ''}
+                        </td>
+                        <td />
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ), 'sub'),
+            )}
+          </>
+        ), 'lvl')}
+        {drives.length > 0 &&
+          sec(`${pfx}-p`, 'Preferencje', (
+            <table className="gr-t">
+              <tbody>
+                {drives.map((d, i) => (
+                  <tr key={i}>
+                    <td className="gr-pol">Mapowania dysków — {d.letter}:</td>
+                    <td>{d.path}</td>
+                    <td>{d.label}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ), 'lvl')}
+      </>
+    )
+  }
+  return (
+    <div className="gr">
+      <div className="gr-title">{x.name}</div>
+      <div className="gr-sub">Dane zebrane: {new Date().toLocaleString('pl-PL')}</div>
+      {sec('gen', 'Ogólne', (
+        <table className="gr-t">
+          <tbody>
+            <tr>
+              <td>Domena</td>
+              <td>{domain}</td>
+            </tr>
+            <tr>
+              <td>Utworzono</td>
+              <td>{x.created}</td>
+            </tr>
+            <tr>
+              <td>Stan obiektu GPO</td>
+              <td>Włączone</td>
+            </tr>
+          </tbody>
+        </table>
+      ))}
+      {sec('links', 'Łącza', (
+        <p className="gr-none">Lokalizacja, wymuszone i stan łączy — zobacz kartę Zakres.</p>
+      ))}
+      {sec('filt', 'Filtrowanie zabezpieczeń', <p className="gr-none">{x.filter.join(', ')}</p>)}
+      {sec('deleg', 'Delegacja', <p className="gr-none">Administratorzy domeny, Administratorzy przedsiębiorstwa, SYSTEM — edytowanie ustawień, usuwanie, modyfikowanie zabezpieczeń</p>)}
+      {sec('comp', 'Konfiguracja komputera (włączone)', part('c'), 'cfg')}
+      {sec('user', 'Konfiguracja użytkownika (włączone)', part('u'), 'cfg')}
+    </div>
+  )
+}
+
 // =============================================================== Edytor zarządzania zasadami grupy
 type EDlg = { k: 'pol'; id: string } | { k: 'script'; node: string; kind: string } | { k: 'drive'; edit?: number }
 
@@ -373,9 +580,10 @@ export function GpEditor({ arg }: WinProps) {
   const st = api.state
   const gpo = g.gpos.find((x) => x.id === arg)
   const domain = srv(st).domain?.name ?? ''
-  const [node, setNode] = useState('c.pw')
+  const [node, setNode] = useState('root')
   const [sel, setSel] = useState<string | null>(null)
   const [dlg, setDlg] = useState<EDlg | null>(null)
+  const [view, setView] = useState<'ext' | 'std'>('ext')
   const [msg] = useMsg()
   if (!gpo) return <p className="mmc-empty">Obiekt zasad grupy nie istnieje (został usunięty).</p>
   const set = (id: string, val: GpoVal | null) =>
@@ -385,7 +593,12 @@ export function GpEditor({ arg }: WinProps) {
       else delete s[id]
       return { ...x, settings: s }
     })
-  const nodes: Node[] = [{ id: 'root', label: `${gpo.name} [${st.hostname.toUpperCase()}.${domain.toUpperCase()}] Zasady`, icon: <IcShield size={16} />, depth: 0 }, ...EDITOR_TREE.map((t) => ({ id: t.id, label: t.label, icon: <IcFolder size={14} />, depth: t.depth }))]
+  const iconOf = (id: string) => (id === 'c' ? <MiComputer /> : id === 'u' ? <MiUser /> : <MiFolder />)
+  const hasKids = (k: number) => k + 1 < EDITOR_TREE.length && EDITOR_TREE[k + 1].depth > EDITOR_TREE[k].depth
+  const nodes: Node[] = [
+    { id: 'root', label: `Zasady ${gpo.name} [${st.hostname.toUpperCase()}.${domain.toUpperCase()}]`, icon: <MiGpo />, depth: 0 },
+    ...EDITOR_TREE.map((t, k) => ({ id: t.id, label: t.label, icon: iconOf(t.id), depth: t.depth, closed: hasKids(k) && t.depth >= 2 })),
+  ]
   const tn = EDITOR_TREE.find((t) => t.id === node)
   const pols = POLICIES.filter((p) => p.node === node)
   const secNode = SEC_NODES.includes(node)
@@ -394,8 +607,17 @@ export function GpEditor({ arg }: WinProps) {
   const selPol = sel && POLICIES.find((p) => p.id === sel)
   const addDrive = (d: GpoDrive) => patch(gpo.id, (x) => ({ ...x, drives: [...x.drives, d] }))
   const delDrive = (i: number) => patch(gpo.id, (x) => ({ ...x, drives: x.drives.filter((_, j) => j !== i) }))
-  const newMenu: MenuItem[] = [{ label: 'Nowy ▸ Zamapowany dysk', onClick: () => setDlg({ k: 'drive' }) }]
+  const newMenu: MenuItem[] = [{ label: 'Nowy', sub: [{ label: 'Zamapowany dysk', onClick: () => setDlg({ k: 'drive' }) }] }, { sep: true }, { label: 'Widok', sub: [{ label: 'Szczegóły', onClick: () => {} }] }, { label: 'Odśwież', onClick: () => {} }, { sep: true }, { label: 'Pomoc', onClick: () => {} }]
   const polCell = (p: PolDef) => polStateText(p, gpo.settings[p.id])
+  // children of the current node (folders listed in the right pane)
+  const idx = node === 'root' ? -1 : EDITOR_TREE.findIndex((t) => t.id === node)
+  const kids = (() => {
+    const base = idx < 0 ? 0 : EDITOR_TREE[idx].depth
+    const out: typeof EDITOR_TREE = []
+    for (let k = idx + 1; k < EDITOR_TREE.length && (idx < 0 || EDITOR_TREE[k].depth > base); k++) if (EDITOR_TREE[k].depth === (idx < 0 ? 1 : base + 1)) out.push(EDITOR_TREE[k])
+    return out
+  })()
+  const nodeLabel = node === 'root' ? nodes[0].label : tn?.label ?? ''
 
   const actions = (
     <>
@@ -405,11 +627,25 @@ export function GpEditor({ arg }: WinProps) {
       {selPol && (
         <>
           <div className="mmc-act-g sel">{selPol.name}</div>
-          <Act onClick={() => setDlg({ k: 'pol', id: selPol.id })}>Edytuj ustawienie zasad</Act>
+          <Act onClick={() => setDlg({ k: 'pol', id: selPol.id })}>Edytuj</Act>
         </>
       )}
     </>
   )
+  const polMenu = (p: PolDef): MenuItem[] => [{ label: 'Edytuj', bold: true, onClick: () => setDlg({ k: 'pol', id: p.id }) }, { label: 'Filtruj włączone', disabled: true }, { label: 'Opcje filtru...', onClick: () => {} }, { sep: true }, { label: 'Wszystkie zadania', sub: [{ label: 'Edytuj', onClick: () => setDlg({ k: 'pol', id: p.id }) }] }, { sep: true }, { label: 'Pomoc', onClick: () => {} }]
+  const folderList = (
+    <ListView
+      cols={['Nazwa']}
+      widths={[420]}
+      rows={(node === 'root' ? EDITOR_TREE.filter((t) => t.depth === 1) : kids).map((k) => ({ key: k.id, icon: iconOf(k.id), cells: [k.label], menu: [] }))}
+      sel={sel}
+      onSel={setSel}
+      onOpen={(k) => (setNode(k), setSel(null))}
+      onBlankMenu={[]}
+      empty="Brak elementów do wyświetlenia w tym widoku."
+    />
+  )
+  const status = pols.length && !secNode ? `Liczba ustawień: ${pols.length}` : secNode ? '' : ''
   return (
     <Mmc
       title="Edytor zarządzania zasadami grupy"
@@ -420,49 +656,114 @@ export function GpEditor({ arg }: WinProps) {
         setSel(null)
       }}
       actions={actions}
+      actionsPane={false}
+      status={status}
+      tools={[{ icon: <MiFilterIc />, title: 'Opcje filtru', onClick: () => {} }]}
+      onProps={selPol ? () => setDlg({ k: 'pol', id: selPol.id }) : undefined}
     >
-      <div className="mm-col">
+      <div className="mm-col gpe">
         {secNode && (
           <div style={{ flex: 1, minHeight: 0 }}>
             <SecTable node={node} scope={secScope} sel={sel} onSel={setSel} onOpen={(k) => setDlg({ k: 'pol', id: k })} />
           </div>
         )}
         {pols.length > 0 && !secNode && (
-          <>
-            <div style={{ flex: 1, minHeight: 0 }}>
+          <div className="gpe-main">
+            {view === 'ext' && (
+              <div className="gpe-desc">
+                <div className="gpe-desc-h">
+                  <MiFolder /> {nodeLabel}
+                </div>
+                {selPol ? (
+                  <>
+                    <b>{selPol.name}</b>
+                    {selPol.supported && (
+                      <p>
+                        <b>Wymagania:</b>
+                        <br />
+                        {selPol.supported}
+                      </p>
+                    )}
+                    <p>
+                      <b>Opis:</b>
+                      <br />
+                      {selPol.desc}
+                    </p>
+                  </>
+                ) : (
+                  <p>Zaznacz element, aby wyświetlić jego opis.</p>
+                )}
+              </div>
+            )}
+            <div className="gpe-list">
               <ListView
                 cols={['Ustawienie', 'Stan', 'Komentarz']}
-                rows={pols.map((p) => ({ key: p.id, icon: <IcMgmt size={16} />, cells: [p.name, polCell(p), ''], menu: [{ label: 'Edytuj', bold: true, onClick: () => setDlg({ k: 'pol', id: p.id }) }] }))}
+                widths={[340, 120, 100]}
+                rows={pols.map((p) => ({ key: p.id, icon: <MiAdmPolicy />, cells: [p.name, polCell(p), 'Nie'], menu: polMenu(p) }))}
                 sel={sel}
                 onSel={setSel}
                 onOpen={(k) => setDlg({ k: 'pol', id: k })}
                 onBlankMenu={[]}
               />
             </div>
-            <div className="mm-desc">{selPol ? `${selPol.name}\n\n${selPol.desc}` : 'Zaznacz element, aby wyświetlić jego opis.'}</div>
-          </>
+          </div>
         )}
         {scriptKinds && (
-          <ListView
-            cols={['Nazwa', 'Liczba skryptów']}
-            rows={scriptKinds.map(([k, l]) => ({ key: k, icon: <IcMgmt size={16} />, cells: [l, String(gpo.scripts[k]?.length ?? 0)], menu: [{ label: 'Właściwości', bold: true, onClick: () => setDlg({ k: 'script', node, kind: k }) }] }))}
-            sel={sel}
-            onSel={setSel}
-            onOpen={(k) => setDlg({ k: 'script', node, kind: k })}
-            onBlankMenu={[]}
-          />
+          <div className="gpe-main">
+            {view === 'ext' && (
+              <div className="gpe-desc">
+                <div className="gpe-desc-h">
+                  <MiFolder /> {nodeLabel}
+                </div>
+                <p>
+                  {sel ? (
+                    <>
+                      <b>{scriptKinds.find(([k]) => k === sel)?.[1]}</b>
+                      <br />
+                      Wyświetl <button className="svc-link" onClick={() => setDlg({ k: 'script', node, kind: sel })}>Właściwości</button>
+                    </>
+                  ) : (
+                    'Zaznacz element, aby wyświetlić jego opis.'
+                  )}
+                </p>
+              </div>
+            )}
+            <div className="gpe-list">
+              <ListView
+                cols={['Nazwa']}
+                widths={[300]}
+                rows={scriptKinds.map(([k, l]) => ({ key: k, icon: <MiPolicyDoc />, cells: [l], menu: [{ label: 'Właściwości', bold: true, onClick: () => setDlg({ k: 'script', node, kind: k }) }, { sep: true }, { label: 'Pomoc', onClick: () => {} }] }))}
+                sel={sel}
+                onSel={setSel}
+                onOpen={(k) => setDlg({ k: 'script', node, kind: k })}
+                onBlankMenu={[]}
+              />
+            </div>
+          </div>
         )}
         {node === 'u.drives' && (
           <ListView
-            cols={['Nazwa', 'Kolejność', 'Akcja', 'Lokalizacja', 'Etykieta']}
-            rows={gpo.drives.map((d, i) => ({ key: `d:${i}`, icon: <IcMgmt size={16} />, cells: [`${d.letter}:`, String(i + 1), { C: 'Utwórz', R: 'Zamień', U: 'Aktualizuj', D: 'Usuń' }[d.action], d.path, d.label], menu: [{ label: 'Usuń', onClick: () => delDrive(i) }] }))}
+            cols={['Nazwa', 'Kolejność', 'Akcja', 'Ścieżka', 'Etykieta']}
+            widths={[90, 80, 90, 220, 120]}
+            rows={gpo.drives.map((d, i) => ({ key: `d:${i}`, icon: <MiDiskIc />, cells: [`${d.letter}:`, String(i + 1), { C: 'Utwórz', R: 'Zamień', U: 'Aktualizuj', D: 'Usuń' }[d.action], d.path, d.label], menu: [{ label: 'Właściwości', bold: true, onClick: () => {} }, { sep: true }, { label: 'Usuń', onClick: () => delDrive(i) }] }))}
             sel={sel}
             onSel={setSel}
             onOpen={() => {}}
             onBlankMenu={newMenu}
+            empty="Brak elementów do wyświetlenia w tym widoku."
           />
         )}
-        {!pols.length && !scriptKinds && node !== 'u.drives' && <p className="mmc-empty">{node === 'root' ? gpo.name : 'Nie ma żadnych elementów do pokazania w tym widoku.'}</p>}
+        {!pols.length && !scriptKinds && !secNode && node !== 'u.drives' && folderList}
+        {(pols.length > 0 || scriptKinds) && !secNode && (
+          <div className="svc-tabs gpe-tabs">
+            <button className={view === 'ext' ? 'on' : ''} onClick={() => setView('ext')}>
+              Rozszerzony
+            </button>
+            <button className={view === 'std' ? 'on' : ''} onClick={() => setView('std')}>
+              Standardowy
+            </button>
+          </div>
+        )}
       </div>
       {dlg?.k === 'pol' && (polOf(dlg.id).sec ? <SecDialog def={polOf(dlg.id)} scope={secScope} onClose={() => setDlg(null)} /> : <PolDlg def={polOf(dlg.id)} siblings={POLICIES.filter((p) => p.node === polOf(dlg.id).node && !p.sec)} val={gpo.settings} onClose={() => setDlg(null)} set={set} open={(id) => setDlg({ k: 'pol', id })} />)}
       {dlg?.k === 'script' && <ScriptsDlg name={SCRIPT_KINDS[dlg.node].find(([k]) => k === dlg.kind)![1]} gpo={gpo} kind={dlg.kind} onClose={() => setDlg(null)} onOk={(list) => patch(gpo.id, (x) => ({ ...x, scripts: { ...x.scripts, [dlg.kind]: list } }))} />}
@@ -478,66 +779,93 @@ function PolDlg({ def, siblings, val, onClose, set, open }: { def: PolDef; sibli
   const redir = def.id.startsWith('redir.')
   const [state, setState] = useState<'nc' | 'enabled' | 'disabled'>(cur?.state ?? 'nc')
   const [opts, setOpts] = useState<Record<string, string>>(() => ({ ...Object.fromEntries((def.opts ?? []).map((o) => [o.id, o.def ?? ''])), ...cur?.v }))
-  const apply = () => set(def.id, state === 'nc' ? null : { state, v: state === 'enabled' && def.opts ? opts : undefined })
+  const [dirty, setDirty] = useState(false)
+  const apply = () => {
+    set(def.id, state === 'nc' ? null : { state, v: state === 'enabled' && def.opts ? opts : undefined })
+    setDirty(false)
+  }
   const i = siblings.findIndex((p) => p.id === def.id)
   const nav = (d: number) => {
     apply()
     open(siblings[i + d].id)
   }
   const field = (o: Opt): ReactNode => (
-    <Field key={o.id} label={o.label}>
-      {o.type === 'select' ? <Sel value={opts[o.id]} onChange={(x) => setOpts({ ...opts, [o.id]: x })} options={o.choices!} /> : <input id={`opt-${o.id}`} className="w-input" disabled={state !== 'enabled'} value={opts[o.id] ?? ''} onChange={(e) => setOpts({ ...opts, [o.id]: e.target.value })} />}
-    </Field>
+    <div key={o.id} className="gpd-opt">
+      <label htmlFor={`opt-${o.id}`}>{o.label}</label>
+      {o.type === 'select' ? (
+        <select id={`opt-${o.id}`} className="w-input" disabled={state !== 'enabled'} value={opts[o.id]} onChange={(e) => (setOpts({ ...opts, [o.id]: e.target.value }), setDirty(true))}>
+          {o.choices!.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+      ) : (
+        <input id={`opt-${o.id}`} className="w-input" disabled={state !== 'enabled'} value={opts[o.id] ?? ''} onChange={(e) => (setOpts({ ...opts, [o.id]: e.target.value }), setDirty(true))} />
+      )}
+    </div>
   )
-  return (
-    <SvModal
-      title={redir ? `Właściwości: ${def.name}` : def.name}
-      wide
-      buttons={
-        <>
-          <Btn primary onClick={() => (apply(), onClose())}>
-            OK
-          </Btn>
-          <Btn onClick={onClose}>Anuluj</Btn>
-          <Btn onClick={apply}>Zastosuj</Btn>
-        </>
-      }
-    >
-      {!redir && (
-        <div className="gp-nav">
-          <Btn disabled={i <= 0} onClick={() => nav(-1)}>
-            Poprzednie ustawienie
-          </Btn>
-          <Btn disabled={i < 0 || i >= siblings.length - 1} onClick={() => nav(1)}>
-            Następne ustawienie
-          </Btn>
+  const radio = (k: 'nc' | 'enabled' | 'disabled', l: string) => (
+    <label className="w-radio mm-chk">
+      <input type="radio" name="gps" checked={state === k} onChange={() => (setState(k), setDirty(true))} /> {l}
+    </label>
+  )
+  if (redir)
+    return (
+      <Dlg title={`Właściwości: ${def.name}`} width={440} onEsc={onClose} onEnter={() => (apply(), onClose())} buttons={<><DBtn def onClick={() => (apply(), onClose())}>OK</DBtn><DBtn onClick={onClose}>Anuluj</DBtn><DBtn disabled={!dirty} onClick={apply}>Zastosuj</DBtn></>}>
+        <div className="mm-page" style={{ minHeight: 0 }}>
+          <div className="gpd-inl">
+            <span>Ustawienie:</span>
+            <select id="redir-mode" className="w-input" value={state === 'enabled' ? 'b' : 'n'} onChange={(e) => (setState(e.target.value === 'b' ? 'enabled' : 'nc'), setDirty(true))}>
+              <option value="n">Nie skonfigurowano</option>
+              <option value="b">Podstawowe — przekieruj folder wszystkich do tej samej lokalizacji</option>
+            </select>
+          </div>
+          {def.opts && <fieldset className="mm-box" disabled={state !== 'enabled'}><legend>Lokalizacja folderu docelowego</legend>{def.opts.map(field)}</fieldset>}
+          <p className="mm-note">{def.desc}</p>
         </div>
-      )}
-      <Radio name="gps" on={state === 'nc'} onChange={() => setState('nc')}>
-        {redir ? 'Nie skonfigurowano' : 'Nie skonfigurowano'}
-      </Radio>
-      <Radio name="gps" on={state === 'enabled'} onChange={() => setState('enabled')}>
-        {redir ? 'Podstawowe — przekieruj folder wszystkich do tej samej lokalizacji' : 'Włączone'}
-      </Radio>
-      {!redir && (
-        <Radio name="gps" on={state === 'disabled'} onChange={() => setState('disabled')}>
-          Wyłączone
-        </Radio>
-      )}
-      {def.supported && (
-        <p className="sv-sub">
-          <b>Obsługiwane na:</b> {def.supported}
-        </p>
-      )}
-      {def.opts && (
-        <fieldset className="w-group" disabled={state !== 'enabled'}>
-          <legend>Opcje:</legend>
-          {def.opts.map(field)}
-        </fieldset>
-      )}
-      <b>Pomoc:</b>
-      <div className="gp-help">{def.desc}</div>
-    </SvModal>
+      </Dlg>
+    )
+  return (
+    <Dlg title={def.name} width={680} help={false} onEsc={onClose} onEnter={() => (apply(), onClose())} className="gpd" buttons={<><DBtn def onClick={() => (apply(), onClose())}>OK</DBtn><DBtn onClick={onClose}>Anuluj</DBtn><DBtn disabled={!dirty} onClick={apply}>Zastosuj</DBtn></>}>
+      <div className="gpd-top">
+        <span className="gpd-name">
+          <MiAdmPolicy /> {def.name}
+        </span>
+        <span className="mm-flex" />
+        <DBtn disabled={i <= 0} onClick={() => nav(-1)}>
+          Poprzednie ustawienie
+        </DBtn>
+        <DBtn disabled={i < 0 || i >= siblings.length - 1} onClick={() => nav(1)}>
+          Następne ustawienie
+        </DBtn>
+      </div>
+      <div className="gpd-mid">
+        <div className="gpd-radios">
+          {radio('nc', 'Nie skonfigurowano')}
+          {radio('enabled', 'Włączone')}
+          {radio('disabled', 'Wyłączone')}
+        </div>
+        <div className="gpd-right">
+          <div className="gpd-inl">
+            <span>Komentarz:</span>
+            <textarea className="w-input" aria-label="Komentarz" rows={3} />
+          </div>
+          <div className="gpd-inl">
+            <span>Obsługiwane w:</span>
+            <textarea className="w-input" aria-label="Obsługiwane w" readOnly rows={2} value={def.supported ?? 'Co najmniej system Windows 2000'} />
+          </div>
+        </div>
+      </div>
+      <div className="gpd-panes">
+        <div>
+          <span>Opcje:</span>
+          <div className="gpd-box">{def.opts ? <fieldset disabled={state !== 'enabled'}>{def.opts.map(field)}</fieldset> : null}</div>
+        </div>
+        <div>
+          <span>Pomoc:</span>
+          <div className="gpd-box gpd-help">{def.desc}</div>
+        </div>
+      </div>
+    </Dlg>
   )
 }
 

@@ -39,7 +39,7 @@ import {
 } from './disk'
 import { Act, Mmc } from './apps-sys'
 import { SvModal } from './apps-server'
-import { IcDrive } from './icons'
+import { MiDisk } from './icons-mmc'
 import { Group, useLongPress, useMsg, usePc, type MenuItem, type WinProps } from './ui'
 import './disk-svc.css'
 
@@ -202,7 +202,7 @@ export function useDiskMgmt() {
           <div key={d} className="dm-disk">
             <DiskHead d={d} on={!!sel && 'disk' in sel && sel.d === d} onSel={() => setSel({ d, disk: true })} menu={diskMenu(d)}>
               <b>
-                <IcDrive size={14} /> Dysk {d}
+                <MiDisk /> Dysk {d}
               </b>
               <span>{diskType(disk)}</span>
               <span>{fmtMB(disk.size)}</span>
@@ -263,7 +263,7 @@ function VolRow({ on, onSel, menu, children }: { on: boolean; onSel: () => void;
     <tr className={on ? 'sel' : ''} onClick={onSel} {...lp}>
       {children.map((c, k) => (
         <td key={k} className={`c${k}`}>
-          {k === 0 && <IcDrive size={14} />} {c}
+          {k === 0 && <MiDisk />} {c}
         </td>
       ))}
     </tr>
@@ -686,7 +686,7 @@ function SizeDlg({ title, kind, st, d, i, onOk, onCancel }: { title: string; kin
 export function DiskMgmt(_p: WinProps) {
   const dm = useDiskMgmt()
   return (
-    <Mmc title={TITLE} nodes={[{ id: 'disk', label: TITLE, icon: <IcDrive size={14} />, depth: 0 }]} cur="disk" onNode={() => {}} actions={dm.actions}>
+    <Mmc title={TITLE} nodes={[{ id: 'disk', label: TITLE, depth: 0 }]} cur="disk" onNode={() => {}} actions={dm.actions} tree={false} actionsPane={false}>
       {dm.center}
       {dm.dialogs}
     </Mmc>
