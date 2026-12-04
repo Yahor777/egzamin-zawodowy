@@ -2,7 +2,7 @@
 import { register, Ctx, BUILTINS, fmtDate, CMDS, Interrupt } from './shell.ts'
 import { joinPath, writeFile, children, tryLookup, removeTree } from './vfs.ts'
 import { userByName, isSudoer, readShadow, checkPassword } from './users.ts'
-import { getopt, delay, human } from './cmdutil.ts'
+import { getopt, delay, uptimeLine } from './cmdutil.ts'
 import {
   findService,
   startService,
@@ -68,22 +68,29 @@ function unitStatus(c: Ctx, d: SvcDef): string {
     `     Loaded: loaded (/usr/lib/systemd/system/${d.unit}.service; ${en}; preset: enabled)`,
     `     Active: ${active}`,
   ]
+  if (d.unit === 'ssh') lines.push('TriggeredBy: ' + (tty ? '\x1b[0;1;32m●\x1b[0m' : '●') + ' ssh.socket')
   if (s.active === 'failed') {
     lines.push(`   Duration: 21ms`)
     lines.push(`       Docs: ${d.docs.join('\n             ')}`)
-    if (d.exec) lines.push(`    Process: ${s.pid} ${d.exec.slice(0, 60)}... (code=exited, status=1/FAILURE)`)
-    lines.push(`   Main PID: ${s.pid} (code=exited, status=1/FAILURE)`, `        CPU: 13ms`)
+    if (d.exec) lines.push(`    Process: ${s.pid} ${d.exec.length > 60 ? d.exec.slice(0, 60) + '…' : d.exec} (code=exited, status=1/FAILURE)`)
+    // Type=forking units (apache2) never got a main PID
+    if (d.unit !== 'apache2') lines.push(`   Main PID: ${s.pid} (code=exited, status=1/FAILURE)`)
+    lines.push(`        CPU: 13ms`)
   } else if (s.active === 'active') {
     lines.push(`       Docs: ${d.docs.join('\n             ')}`)
-    lines.push(`   Main PID: ${s.pid} (${d.proc})`, `      Tasks: 1 (limit: 4613)`, `     Memory: ${d.unit === 'apache2' ? '5.2M (peak: 5.6M)' : '4.1M (peak: 4.4M)'}`, `        CPU: 18ms`, `     CGroup: /system.slice/${d.unit}.service`)
+    if (d.unit === 'ssh') lines.push(`    Process: ${s.pid - 1} ExecStartPre=/usr/sbin/sshd -t (code=exited, status=0/SUCCESS)`)
+    const apache = d.unit === 'apache2'
+    lines.push(`   Main PID: ${s.pid} (${d.proc})`, `      Tasks: ${apache ? 55 : 1} (limit: 4613)`, `     Memory: ${apache ? '5.2M (peak: 5.6M)' : '4.1M (peak: 4.4M)'}`, `        CPU: ${apache ? '29ms' : '18ms'}`, `     CGroup: /system.slice/${d.unit}.service`)
     let cmd = d.cmd
     if (d.unit === 'isc-dhcp-server') cmd += ' ' + (c.st.dhcp?.interfaces.join(' ') || '')
-    lines.push(`             └─${s.pid} ${cmd}`)
+    // apache2: the parent plus two mpm_event children
+    if (apache) lines.push(`             ├─${s.pid} ${cmd}`, `             ├─${s.pid + 1} ${cmd}`, `             └─${s.pid + 2} ${cmd}`)
+    else lines.push(`             └─${s.pid} ${cmd}`)
   } else {
     lines.push(`       Docs: ${d.docs.join('\n             ')}`)
   }
   const host = c.st.hostname
-  const j = c.st.journal.filter((x) => x.unit === d.unit).slice(s.active === 'failed' ? -14 : -10)
+  const j = c.st.journal.filter((x) => x.unit === d.unit).slice(-10) // systemctl status shows the last 10 journal lines (-n 10)
   if (j.length) {
     lines.push('')
     for (const e of j) {
@@ -92,9 +99,10 @@ function unitStatus(c: Ctx, d: SvcDef): string {
   }
   return lines.join('\n') + '\n'
 }
-function jdate(ts: number): string {
+/** journalctl "short" timestamp: strftime("%b %d %H:%M:%S") — the day is zero-padded ("Dec 04") */
+export function jdate(ts: number): string {
   const d = new Date(ts)
-  return fmtDate(d).slice(4, 19)
+  return fmtDate(d).slice(4, 19).replace(/^(\w{3}) {1,2}(\d{1,2})/, (_, m: string, dd: string) => `${m} ${dd.padStart(2, '0')}`)
 }
 
 register('systemctl', async (c) => {
@@ -645,20 +653,21 @@ register('hostnamectl', async (c) => {
     return 0
   }
   const ip = c.st.ifaces[0]
-  c.outln(`     Static hostname: ${c.st.hostname}
-           Icon name: computer-vm
-             Chassis: vm 🖴
-          Machine ID: 8f2c4e6a1b3d4f5e9a7c6b5d4e3f2a1b
-             Boot ID: 3a1b2c4d5e6f47a8b9c0d1e2f3a4b5c6
-      Virtualization: oracle
-    Operating System: Ubuntu 24.04.1 LTS
-              Kernel: Linux 6.8.0-49-generic
-        Architecture: x86-64
-     Hardware Vendor: innotek GmbH
-      Hardware Model: VirtualBox
-    Firmware Version: VirtualBox
-       Firmware Date: Fri 2006-12-01
-        Firmware Age: 19y 11month 3w 2d`)
+  // systemd 255: labels right-aligned to the longest one ("Operating System")
+  c.outln(` Static hostname: ${c.st.hostname}
+       Icon name: computer-vm
+         Chassis: vm 🖴
+      Machine ID: 8f2c4e6a1b3d4f5e9a7c6b5d4e3f2a1b
+         Boot ID: 3a1b2c4d5e6f47a8b9c0d1e2f3a4b5c6
+  Virtualization: oracle
+Operating System: Ubuntu 24.04.1 LTS
+          Kernel: Linux 6.8.0-49-generic
+    Architecture: x86-64
+ Hardware Vendor: innotek GmbH
+  Hardware Model: VirtualBox
+Firmware Version: VirtualBox
+   Firmware Date: Fri 2006-12-01
+    Firmware Age: 19y 11month 3w 2d`)
   void ip
   return 0
 })
@@ -696,17 +705,33 @@ register('uptime', (c) => {
     c.outln(new Date(c.st.bootTime).toISOString().slice(0, 19).replace('T', ' '))
     return 0
   }
-  c.outln(` ${new Date().toTimeString().slice(0, 8)} up ${up >= 60 ? `${Math.floor(up / 60)}:${String(up % 60).padStart(2, '0')}` : `${up} min`},  1 user,  load average: 0.00, 0.02, 0.00`)
+  c.outln(uptimeLine(c.st.bootTime))
   return 0
 })
 register('free', (c) => {
-  const h = c.args.some((a) => a.includes('h'))
-  const m = c.args.some((a) => a === '-m')
+  const h = c.args.some((a) => /^-[a-z]*h/.test(a) || a === '--human')
+  const m = c.args.some((a) => a === '-m' || a === '--mebi')
+  const g = c.args.some((a) => a === '-g' || a === '--gibi')
   const vals = [4005112, 412364, 3263412, 1128, 522336, 3571224, 3999740, 0, 3999740]
-  const f = (kb: number) => (h ? (kb === 0 ? '0B' : human(kb * 1024).replace(/([KMGT])$/, '$1i')) : m ? String(Math.round(kb / 1024)) : String(kb))
+  // procps-ng 4.0.4 scale_size(): try "%.1f<unit>" (max 4 chars), else the truncated integer, unit + "i"
+  const human = (kb: number) => {
+    if (kb === 0) return '0B'
+    let v = kb * 1024
+    for (const u of ['K', 'M', 'G', 'T', 'P']) {
+      v /= 1024
+      if (v < 1024 || u === 'P') {
+        const f = v.toFixed(1) + u
+        if (f.length <= 4) return f + 'i'
+        if ((Math.trunc(v) + u).length <= 4) return Math.trunc(v) + u + 'i'
+      }
+    }
+    return String(kb)
+  }
+  const f = (kb: number) => (h ? human(kb) : m ? String(Math.floor(kb / 1024)) : g ? String(Math.floor(kb / 1048576)) : String(kb))
   c.outln('               total        used        free      shared  buff/cache   available')
-  c.outln(`Mem:  ${vals.slice(0, 6).map((v) => f(v).padStart(12)).join('')}`)
-  c.outln(`Swap: ${vals.slice(6).map((v) => f(v).padStart(12)).join('')}`)
+  const row = (label: string, v: number[]) => label.padEnd(9) + v.map((x, i) => (i ? ' ' : '') + f(x).padStart(11)).join('')
+  c.outln(row('Mem:', vals.slice(0, 6)))
+  c.outln(row('Swap:', vals.slice(6)))
   return 0
 })
 register('nproc', (c) => {
@@ -781,6 +806,22 @@ register('whereis', (c) => {
 register('clear', (c) => {
   if (c.io.tty) c.sh.io.clear()
   else c.out('\x1b[H\x1b[2J\x1b[3J')
+  return 0
+})
+// coreutils 9.4 dircolors -b (default database, shortened to the common types)
+const LS_COLORS =
+  'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=00:tw=30;42:ow=34;42:st=37;44:ex=01;32:' +
+  ['7z', 'ace', 'arj', 'bz2', 'cpio', 'deb', 'gz', 'jar', 'lz', 'lzma', 'rar', 'rpm', 'tar', 'tbz2', 'tgz', 'txz', 'xz', 'z', 'zip', 'zst'].map((e) => `*.${e}=01;31:`).join('') +
+  ['avif', 'jpg', 'jpeg', 'gif', 'bmp', 'png', 'svg', 'tif', 'tiff', 'webp', 'mkv', 'mp4', 'avi', 'mov', 'webm'].map((e) => `*.${e}=01;35:`).join('') +
+  ['aac', 'flac', 'm4a', 'mp3', 'ogg', 'wav'].map((e) => `*.${e}=00;36:`).join('') +
+  ['*~', '*#', '*.bak', '*.crdownload', '*.dpkg-dist', '*.dpkg-new', '*.dpkg-old', '*.dpkg-tmp', '*.old', '*.orig', '*.part', '*.rej', '*.swp', '*.tmp'].map((e) => `${e}=00;90:`).join('')
+register('dircolors', (c) => {
+  if (c.args.includes('-p') || c.args.includes('--print-database')) {
+    c.outln('# Configuration file for dircolors, a utility to help you set the\n# LS_COLORS environment variable used by GNU ls with the --color option.\nDIR 01;34 # directory\nLINK 01;36 # symbolic link\nEXEC 01;32\n.tar 01;31\n.zip 01;31\n.jpg 01;35\n.png 01;35')
+    return 0
+  }
+  if (c.args.includes('-c') || c.args.includes('--csh')) c.outln(`setenv LS_COLORS '${LS_COLORS}'`)
+  else c.outln(`LS_COLORS='${LS_COLORS}';\nexport LS_COLORS`)
   return 0
 })
 register('reset', (c) => {

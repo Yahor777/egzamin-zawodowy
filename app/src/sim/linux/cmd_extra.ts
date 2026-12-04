@@ -2,7 +2,7 @@
 // inspection tools used on exam sheets (dmidecode, smartctl).
 import { register, type Ctx } from './shell.ts'
 import { tryLookup } from './vfs.ts'
-import { loadApache, apacheRuntime } from './apache.ts'
+import { loadApache, apacheRuntime, APACHE_MODS, apacheModFiles } from './apache.ts'
 import { findService, startService, stopService, svcState } from './services.ts'
 import { delay } from './cmdutil.ts'
 
@@ -59,6 +59,89 @@ function a2site(c: Ctx, enable: boolean) {
 }
 register('a2ensite', (c) => a2site(c, true), '/usr/sbin', 'apache2')
 register('a2dissite', (c) => a2site(c, false), '/usr/sbin', 'apache2')
+
+// ------------------------------------------------------------------ a2enmod / a2dismod / a2enconf / a2disconf
+function a2obj(c: Ctx, kind: 'mod' | 'conf', enable: boolean) {
+  const label = kind === 'mod' ? 'Module' : 'Conf'
+  const dir = kind === 'mod' ? 'mods' : 'conf'
+  const names = c.args.filter((a) => !a.startsWith('-'))
+  const avail = (n: string) => !!tryLookup(c.st, `/etc/apache2/${dir}-available/${n}.${kind === 'mod' ? 'load' : 'conf'}`) || (kind === 'mod' && !!APACHE_MODS[n])
+  const enabled = (n: string) => !!c.st.fs[`/etc/apache2/${dir}-enabled/${n}.${kind === 'mod' ? 'load' : 'conf'}`]
+  if (!names.length) {
+    const all = Object.keys(c.st.fs)
+      .filter((p) => p.startsWith(`/etc/apache2/${dir}-available/`) && p.endsWith(kind === 'mod' ? '.load' : '.conf'))
+      .map((p) => p.slice(p.lastIndexOf('/') + 1).replace(/\.(load|conf)$/, ''))
+      .filter((n) => enabled(n) !== enable)
+    c.outln('Your choices are: ' + all.join(' '))
+    c.outln(`Which ${kind === 'mod' ? 'module' : 'conf'}(s) do you want to ${enable ? 'enable' : 'disable'} (wildcards ok)?`)
+    return 1
+  }
+  let rc = 0
+  let changed = false
+  const now = Date.now()
+  const link = (n: string, ext: string) => {
+    c.st.fs[`/etc/apache2/${dir}-enabled/${n}.${ext}`] = { t: 'l', mode: 0o777, uid: 0, gid: 0, target: `../${dir}-available/${n}.${ext}`, mtime: now }
+  }
+  const doEnable = (n: string, parent?: string): boolean => {
+    if (parent) c.outln(`Considering dependency ${n} for ${parent}:`)
+    if (!avail(n)) {
+      c.err(`ERROR: ${label} ${n} does not exist!\n`)
+      rc = 1
+      return false
+    }
+    if (enabled(n)) {
+      c.outln(`${label} ${n} already enabled`)
+      return true
+    }
+    if (!c.root) {
+      c.err(`ERROR: Could not create /etc/apache2/${dir}-enabled/${n}.${kind === 'mod' ? 'load' : 'conf'}: Permission denied\n`)
+      rc = 1
+      return false
+    }
+    if (kind === 'mod') {
+      for (const dep of APACHE_MODS[n]?.[0] ?? []) if (!doEnable(dep, n)) return false
+      apacheModFiles(c.st, n)
+      link(n, 'load')
+      if (tryLookup(c.st, `/etc/apache2/mods-available/${n}.conf`)) link(n, 'conf')
+    } else link(n, 'conf')
+    c.outln(`Enabling ${kind === 'mod' ? 'module' : 'conf'} ${n}.`)
+    if (n === 'ssl') c.outln('See /usr/share/doc/apache2/README.Debian.gz on how to configure SSL and create self-signed certificates.')
+    changed = true
+    return true
+  }
+  for (const raw of names) {
+    const n = raw.replace(kind === 'mod' ? /\.(load|conf)$/ : /\.conf$/, '')
+    if (enable) {
+      doEnable(n)
+      continue
+    }
+    if (!avail(n)) {
+      c.err(`ERROR: ${label} ${n} does not exist!\n`)
+      rc = 1
+      continue
+    }
+    if (!enabled(n)) {
+      c.outln(`${label} ${n} already disabled`)
+      continue
+    }
+    if (!c.root) {
+      c.err(`ERROR: Could not remove /etc/apache2/${dir}-enabled/${n}.${kind === 'mod' ? 'load' : 'conf'}: Permission denied\n`)
+      rc = 1
+      continue
+    }
+    delete c.st.fs[`/etc/apache2/${dir}-enabled/${n}.load`]
+    delete c.st.fs[`/etc/apache2/${dir}-enabled/${n}.conf`]
+    c.outln(`${label} ${n} disabled.`)
+    changed = true
+  }
+  // modules need a restart, confs only a reload
+  if (changed) c.outln(`To activate the new configuration, you need to run:\n  systemctl ${kind === 'mod' ? 'restart' : 'reload'} apache2`)
+  return rc
+}
+register('a2enmod', (c) => a2obj(c, 'mod', true), '/usr/sbin', 'apache2')
+register('a2dismod', (c) => a2obj(c, 'mod', false), '/usr/sbin', 'apache2')
+register('a2enconf', (c) => a2obj(c, 'conf', true), '/usr/sbin', 'apache2')
+register('a2disconf', (c) => a2obj(c, 'conf', false), '/usr/sbin', 'apache2')
 
 // ------------------------------------------------------------------ apache2ctl
 register(

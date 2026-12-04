@@ -24,7 +24,7 @@ import {
   NAME_RE,
   type PwEntry,
 } from './users.ts'
-import { getopt, delay } from './cmdutil.ts'
+import { getopt, delay, uptimeLine } from './cmdutil.ts'
 
 // shadow-utils (useradd/usermod/groupadd) accept upper case and dots; adduser keeps NAME_REGEX
 const SHADOW_NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_.-]*\$?$/
@@ -902,12 +902,11 @@ register(['who', 'users'], (c) => {
   return 0
 })
 register('w', (c) => {
-  const now = new Date()
-  const up = Math.floor((Date.now() - c.st.bootTime) / 60000)
   const u = c.sh.sessions[0]?.user || c.p.user
-  c.outln(` ${now.toTimeString().slice(0, 8)} up ${Math.floor(up / 60)}:${String(up % 60).padStart(2, '0')},  1 user,  load average: 0.00, 0.01, 0.00`)
+  c.outln(uptimeLine(c.st.bootTime))
   c.outln('USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU  WHAT')
-  c.outln(`${u.padEnd(8)} pts/0    192.168.56.1     ${new Date(c.st.bootTime + 120000).toTimeString().slice(0, 5)}    0.00s  0.05s  0.00s w`)
+  // procps-ng 4: the USER column is 8 characters wide and truncated
+  c.outln(`${u.slice(0, 8).padEnd(8)} pts/0    192.168.56.1     ${new Date(c.st.bootTime + 120000).toTimeString().slice(0, 5)}    0.00s  0.05s  0.00s w`)
   return 0
 })
 register('last', (c) => {

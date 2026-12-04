@@ -1,5 +1,5 @@
 // Networking: ip, netplan, ping, traceroute, ss, resolvectl, dhcpd, net-tools, curl
-import { register, type Ctx, Interrupt } from './shell.ts'
+import { register, type Ctx, Interrupt, fmtDate } from './shell.ts'
 import type { PcFtpSession } from '../net.ts'
 import type { NetIface, Route, LinuxState } from './model.ts'
 import { parseCidr, intToIp, isIp, inSubnet, macToLinkLocal, prefixToMask } from './netutil.ts'
@@ -518,22 +518,34 @@ register('ss', (c) => {
   const showP = flags.has('p')
   const numeric = flags.has('n')
   const svc: Record<number, string> = { 22: 'ssh', 53: 'domain', 67: 'bootps', 68: 'bootpc', 80: 'http', 139: 'netbios-ssn', 445: 'microsoft-ds', 137: 'netbios-ns', 138: 'netbios-dgm', 953: 'rndc', 21: 'ftp' }
-  const rows: string[][] = []
+  type Row = { net: string; state: string; rq: string; sq: string; la: string; lp: string; pa: string; pp: string; proc: string; v6: boolean }
+  const rows: Row[] = []
   if (listen) {
     for (const s of sockets(c.st)) {
       if ((s.proto === 'tcp' && !tcp) || (s.proto === 'udp' && !udp)) continue
       const port = numeric ? String(s.port) : svc[s.port] || String(s.port)
-      const peer = s.local === '*' || s.v6 ? (s.local === '*' ? '*:*' : '[::]:*') : '0.0.0.0:*'
-      rows.push([s.proto, s.proto === 'tcp' ? 'LISTEN' : 'UNCONN', '0', s.proto === 'tcp' ? (s.port === 80 ? '511' : '4096') : '0', `${s.local}:${port}`, peer, showP && c.root ? `users:(("${s.proc}",pid=${s.pid},fd=${3 + (s.port % 5)}))` : ''])
+      const pa = s.local === '*' ? '*' : s.v6 ? '[::]' : '0.0.0.0'
+      rows.push({ net: s.proto, state: s.proto === 'tcp' ? 'LISTEN' : 'UNCONN', rq: '0', sq: s.proto === 'tcp' ? (s.port === 80 ? '511' : '4096') : '0', la: s.local, lp: port, pa, pp: '*', proc: showP && c.root ? `users:(("${s.proc}",pid=${s.pid},fd=${3 + (s.port % 5)}))` : '', v6: s.local === '*' || !!s.v6 })
     }
   }
   if (!flags.has('l') && tcp && c.st.services.ssh?.active === 'active') {
     const ip = ownAddrs(c.st)[0] || '10.0.2.15'
-    rows.push(['tcp', 'ESTAB', '0', '0', `${ip}:${numeric ? sshdPortFromState(c.st) : 'ssh'}`, '192.168.56.1:51234', showP && c.root ? 'users:(("sshd",pid=1201,fd=4),("sshd",pid=1288,fd=4))' : ''])
+    rows.push({ net: 'tcp', state: 'ESTAB', rq: '0', sq: '0', la: ip, lp: numeric ? String(sshdPortFromState(c.st)) : 'ssh', pa: '192.168.56.1', pp: '51234', proc: showP && c.root ? 'users:(("sshd",pid=1201,fd=4),("sshd",pid=1288,fd=4))' : '', v6: false })
   }
-  const w = [5, 6, 6, 6, Math.max(18, ...rows.map((r) => r[4].length)), Math.max(17, ...rows.map((r) => r[5].length))]
-  c.outln(`${'Netid'.padEnd(w[0])} ${'State'.padEnd(w[1])} ${'Recv-Q'.padEnd(w[2])} ${'Send-Q'.padEnd(w[3])} ${'Local Address:Port'.padStart(w[4])} ${'Peer Address:Port'.padStart(w[5])}${showP ? 'Process' : ''}`)
-  for (const r of rows) c.outln(`${r[0].padEnd(w[0])} ${r[1].padEnd(w[1])} ${r[2].padEnd(w[2])} ${r[3].padEnd(w[3])} ${r[4].padStart(w[4])} ${r[5].padStart(w[5])}${r[6] ? ' ' + r[6] : ''}`)
+  // ss dumps UDP before TCP, IPv4 before IPv6 (ss.c: udp_show() runs before tcp_show())
+  const rank = (r: Row) => (r.net === 'udp' ? 0 : 2) + (r.v6 ? 1 : 0)
+  rows.sort((x, y) => rank(x) - rank(y))
+  // address columns are right-aligned and ports left-aligned, so the ':' line up
+  const wla = Math.max(13, ...rows.map((r) => r.la.length))
+  const wlp = Math.max(4, ...rows.map((r) => r.lp.length))
+  const wpa = Math.max(13, ...rows.map((r) => r.pa.length))
+  const wpp = Math.max(4, ...rows.map((r) => r.pp.length))
+  const head = `Netid State  Recv-Q Send-Q ${'Local Address'.padStart(wla)}:${'Port'.padEnd(wlp)} ${'Peer Address'.padStart(wpa)}:${'Port'.padEnd(wpp)}${showP ? 'Process' : ''}`
+  c.outln(head.trimEnd())
+  for (const r of rows) {
+    const line = `${r.net.padEnd(5)} ${r.state.padEnd(6)} ${r.rq.padEnd(6)} ${r.sq.padEnd(6)} ${r.la.padStart(wla)}:${r.lp.padEnd(wlp)} ${r.pa.padStart(wpa)}:${r.pp.padEnd(wpp)}${r.proc ? ' ' + r.proc : ''}`
+    c.outln(line.trimEnd())
+  }
   return 0
 })
 register(
@@ -688,14 +700,44 @@ register(['nslookup', 'host', 'dig'], (c) => {
   }
   const ip = resolveName(c, name)
   const server = c.st.ifaces.some((i) => i.dns.length) ? '127.0.0.53' : null
+  const lo = name === 'localhost' || name === 'localhost.'
   if (c.name === 'host') {
-    if (ip) c.outln(`${name} has address ${ip}`)
+    if (ip) c.outln(`${name} has address ${ip}${lo ? `\n${name} has IPv6 address ::1` : ''}`)
     else if (!server) c.err(';; connection timed out; no servers could be reached\n')
     else c.outln(`Host ${name} not found: 3(NXDOMAIN)`)
     return ip ? 0 : 1
   }
   if (c.name === 'dig') {
-    c.outln(`\n; <<>> DiG 9.18.30-0ubuntu0.24.04.1-Ubuntu <<>> ${name}\n;; global options: +cmd\n;; Got answer:\n;; ->>HEADER<<- opcode: QUERY, status: ${ip ? 'NOERROR' : 'NXDOMAIN'}, id: 41012\n\n;; QUESTION SECTION:\n;${name}.\t\t\tIN\tA\n${ip ? `\n;; ANSWER SECTION:\n${name}.\t\t0\tIN\tA\t${ip}\n` : ''}\n;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)\n`)
+    if (c.args.includes('+short')) {
+      if (ip) c.outln(ip)
+      return 0
+    }
+    if (!server && !ip) {
+      c.outln(`;; communications error to 127.0.0.53#53: timed out\n;; communications error to 127.0.0.53#53: timed out\n;; communications error to 127.0.0.53#53: timed out\n\n; <<>> DiG 9.18.30-0ubuntu0.24.04.1-Ubuntu <<>> ${name}\n;; global options: +cmd\n;; no servers could be reached\n`)
+      return 9
+    }
+    // BIND 9.18 dig, answered by the systemd-resolved stub (EDNS udp 65494)
+    const fq = name.endsWith('.') ? name : name + '.'
+    const size = 12 + fq.length + 1 + 4 + (ip ? 16 : 0) + 11
+    const d = new Date()
+    const p2 = (n: number) => String(n).padStart(2, '0')
+    const when = `${fmtDate(d).slice(0, 3)} ${fmtDate(d).slice(4, 7)} ${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())} UTC ${d.getFullYear()}`
+    // dig pads the owner name with tabs up to column 32 (question) / 24 (answer)
+    const tabsTo = (len: number, col: number) => {
+      let t = ''
+      for (let pos = len; pos < col || !t; pos = (Math.floor(pos / 8) + 1) * 8) t += '\t'
+      return t
+    }
+    const qtab = tabsTo(fq.length + 1, 32)
+    const atab = tabsTo(fq.length, 24)
+    c.outln(
+      `\n; <<>> DiG 9.18.30-0ubuntu0.24.04.1-Ubuntu <<>> ${name}\n;; global options: +cmd\n;; Got answer:\n` +
+        `;; ->>HEADER<<- opcode: QUERY, status: ${ip ? 'NOERROR' : 'NXDOMAIN'}, id: ${10000 + ((fq.length * 7919) % 50000)}\n` +
+        `;; flags: qr${lo ? ' aa' : ''} rd ra; QUERY: 1, ANSWER: ${ip ? 1 : 0}, AUTHORITY: 0, ADDITIONAL: 1\n\n` +
+        `;; OPT PSEUDOSECTION:\n; EDNS: version: 0, flags:; udp: 65494\n;; QUESTION SECTION:\n;${fq}${qtab}IN\tA\n` +
+        (ip ? `\n;; ANSWER SECTION:\n${fq}${atab}${lo ? 0 : 300}\tIN\tA\t${ip}\n` : '') +
+        `\n;; Query time: ${lo ? 0 : 4} msec\n;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)\n;; WHEN: ${when}\n;; MSG SIZE  rcvd: ${size}\n`,
+    )
     return 0
   }
   if (!server && !ip) {
@@ -703,7 +745,7 @@ register(['nslookup', 'host', 'dig'], (c) => {
     return 1
   }
   c.outln(`Server:\t\t127.0.0.53\nAddress:\t127.0.0.53#53\n`)
-  if (ip) c.outln(`Non-authoritative answer:\nName:\t${name}\nAddress: ${ip}\n`)
+  if (ip) c.outln(`Non-authoritative answer:\nName:\t${name}\nAddress: ${ip}${lo ? `\nName:\t${name}\nAddress: ::1` : ''}\n`)
   else c.outln(`** server can't find ${name}: NXDOMAIN\n`)
   return ip ? 0 : 1
 })

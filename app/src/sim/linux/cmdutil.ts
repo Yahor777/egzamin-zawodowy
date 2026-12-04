@@ -123,7 +123,11 @@ export function colorName(n: FsNode, name: string, tty: boolean): string {
   else if (n.t === 'b' || n.t === 'c') col = '40;33;01'
   else if (n.mode & 0o4000) col = '37;41'
   else if (n.mode & 0o111) col = '01;32'
-  else if (/\.(tar|tgz|gz|zip|bz2|xz|7z|deb|rar)$/.test(name)) col = '01;31'
+  else if (n.mode & 0o2000) col = '30;43'
+  else if (/\.(tar|tgz|gz|zip|bz2|xz|7z|deb|rar|zst|rpm|jar|tbz2|txz)$/.test(name)) col = '01;31'
+  else if (/\.(jpe?g|png|gif|bmp|svg|tiff?|webp|mp4|mkv|avi|mov|webm)$/i.test(name)) col = '01;35'
+  else if (/\.(mp3|wav|flac|ogg|m4a|aac)$/i.test(name)) col = '00;36'
+  else if (/(~|#|\.(bak|old|orig|swp|tmp|dpkg-old|dpkg-dist))$/.test(name)) col = '00;90'
   if (!col) return name
   return `\x1b[${col}m${name}\x1b[0m`
 }
@@ -260,4 +264,14 @@ export function toJsRegex(pat: string, ere: boolean): string {
     out += c
   }
   return out
+}
+
+/** procps-ng sprint_uptime(): " 08:17:41 up 37 min,", " up  1:40,", " up 2 days,  1:40," */
+export function uptimeLine(bootTime: number): string {
+  const up = Math.floor((Date.now() - bootTime) / 60000)
+  const days = Math.floor(up / 1440)
+  const hm = up % 1440
+  let s = days ? `${days} day${days > 1 ? 's' : ''}, ` : ''
+  s += hm >= 60 ? `${String(Math.floor(hm / 60)).padStart(2)}:${String(hm % 60).padStart(2, '0')}` : `${hm} min`
+  return ` ${new Date().toTimeString().slice(0, 8)} up ${s},  1 user,  load average: 0.00, 0.02, 0.00`
 }

@@ -71,7 +71,12 @@ register('lsblk', (c) => {
   }
   const w0 = Math.max(4, ...rows.map((r) => r[0].length))
   c.outln(`${'NAME'.padEnd(w0)} MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS`)
-  for (const r of rows) c.outln(`${r[0].padEnd(w0)} ${r[1].padStart(7)} ${r[2].padStart(2)} ${r[3].padStart(5)} ${r[4].padStart(2)} ${r[5].padEnd(4)} ${r[6]}`)
+  // lsblk formats MAJ:MIN as "%3u:%-3u" (colons line up)
+  const mm = (v: string) => {
+    const [a, b = ''] = v.split(':')
+    return a.padStart(3) + ':' + b.padEnd(3)
+  }
+  for (const r of rows) c.outln(`${r[0].padEnd(w0)} ${mm(r[1])} ${r[2].padStart(2)} ${r[3].padStart(5)} ${r[4].padStart(2)} ${r[5].padEnd(4)} ${r[6]}`)
   return 0
 }, '/usr/bin')
 
@@ -415,18 +420,20 @@ register(
 )
 
 // ------------------------------------------------------------------ mount / umount
+const DMESG_HINT = '\n       dmesg(1) may have more information after failed mount system call.'
 function doMount(c: Ctx, devSpec: string, mpArg: string, type?: string, opts = 'rw,relatime'): string | null {
   const mp = normPath(mpArg, c.p.cwd)
   const ref = findDev(c, devSpec)
-  if (!ref) return `mount: ${mp}: special device ${devSpec} does not exist.`
+  // util-linux 2.39 (new mount API): errors found by the mount syscalls get the dmesg hint
+  if (!ref) return `mount: ${mp}: special device ${devSpec} does not exist.${DMESG_HINT}`
   const mpNode = tryLookup(c.st, mp)
-  if (!mpNode) return `mount: ${mp}: mount point does not exist.`
+  if (!mpNode) return `mount: ${mp}: mount point does not exist.${DMESG_HINT}`
   if (mpNode.t !== 'd') return `mount: ${mp}: mount point is not a directory.`
   const realMp = resolve(c.st, mp, null).path
   const target = ref.part ?? ref.disk
   if (c.st.mounts.some((m) => m.device === ref.path && m.mountpoint === realMp)) return `mount: ${realMp}: ${ref.path} already mounted on ${realMp}.`
   if (!target.fstype || target.fstype === 'swap' || target.fstype === 'LVM2_member' || (type && type !== 'auto' && type !== target.fstype))
-    return `mount: ${realMp}: wrong fs type, bad option, bad superblock on ${ref.path}, missing codepage or helper program, or other error.\n       dmesg(1) may have more information after failed mount system call.`
+    return `mount: ${realMp}: wrong fs type, bad option, bad superblock on ${ref.path}, missing codepage or helper program, or other error.${DMESG_HINT}`
   if (c.st.mounts.some((m) => m.device === ref.path)) return `mount: ${realMp}: ${ref.path} already mounted or mount point busy.`
   // hide existing entries
   const hidden: Record<string, FsNode> = {}
@@ -512,7 +519,7 @@ register(
       return 0
     }
     if (!c.root) {
-      c.err(`mount: ${o.rest[o.rest.length - 1] || ''}: must be superuser to use mount.\n`.replace(': : ', ': '))
+      c.err(`mount: ${o.rest[o.rest.length - 1] || ''}: must be superuser to use mount.${DMESG_HINT}\n`.replace(': : ', ': '))
       return 1
     }
     if (o.f.has('a')) {
@@ -650,7 +657,7 @@ register('df', (c) => {
   const T = o.f.has('T')
   c.outln(`${'Filesystem'.padEnd(w)} ${T ? 'Type  ' : ''}${h ? ' Size  Used Avail' : '1K-blocks    Used Available'} Use% Mounted on`)
   for (const r of sel) {
-    const avail = Math.max(0, Math.floor(r.size * 0.95) - r.used)
+    const avail = Math.max(0, (r.type === 'tmpfs' ? r.size : Math.floor(r.size * 0.95)) - r.used)
     const pct = r.size ? Math.ceil((r.used / (r.used + avail || 1)) * 100) : 0
     c.outln(`${r.fs.padEnd(w)} ${T ? r.type.padEnd(5) + ' ' : ''}${fmt(r.size).padStart(h ? 5 : 9)} ${fmt(r.used).padStart(h ? 5 : 7)} ${fmt(avail).padStart(h ? 5 : 9)} ${(pct + '%').padStart(4)} ${r.mp}`)
   }

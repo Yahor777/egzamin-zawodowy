@@ -527,7 +527,17 @@ export class Shell {
     }
     for (const k of ['HOME', 'USER', 'LOGNAME', 'SHELL', 'PATH', 'LANG', 'TERM', 'PWD']) p.exported.add(k)
     p.umask = user === 'root' ? 0o022 : 0o002
-    p.aliases = { ls: 'ls --color=auto', ll: 'ls -alF', la: 'ls -A', l: 'ls -CF', grep: 'grep --color=auto' }
+    // the aliases ~/.bashrc of Ubuntu 24.04 defines for a login shell
+    p.aliases = {
+      alert: `notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e 's/^\\s*[0-9]\\+\\s*//;s/[;&|]\\s*alert$//')"`,
+      egrep: 'egrep --color=auto',
+      fgrep: 'fgrep --color=auto',
+      grep: 'grep --color=auto',
+      l: 'ls -CF',
+      la: 'ls -A',
+      ll: 'ls -alF',
+      ls: 'ls --color=auto',
+    }
     if (!loginShell && from) {
       p.cwd = from.cwd
       p.vars.PWD = from.cwd
@@ -629,18 +639,21 @@ export class Shell {
 
   motd(user: string): string {
     const d = new Date()
+    // landscape-sysinfo: the first column is as wide as its longest entry + 3 spaces
+    const ip = this.st.ifaces[0]?.addrs[0] ? `IPv4 address for ${this.st.ifaces[0].name}: ${this.st.ifaces[0].addrs[0].cidr.split('/')[0]}` : ''
+    const left = ['System load:  0.08', 'Usage of /:   38.4% of 11.21GB', 'Memory usage: 6%', 'Swap usage:   0%']
+    const right = ['Processes:             118', 'Users logged in:       0', ip, '']
+    const w = Math.max(...left.map((l) => l.length)) + 3
+    const sysinfo = left.map((l, i) => ('  ' + (right[i] ? l.padEnd(w) + right[i] : l)).trimEnd()).join('\n')
     return `Welcome to Ubuntu 24.04.1 LTS (GNU/Linux ${this.st.hardware?.os.kernel ?? '6.8.0-49-generic'} x86_64)
 
  * Documentation:  https://help.ubuntu.com
  * Management:     https://landscape.canonical.com
  * Support:        https://ubuntu.com/pro
 
- System information as of ${fmtDate(d)}
+ System information as of ${fmtDateLocale(d)}
 
-  System load:  0.08              Processes:             118
-  Usage of /:   38.4% of 11.21GB  Users logged in:       0
-  Memory usage: 6%                ${this.st.ifaces[0]?.addrs[0] ? `IPv4 address for ${this.st.ifaces[0].name}: ${this.st.ifaces[0].addrs[0].cidr.split('/')[0]}` : ''}
-  Swap usage:   0%
+${sysinfo}
 
 Expanded Security Maintenance for Applications is not enabled.
 
@@ -649,7 +662,8 @@ Expanded Security Maintenance for Applications is not enabled.
 Enable ESM Apps to receive additional future security updates.
 See https://ubuntu.com/esm or run: sudo pro status
 
-Last login: ${fmtDate(new Date(d.getTime() - 3600_000 * 26)).replace(/ UTC.*/, '')} from 192.168.56.1
+
+Last login: ${fmtDate(new Date(d.getTime() - 3600_000 * 26)).replace(' UTC', '')} from 192.168.56.1
 ${isSudoer(this.st, user) && user !== 'root' && !tryLookup(this.st, `/home/${user}/.sudo_as_admin_successful`) ? 'To run a command as administrator (user "root"), use "sudo <command>".\nSee "man sudo_root" for details.\n\n' : ''}`
   }
 
@@ -1895,6 +1909,12 @@ export function fmtDate(d: Date): string {
   const p2 = (n: number) => String(n).padStart(2, '0')
   return `${DAYS[d.getDay()]} ${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, ' ')} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())} UTC ${d.getFullYear()}`
 }
+/** `date` in the en_US.UTF-8 locale of Ubuntu 24.04 (glibc 2.39): "Fri Dec  4 08:17:41 AM UTC 2026" */
+export function fmtDateLocale(d: Date): string {
+  const p2 = (n: number) => String(n).padStart(2, '0')
+  const h12 = d.getHours() % 12 || 12
+  return `${DAYS[d.getDay()]} ${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, ' ')} ${p2(h12)}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${d.getHours() < 12 ? 'AM' : 'PM'} UTC ${d.getFullYear()}`
+}
 export { DAYS, MONTHS }
 
 // ---------------------------------------------------------------- test / [
@@ -2436,16 +2456,18 @@ BUILTINS.eval = async (c) => {
   }
 }
 
+const aliasLine = (k: string, v: string) => `alias ${k}='${v.replace(/'/g, "'\\''")}'`
 BUILTINS.alias = (c) => {
-  if (!c.args.length) {
-    for (const k of Object.keys(c.p.aliases).sort()) c.outln(`alias ${k}='${c.p.aliases[k]}'`)
+  const args = c.args[0] === '-p' ? c.args.slice(1) : c.args
+  if (!args.length) {
+    for (const k of Object.keys(c.p.aliases).sort()) c.outln(aliasLine(k, c.p.aliases[k]))
     return 0
   }
   let st = 0
-  for (const a of c.args) {
+  for (const a of args) {
     const m = /^([^=]+)=(.*)$/s.exec(a)
     if (m) c.p.aliases[m[1]] = m[2]
-    else if (c.p.aliases[a] !== undefined) c.outln(`alias ${a}='${c.p.aliases[a]}'`)
+    else if (c.p.aliases[a] !== undefined) c.outln(aliasLine(a, c.p.aliases[a]))
     else {
       c.err(`${c.p.ep()}: alias: ${a}: not found\n`)
       st = 1
@@ -2453,6 +2475,37 @@ BUILTINS.alias = (c) => {
   }
   return st
 }
+// bash shopt: only what ~/.bashrc needs (-s/-u set, -q quiet test, -o set -o options)
+const SHOPT_DEFAULT = ['checkwinsize', 'cmdhist', 'complete_fullquote', 'expand_aliases', 'extquote', 'force_fignore', 'globasciiranges', 'globskipdots', 'histappend', 'interactive_comments', 'login_shell', 'patsub_replacement', 'progcomp', 'promptvars', 'sourcepath']
+const SHOPT_ALL = ['autocd', 'assoc_expand_once', 'cdable_vars', 'cdspell', 'checkhash', 'checkjobs', 'checkwinsize', 'cmdhist', 'compat31', 'compat32', 'compat40', 'compat41', 'compat42', 'compat43', 'compat44', 'complete_fullquote', 'direxpand', 'dirspell', 'dotglob', 'execfail', 'expand_aliases', 'extdebug', 'extglob', 'extquote', 'failglob', 'force_fignore', 'globasciiranges', 'globskipdots', 'globstar', 'gnu_errfmt', 'histappend', 'histreedit', 'histverify', 'hostcomplete', 'huponexit', 'inherit_errexit', 'interactive_comments', 'lastpipe', 'lithist', 'localvar_inherit', 'localvar_unset', 'login_shell', 'mailwarn', 'no_empty_cmd_completion', 'nocaseglob', 'nocasematch', 'noexpand_translation', 'nullglob', 'patsub_replacement', 'progcomp', 'progcomp_alias', 'promptvars', 'restricted_shell', 'shift_verbose', 'sourcepath', 'varredir_close', 'xpg_echo']
+BUILTINS.shopt = (c) => {
+  const flags = new Set<string>()
+  const names: string[] = []
+  for (const a of c.args) {
+    if (/^-[supqo]+$/.test(a)) for (const ch of a.slice(1)) flags.add(ch)
+    else names.push(a)
+  }
+  if (flags.has('o')) {
+    // set -o options: posix is off in an interactive bash
+    return names.includes('posix') ? 1 : 0
+  }
+  for (const n of names) {
+    if (!SHOPT_ALL.includes(n)) {
+      c.err(`${c.p.ep()}: shopt: ${n}: invalid shell option name\n`)
+      return 1
+    }
+  }
+  if (flags.has('s') || flags.has('u')) return 0
+  const list = names.length ? names : SHOPT_ALL
+  let rc = 0
+  for (const n of list) {
+    const on = SHOPT_DEFAULT.includes(n)
+    if (!on) rc = 1
+    if (!flags.has('q')) c.outln(flags.has('p') ? `shopt ${on ? '-s' : '-u'} ${n}` : `${n.padEnd(15)}\t${on ? 'on' : 'off'}`)
+  }
+  return names.length ? rc : 0
+}
+
 BUILTINS.unalias = (c) => {
   for (const a of c.args) {
     if (a === '-a') c.p.aliases = {}

@@ -31,7 +31,7 @@ export const SERVICES: SvcDef[] = [
     exec: `ExecStart=/bin/sh -ec      CONFIG_FILE=/etc/dhcp/dhcpd.conf;      if [ -f /etc/ltsp/dhcpd.conf ]; then CONFIG_FILE=/etc/ltsp/dhcpd.conf; fi;      [ -e /var/lib/dhcp/dhcpd.leases ] || touch /var/lib/dhcp/dhcpd.leases;      chown root:dhcpd /var/lib/dhcp /var/lib/dhcp/dhcpd.leases;      chmod 775 /var/lib/dhcp ; chmod 664 /var/lib/dhcp/dhcpd.leases;      exec dhcpd -user dhcpd -group dhcpd -f -4 -pf /run/dhcp-server/dhcpd.pid -cf $CONFIG_FILE $INTERFACESv4`,
     sysv: true,
   },
-  { unit: 'apache2', desc: 'The Apache HTTP Server', pkg: 'apache2', aliases: ['httpd', 'apache'], proc: 'apache2', cmd: '/usr/sbin/apache2 -k start', docs: ['https://httpd.apache.org/docs/2.4/'], sysv: true },
+  { unit: 'apache2', desc: 'The Apache HTTP Server', pkg: 'apache2', aliases: ['httpd', 'apache'], proc: 'apache2', cmd: '/usr/sbin/apache2 -k start', docs: ['https://httpd.apache.org/docs/2.4/'], exec: 'ExecStart=/usr/sbin/apachectl start', sysv: true },
   { unit: 'smbd', desc: 'Samba SMB Daemon', pkg: 'samba', aliases: ['samba', 'smb'], proc: 'smbd', cmd: '/usr/sbin/smbd --foreground --no-process-group', docs: ['man:smbd(8)', 'man:samba(7)', 'man:smb.conf(5)'], sysv: true },
   { unit: 'nmbd', desc: 'Samba NMB Daemon', pkg: 'samba', aliases: [], proc: 'nmbd', cmd: '/usr/sbin/nmbd --foreground --no-process-group', docs: ['man:nmbd(8)', 'man:samba(7)', 'man:smb.conf(5)'], sysv: true },
   { unit: 'named', desc: 'BIND Domain Name Server', pkg: 'bind9', aliases: ['bind9'], proc: 'named', cmd: '/usr/sbin/named -f -u bind', docs: ['man:named(8)'] },
@@ -87,8 +87,10 @@ export function startService(st: LinuxState, d: SvcDef): boolean {
   }
   if (d.unit === 'apache2') {
     const r = loadApache(st)
-    if (r.warnings.length || r.errors.length) journal(st, d.unit, `apachectl[${pid}]`, [...r.errors, ...r.warnings].flatMap((m) => m.split('\n')))
+    st.nextPid += 4 // apachectl's helper, the parent and two worker children
+    if (r.warnings.length || r.errors.length) journal(st, d.unit, `apachectl[${pid + 1}]`, [...r.errors, ...r.warnings].flatMap((m) => m.split('\n')))
     if (!r.ok) {
+      journal(st, d.unit, `apachectl[${pid}]`, ["Action 'start' failed.", 'The Apache error log may have more information.'])
       s.active = 'failed'
       s.since = Date.now()
       s.pid = pid
@@ -104,7 +106,8 @@ export function startService(st: LinuxState, d: SvcDef): boolean {
   }
   s.active = 'active'
   s.since = Date.now()
-  s.pid = pid
+  s.pid = d.unit === 'apache2' ? pid + 2 : pid
+  if (d.unit === 'ssh') journal(st, d.unit, `sshd[${pid}]`, ['Server listening on 0.0.0.0 port 22.', 'Server listening on :: port 22.'])
   journal(st, d.unit, 'systemd[1]', `Started ${d.unit}.service - ${d.desc}.`)
   return true
 }

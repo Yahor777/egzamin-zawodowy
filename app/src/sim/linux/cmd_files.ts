@@ -1,5 +1,5 @@
 // File & text utilities
-import { register, type Ctx, globToRegex, fmtDate, Interrupt, printfFormat } from './shell.ts'
+import { register, type Ctx, globToRegex, fmtDate, fmtDateLocale, Interrupt, printfFormat } from './shell.ts'
 import type { FsNode } from './model.ts'
 import {
   FsError,
@@ -49,7 +49,9 @@ register(['ls', 'dir'], (c) => {
     try {
       const r = lookup(c.st, c.abs(t), c.cred, !(long && !t.endsWith('/') && false))
       const nl = resolve(c.st, c.abs(t), c.cred, false)
-      if (r.node.t === 'd' && !f.has('d')) dirItems.push({ name: t, path: r.path })
+      // `ls -l /bin` (no trailing slash) lists the symlink itself, `ls /bin` and `ls -l /bin/` follow it
+      const linkArg = long && !f.has('F') && !t.endsWith('/') && nl.node?.t === 'l'
+      if (r.node.t === 'd' && !f.has('d') && !linkArg) dirItems.push({ name: t, path: r.path })
       else fileItems.push({ name: t, path: nl.path, node: long && nl.node ? nl.node : r.node })
     } catch (e) {
       // dangling symlink?
@@ -1590,7 +1592,7 @@ register('date', (c) => {
     return 0
   }
   if (!fmt) {
-    c.outln(fmtDate(d))
+    c.outln(c.args.includes('-R') ? d.toUTCString().replace('GMT', '+0000') : fmtDateLocale(d))
     return 0
   }
   c.outln(strftime(fmt.slice(1), d))
@@ -1622,6 +1624,19 @@ export function strftime(f: string, d: Date): string {
       case 'R': return `${p2(d.getHours())}:${p2(d.getMinutes())}`
       case 'u': return String(d.getDay() || 7)
       case 'w': return String(d.getDay())
+      case 'I': return p2(d.getHours() % 12 || 12)
+      case 'p': return d.getHours() < 12 ? 'AM' : 'PM'
+      case 'r': return `${p2(d.getHours() % 12 || 12)}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${d.getHours() < 12 ? 'AM' : 'PM'}`
+      // en_US.UTF-8: %c = "%a %d %b %Y %r %Z", %x = "%m/%d/%Y", %X = "%r"
+      case 'c': return `${DAYS[d.getDay()].slice(0, 3)} ${p2(d.getDate())} ${MON[d.getMonth()].slice(0, 3)} ${d.getFullYear()} ${p2(d.getHours() % 12 || 12)}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${d.getHours() < 12 ? 'AM' : 'PM'} UTC`
+      case 'x': return `${p2(d.getMonth() + 1)}/${p2(d.getDate())}/${d.getFullYear()}`
+      case 'X': return `${p2(d.getHours() % 12 || 12)}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${d.getHours() < 12 ? 'AM' : 'PM'}`
+      case 'V': {
+        const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+        const day = t.getUTCDay() || 7
+        t.setUTCDate(t.getUTCDate() + 4 - day)
+        return p2(Math.ceil(((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7))
+      }
       case 'Z': return 'UTC'
       case 'z': return '+0000'
       case 'n': return '\n'
@@ -2688,8 +2703,17 @@ register('tar', async (c) => {
   }
   const file = o.v.f
   const v = o.f.has('v')
-  const vlong = (e: ArcEntry) =>
-    `${modeString({ t: e.t, mode: e.m, uid: e.u, gid: e.g, mtime: e.mt } as FsNode)} ${uname(c.st, e.u)}/${gname(c.st, e.g)} ${String(e.c ? new TextEncoder().encode(e.c).length : 0).padStart(9)} ${new Date(e.mt).toISOString().slice(0, 16).replace('T', ' ')} ${e.p}${e.t === 'l' ? ' -> ' + e.l : ''}`
+  // GNU tar list.c print_header(): the "user/group size" block is at least 19 wide (UGSWIDTH)
+  // and grows (for the rest of the listing) when a long owner name does not fit
+  let ugswidth = 19
+  const vlong = (e: ArcEntry) => {
+    const user = uname(c.st, e.u)
+    const group = gname(c.st, e.g)
+    const size = String(e.t === 'f' && e.c ? new TextEncoder().encode(e.c).length : 0)
+    const pad = user.length + 1 + group.length + 1 + size.length
+    if (pad > ugswidth) ugswidth = pad
+    return `${modeString({ t: e.t, mode: e.m, uid: e.u, gid: e.g, mtime: e.mt } as FsNode)} ${user}/${group} ${size.padStart(ugswidth - pad + size.length)} ${new Date(e.mt).toISOString().slice(0, 16).replace('T', ' ')} ${e.p}${e.t === 'l' ? ' -> ' + e.l : ''}`
+  }
   if (mode === 'c' || mode === 'r') {
     if (!o.rest.length) {
       c.err("tar: Cowardly refusing to create an empty archive\nTry 'tar --help' or 'tar --usage' for more information.\n")

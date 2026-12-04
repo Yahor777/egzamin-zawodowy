@@ -49,6 +49,54 @@ function expandGlob(st: LinuxState, pat: string): string[] {
     .map((n) => joinPath(dir, n))
 }
 
+/**
+ * Apache modules shipped by apache2 on Ubuntu 24.04 (subset): name -> [dependencies, has .conf, enabled by default].
+ * Dependencies come from the "# Depends:" line of mods-available/<mod>.load.
+ */
+export const APACHE_MODS: Record<string, [string[], boolean, boolean]> = {
+  access_compat: [[], false, true],
+  alias: [[], true, true],
+  auth_basic: [[], false, true],
+  authn_core: [[], false, true],
+  authn_file: [[], false, true],
+  authz_core: [[], false, true],
+  authz_host: [[], false, true],
+  authz_user: [[], false, true],
+  autoindex: [[], true, true],
+  deflate: [['filter'], true, true],
+  dir: [[], true, true],
+  env: [[], false, true],
+  filter: [[], false, true],
+  mime: [[], true, true],
+  mpm_event: [[], true, true],
+  negotiation: [[], true, true],
+  reqtimeout: [[], true, true],
+  setenvif: [[], true, true],
+  status: [[], true, true],
+  rewrite: [[], false, false],
+  headers: [[], false, false],
+  userdir: [[], true, false],
+  socache_shmcb: [[], false, false],
+  ssl: [['setenvif', 'mime', 'socache_shmcb'], true, false],
+  proxy: [[], true, false],
+  proxy_http: [['proxy'], false, false],
+  cgid: [[], true, false],
+  info: [[], true, false],
+  speling: [[], false, false],
+  expires: [[], false, false],
+}
+export function apacheModFiles(st: LinuxState, mod: string) {
+  const def = APACHE_MODS[mod]
+  if (!def) return
+  const now = Date.now()
+  const f = (p: string, c: string) => {
+    if (!st.fs[p]) st.fs[p] = { t: 'f', mode: 0o644, uid: 0, gid: 0, c, mtime: now }
+  }
+  if (!st.fs[`${ROOT}/mods-available`]) st.fs[`${ROOT}/mods-available`] = { t: 'd', mode: 0o755, uid: 0, gid: 0, mtime: now }
+  f(`${ROOT}/mods-available/${mod}.load`, `${def[0].length ? `# Depends: ${def[0].join(' ')}\n` : ''}LoadModule ${mod}_module /usr/lib/apache2/modules/mod_${mod}.so\n`)
+  if (def[1]) f(`${ROOT}/mods-available/${mod}.conf`, `<IfModule mod_${mod}.c>\n</IfModule>\n`)
+}
+
 /** symlinks created by the apache2 package (a2ensite/a2enmod/a2enconf defaults) */
 export function apacheDefaultLinks(st: LinuxState) {
   const now = Date.now()
@@ -57,7 +105,12 @@ export function apacheDefaultLinks(st: LinuxState) {
     st.fs[p] = { t: 'l', mode: 0o777, uid: 0, gid: 0, target, mtime: now }
   }
   link(`${ROOT}/sites-enabled/000-default.conf`, '../sites-available/000-default.conf')
-  link(`${ROOT}/mods-enabled/dir.conf`, '../mods-available/dir.conf')
+  for (const [m, [, conf, on]] of Object.entries(APACHE_MODS)) {
+    apacheModFiles(st, m)
+    if (!on) continue
+    link(`${ROOT}/mods-enabled/${m}.load`, `../mods-available/${m}.load`)
+    if (conf) link(`${ROOT}/mods-enabled/${m}.conf`, `../mods-available/${m}.conf`)
+  }
   link(`${ROOT}/conf-enabled/security.conf`, '../conf-available/security.conf')
 }
 
