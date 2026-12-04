@@ -1025,7 +1025,22 @@ export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
     rras: 'Routing i dostęp zdalny',
   }
   return (
-    <Mmc title={full ? 'Zarządzanie komputerem' : 'Użytkownicy i grupy lokalne'} nodes={nodes} cur={node} onNode={go} actions={actions} onProps={sel && (node === 'users' || node === 'groups') ? () => api.open(node === 'users' ? 'userprops' : 'groupprops', sel) : undefined}>
+    <Mmc
+      title={full ? 'Zarządzanie komputerem' : 'Użytkownicy i grupy lokalne'}
+      nodes={nodes}
+      cur={node}
+      onNode={go}
+      actions={actions}
+      nodeMenu={(id) => [
+        ...(id === 'users' ? [{ label: 'Nowy użytkownik...', onClick: () => api.open('newuser') }, { sep: true }] : id === 'groups' ? [{ label: 'Nowa grupa...', onClick: () => api.open('newgroup') }, { sep: true }] : id === 'root' ? [{ label: 'Połącz z innym komputerem...', onClick: () => {} }, { sep: true }, { label: 'Wszystkie zadania', sub: [{ label: 'Połącz z innym komputerem...', onClick: () => {} }] }, { sep: true }] : []),
+        { label: 'Widok', sub: [{ label: 'Dostosuj...', onClick: () => {} }] },
+        { sep: true },
+        { label: 'Odśwież', onClick: () => {} },
+        { label: 'Eksportuj listę...', onClick: () => {} },
+        { sep: true },
+        ...(id === 'root' ? [{ label: 'Właściwości', onClick: () => api.open('sysdm') }, { sep: true }] : []),
+        { label: 'Pomoc', onClick: () => {} },
+      ]} onProps={sel && (node === 'users' || node === 'groups') ? () => api.open(node === 'users' ? 'userprops' : 'groupprops', sel) : undefined}>
       {node === 'users' && (
         <ListView
           cols={['Nazwa', 'Pełna nazwa', 'Opis']}
