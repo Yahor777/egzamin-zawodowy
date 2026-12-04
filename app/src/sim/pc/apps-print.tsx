@@ -3,16 +3,18 @@
 // and the Windows 11 "Dodawanie drukarki" dialog (Wybierz drukarkę udostępnioną według nazwy → \\serwer\drukarka).
 import { useState } from 'react'
 import type { PcState, PrintAce, Printer } from '../net'
-import { Act, ListView, Mmc } from './apps-sys'
+import { ListView, Mmc } from './apps-sys'
 import { CredDlg, Picker } from './apps-files'
-import { IcFolder, IcGroup, IcMgmt, IcUser } from './icons'
+import { IcGroup, IcUser } from './icons'
 import {
   BUILTIN_PRINTERS, CREATOR_OWNER, DETECTED_DRIVER, DRIVER_CATALOG, P_DOCS, PRINT_RIGHTS, addPrinter, addTcpPort, allPorts, cancelJob, clientPrinters, connectPrinter,
   driversOf, findPrinter, jobState, jobsOf, openPrinter, printAcl, printBits, printerErrText, printerNameError, printerOnline, printersOf,
   printShareError, queueTitle, removePrinter, serverTestPage, tcpPortError, updatePrinter, addJob,
 } from './print'
 import { parseUnc, resolveHost, whoLabel, type Cred } from './smb'
-import { Btn, Chk, Field, OkCancel, Radio, Sel, SvModal, TabbedBody, type Node } from './sv-common'
+import { Btn, Chk, Field, OkCancel, Radio, Sel, TabbedBody, type Node } from './sv-common'
+import { MMC_TAIL, subMenuItem, SvDlg as SvModal, WsMoreActions, WsWizard } from './ws-ui'
+import { WsSheet, WsDeployed, WsDriver, WsForms, WsPort, WsPrinter, WsPrinterShared, WsPrintFilter, WsPrintRoot, WsPrintServers, WsServer } from './icons-ws'
 import { useMsg, usePc, type MenuItem, type WinProps } from './ui'
 
 const TITLE = 'Zarządzanie drukowaniem'
@@ -40,24 +42,29 @@ export function PrintMgmt(_p: WinProps) {
   // like the real console, the custom filters show how many items match: Wszystkie drukarki (3)
   const all = printersOf(st)
   const cnt = { all: all.length + BUILTIN_PRINTERS.length, drv: driversOf(st).length, notready: all.filter((p) => !online(p)).length, jobs: all.filter((p) => jobsOf(p).length).length }
+  const ic = (C: (p: { size?: number }) => React.ReactNode) => <C size={16} />
   const nodes: Node[] = [
-    { id: 'root', label: TITLE, icon: <IcMgmt size={16} />, depth: 0 },
-    { id: 'filters', label: 'Filtry niestandardowe', icon: <IcFolder size={14} />, depth: 1 },
-    { id: 'f:all', label: `Wszystkie drukarki (${cnt.all})`, icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'f:drv', label: `Wszystkie sterowniki (${cnt.drv})`, icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'f:notready', label: `Drukarki niegotowe (${cnt.notready})`, icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'f:jobs', label: `Drukarki z zadaniami (${cnt.jobs})`, icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'servers', label: 'Serwery wydruku', icon: <IcFolder size={14} />, depth: 1 },
-    { id: 'srv', label: `${host} (lokalny)`, icon: <IcMgmt size={14} />, depth: 2 },
-    { id: 'drv', label: 'Sterowniki', icon: <IcFolder size={14} />, depth: 3 },
-    { id: 'forms', label: 'Formularze', icon: <IcFolder size={14} />, depth: 3 },
-    { id: 'ports', label: 'Porty', icon: <IcFolder size={14} />, depth: 3 },
-    { id: 'printers', label: 'Drukarki', icon: <IcFolder size={14} />, depth: 3 },
-    { id: 'deployed', label: 'Wdrożone drukarki', icon: <IcFolder size={14} />, depth: 1 },
+    { id: 'root', label: TITLE, icon: ic(WsPrintRoot), depth: 0 },
+    { id: 'filters', label: 'Filtry niestandardowe', icon: ic(WsPrintFilter), depth: 1 },
+    { id: 'f:all', label: `Wszystkie drukarki (${cnt.all})`, icon: ic(WsPrintFilter), depth: 2 },
+    { id: 'f:drv', label: `Wszystkie sterowniki (${cnt.drv})`, icon: ic(WsPrintFilter), depth: 2 },
+    { id: 'f:notready', label: `Drukarki niegotowe (${cnt.notready})`, icon: ic(WsPrintFilter), depth: 2 },
+    { id: 'f:jobs', label: `Drukarki z zadaniami (${cnt.jobs})`, icon: ic(WsPrintFilter), depth: 2 },
+    { id: 'servers', label: 'Serwery wydruku', icon: ic(WsPrintServers), depth: 1 },
+    { id: 'srv', label: `${host} (lokalny)`, icon: ic(WsServer), depth: 2 },
+    { id: 'drv', label: 'Sterowniki', icon: ic(WsDriver), depth: 3 },
+    { id: 'forms', label: 'Formularze', icon: ic(WsForms), depth: 3 },
+    { id: 'ports', label: 'Porty', icon: ic(WsPort), depth: 3 },
+    { id: 'printers', label: 'Drukarki', icon: ic(WsPrinter), depth: 3 },
+    { id: 'deployed', label: 'Rozmieszczone drukarki', icon: ic(WsDeployed), depth: 1 },
   ]
   const go = (n: string) => (setNode(n), setSel(null))
   const upd = (f: (s: PcState) => PcState) => api.update(f)
-  const addMenu: MenuItem[] = [{ label: 'Dodaj drukarkę...', onClick: () => setDlg({ k: 'wiz' }) }]
+  const view = subMenuItem('Widok')
+  const tail: MenuItem[] = [{ sep: true }, view, { sep: true }, { label: 'Odśwież', onClick: () => {} }, { label: 'Eksportuj listę...', onClick: () => {} }, ...MMC_TAIL]
+  const addMenu: MenuItem[] = [{ label: 'Dodaj drukarkę...', onClick: () => setDlg({ k: 'wiz' }) }, { label: 'Pokaż rozszerzony widok', disabled: true }, ...tail]
+  const srvMenu: MenuItem[] = [{ label: 'Dodaj drukarkę...', onClick: () => setDlg({ k: 'wiz' }) }, { label: 'Zarządzaj sterownikami...', disabled: true }, { label: 'Zarządzaj formularzami...', disabled: true }, { label: 'Zarządzaj portami...', disabled: true }, { sep: true }, { label: 'Usuń', disabled: true }, { label: 'Odśwież', onClick: () => {} }, { sep: true }, { label: 'Właściwości...', disabled: true }, ...MMC_TAIL]
+  const portsMenu: MenuItem[] = [{ label: 'Dodaj port...', onClick: () => setDlg({ k: 'port' }) }, { label: 'Zarządzaj portami...', disabled: true }, ...tail]
   const testPage = (name: string) => {
     upd((s) => serverTestPage(s, name))
     void show(name, `Strona testowa została wysłana do drukarki ${name}.`, 'info')
@@ -67,32 +74,47 @@ export function PrintMgmt(_p: WinProps) {
   }
   const prMenu = (p: Printer): MenuItem[] => [
     { label: 'Otwórz kolejkę drukarki...', onClick: () => api.open('printq', p.name) },
+    { label: 'Wstrzymaj drukowanie', disabled: true },
+    { sep: true },
+    { label: 'Wyświetl w katalogu', disabled: true },
+    { label: 'Wdróż przy użyciu zasad grupy...', disabled: true },
+    { label: 'Ustaw domyślne ustawienia drukowania...', disabled: true },
+    { label: 'Zarządzaj udostępnianiem...', onClick: () => setDlg({ k: 'props', name: p.name }) },
     { label: 'Drukuj stronę testową', onClick: () => testPage(p.name) },
+    { label: 'Włącz rozgałęzianie', disabled: true },
     { sep: true },
     { label: 'Usuń', onClick: () => void remove(p.name) },
+    { label: 'Zmień nazwę', disabled: true },
+    { sep: true },
     { label: 'Właściwości...', onClick: () => setDlg({ k: 'props', name: p.name }) },
+    ...MMC_TAIL,
   ]
   const printerRows = (list: Printer[]) => [
-    ...list.map((p) => ({ key: `p:${p.name}`, icon: <IcMgmt size={16} />, cells: [p.name, online(p) ? 'Gotowa' : 'Drukarka w trybie offline', String(jobsOf(p).length), `${host} (lokalny)`, p.driver, p.shared ? (p.shareName ?? '') : ''], menu: prMenu(p) })),
-    ...(node === 'f:all' || node === 'printers' ? BUILTIN_PRINTERS.map((b) => ({ key: `b:${b.name}`, icon: <IcMgmt size={16} />, cells: [b.name, 'Gotowa', '0', `${host} (lokalny)`, b.driver, ''], menu: [] as MenuItem[] })) : []),
+    ...list.map((p) => ({ key: `p:${p.name}`, icon: ic(p.shared ? WsPrinterShared : WsPrinter), cells: [p.name, online(p) ? 'Gotowa' : 'Drukarka w trybie offline', String(jobsOf(p).length), `${host} (lokalny)`, p.driver, p.shared ? (p.shareName ?? '') : ''], menu: prMenu(p) })),
+    ...(node === 'f:all' || node === 'printers' ? BUILTIN_PRINTERS.map((b) => ({ key: `b:${b.name}`, icon: ic(WsPrinter), cells: [b.name, 'Gotowa', '0', `${host} (lokalny)`, b.driver, ''], menu: [] as MenuItem[] })) : []),
   ]
   const prCols = ['Nazwa drukarki', 'Stan kolejki', 'Zadania w kolejce', 'Nazwa serwera', 'Nazwa sterownika', 'Nazwa udziału']
   const selPrinter = sel?.startsWith('p:') ? findPrinter(st, sel.slice(2)) : undefined
-  const isPrNode = ['printers', 'f:all', 'f:notready', 'f:jobs'].includes(node)
+  const nodeMenu = (id: string): MenuItem[] =>
+    id === 'filters'
+      ? [{ label: 'Dodaj nowy filtr drukarki...', disabled: true }, { label: 'Dodaj nowy filtr sterownika...', disabled: true }, ...tail]
+      : id === 'printers'
+        ? addMenu
+        : id === 'srv'
+          ? srvMenu
+          : id === 'servers'
+            ? [{ label: 'Dodaj/usuń serwery...', disabled: true }, ...tail]
+            : id === 'ports'
+              ? portsMenu
+              : id === 'drv' || id === 'f:drv'
+                ? [{ label: 'Dodaj sterownik...', disabled: true }, { label: 'Zarządzaj sterownikami...', disabled: true }, ...tail]
+                : id === 'root'
+                  ? [{ label: 'Dodaj/usuń serwery...', disabled: true }, { label: 'Migruj drukarki...', disabled: true }, ...tail]
+                  : [{ label: 'Pokaż rozszerzony widok', disabled: true }, ...tail]
   const actions = (
     <>
-      <div className="mmc-act-g">{nodes.find((n) => n.id === node)?.label ?? TITLE}</div>
-      {(node === 'printers' || node === 'srv' || node === 'servers') && <Act onClick={() => setDlg({ k: 'wiz' })}>Dodaj drukarkę...</Act>}
-      {node === 'ports' && <Act onClick={() => setDlg({ k: 'port' })}>Dodaj port...</Act>}
-      {isPrNode && selPrinter && (
-        <>
-          <div className="mmc-act-g">{selPrinter.name}</div>
-          <Act onClick={() => api.open('printq', selPrinter.name)}>Otwórz kolejkę drukarki...</Act>
-          <Act onClick={() => testPage(selPrinter.name)}>Drukuj stronę testową</Act>
-          <Act onClick={() => setDlg({ k: 'props', name: selPrinter.name })}>Właściwości...</Act>
-          <Act onClick={() => void remove(selPrinter.name)}>Usuń</Act>
-        </>
-      )}
+      <WsMoreActions title={nodes.find((n) => n.id === node)?.label ?? TITLE} items={nodeMenu(node)} />
+      {selPrinter && <WsMoreActions sel title={selPrinter.name} items={prMenu(selPrinter)} />}
     </>
   )
   const lv = (cols: string[], rows: { key: string; icon: React.ReactNode; cells: string[]; menu: MenuItem[] }[], blank: MenuItem[] = [], open?: (k: string) => void) => (
@@ -101,23 +123,19 @@ export function PrintMgmt(_p: WinProps) {
   const openPr = (k: string) => k.startsWith('p:') && setDlg({ k: 'props', name: k.slice(2) })
   const ps = printersOf(st)
   return (
-    <Mmc title={TITLE} nodes={nodes} cur={node} onNode={go} actions={actions} nodeMenu={(id) => (id === 'filters' ? [{ label: 'Dodaj nowy filtr drukarki...', disabled: true }, { label: 'Dodaj nowy filtr sterownika...', disabled: true }] : id === 'printers' || id === 'srv' ? addMenu : id === 'ports' ? [{ label: 'Dodaj port...', onClick: () => setDlg({ k: 'port' }) }] : [])}>
-      {(node === 'root' || node === 'servers' || node === 'filters') && (
-        <div className="mm-pane">
-          <h3>{TITLE}</h3>
-          <p>Konsola Zarządzanie drukowaniem służy do zarządzania serwerami wydruku, drukarkami, sterownikami i portami w sieci.</p>
-          <p className="sv-sub">Serwery wydruku → {host} (lokalny) → Drukarki: prawy przycisk → „Dodaj drukarkę…”.</p>
-        </div>
-      )}
-      {node === 'srv' && lv(['Nazwa', 'Opis'], ['Sterowniki', 'Formularze', 'Porty', 'Drukarki'].map((n) => ({ key: n, icon: <IcFolder size={16} />, cells: [n, ''], menu: [] })), addMenu, (k) => go({ Sterowniki: 'drv', Formularze: 'forms', Porty: 'ports', Drukarki: 'printers' }[k] ?? 'srv'))}
+    <Mmc title={TITLE} nodes={nodes} cur={node} onNode={go} actions={actions} nodeMenu={nodeMenu}>
+      {node === 'root' && lv(['Nazwa'], [{ key: 'filters', icon: ic(WsPrintFilter), cells: ['Filtry niestandardowe'], menu: nodeMenu('filters') }, { key: 'servers', icon: ic(WsPrintServers), cells: ['Serwery wydruku'], menu: nodeMenu('servers') }, { key: 'deployed', icon: ic(WsDeployed), cells: ['Rozmieszczone drukarki'], menu: nodeMenu('deployed') }], nodeMenu('root'), go)}
+      {node === 'filters' && lv(['Nazwa filtru', 'Liczba elementów', 'Opis'], nodes.filter((n) => n.id.startsWith('f:')).map((n) => ({ key: n.id, icon: n.icon, cells: [n.label.replace(/ \(\d+\)$/, ''), n.label.match(/\((\d+)\)$/)?.[1] ?? '0', ''], menu: nodeMenu(n.id) })), nodeMenu('filters'), go)}
+      {node === 'servers' && lv(['Nazwa serwera', 'Stan'], [{ key: 'srv', icon: ic(WsServer), cells: [`${host} (lokalny)`, 'Zainicjowano'], menu: srvMenu }], nodeMenu('servers'), go)}
+      {node === 'srv' && lv(['Nazwa'], ([['drv', 'Sterowniki', WsDriver], ['forms', 'Formularze', WsForms], ['ports', 'Porty', WsPort], ['printers', 'Drukarki', WsPrinter]] as const).map(([k, n, I]) => ({ key: k, icon: ic(I), cells: [n], menu: nodeMenu(k) })), srvMenu, go)}
       {node === 'printers' && lv(prCols, printerRows(ps), addMenu, openPr)}
       {node === 'f:all' && lv(prCols, printerRows(ps), [], openPr)}
       {node === 'f:notready' && lv(prCols, printerRows(ps.filter((p) => !online(p))), [], openPr)}
       {node === 'f:jobs' && lv(prCols, printerRows(ps.filter((p) => jobsOf(p).length)), [], openPr)}
-      {(node === 'drv' || node === 'f:drv') && lv(['Nazwa sterownika', 'Środowisko', 'Wersja sterownika', 'Nazwa serwera'], driversOf(st).map((d) => ({ key: d, icon: <IcMgmt size={16} />, cells: [d, 'Windows x64', d.startsWith('Microsoft') || d.startsWith('Remote') ? 'Typ 4 - tryb użytkownika' : 'Typ 3 - tryb użytkownika', `${host} (lokalny)`], menu: [] })))}
-      {node === 'forms' && lv(['Nazwa formularza', 'Typ formularza', 'Szerokość', 'Wysokość'], [['A3', '29,70 cm', '42,00 cm'], ['A4', '21,00 cm', '29,70 cm'], ['A5', '14,80 cm', '21,00 cm'], ['Letter', '21,59 cm', '27,94 cm']].map(([n, w, h]) => ({ key: n, icon: <IcMgmt size={16} />, cells: [n, 'Wbudowany', w, h], menu: [] })))}
-      {node === 'ports' && lv(['Nazwa portu', 'Opis portu', 'Typ portu', 'Nazwa serwera'], allPorts(st).map((p) => ({ key: `o:${p.name}`, icon: <IcMgmt size={16} />, cells: [p.name, portDesc(p.name, p.kind), p.kind === 'tcp' ? `TCP/IP (${p.ip}, RAW 9100)` : 'Lokalny', `${host} (lokalny)`], menu: [] })), [{ label: 'Dodaj port...', onClick: () => setDlg({ k: 'port' }) }])}
-      {node === 'deployed' && <p className="mmc-empty">Brak drukarek wdrożonych przy użyciu zasad grupy.</p>}
+      {(node === 'drv' || node === 'f:drv') && lv(['Nazwa sterownika', 'Środowisko', 'Wersja sterownika', 'Nazwa serwera'], driversOf(st).map((d) => ({ key: d, icon: ic(WsDriver), cells: [d, 'Windows x64', d.startsWith('Microsoft') || d.startsWith('Remote') ? 'Typ 4 - tryb użytkownika' : 'Typ 3 - tryb użytkownika', `${host} (lokalny)`], menu: [] })))}
+      {node === 'forms' && lv(['Nazwa formularza', 'Typ formularza', 'Szerokość', 'Wysokość'], [['A3', '29,70 cm', '42,00 cm'], ['A4', '21,00 cm', '29,70 cm'], ['A5', '14,80 cm', '21,00 cm'], ['Letter', '21,59 cm', '27,94 cm']].map(([n, w, h]) => ({ key: n, icon: ic(WsForms), cells: [n, 'Wbudowany', w, h], menu: [] })))}
+      {node === 'ports' && lv(['Nazwa portu', 'Opis portu', 'Typ portu', 'Nazwa serwera'], allPorts(st).map((p) => ({ key: `o:${p.name}`, icon: ic(WsPort), cells: [p.name, portDesc(p.name, p.kind), p.kind === 'tcp' ? `TCP/IP (${p.ip}, RAW 9100)` : 'Lokalny', `${host} (lokalny)`], menu: [] })), portsMenu)}
+      {node === 'deployed' && lv(['Nazwa drukarki', 'Nazwa serwera', 'Obiekt zasad grupy', 'Typ połączenia'], [], nodeMenu('deployed'))}
       {dlg?.k === 'wiz' && <PrinterWizard onClose={() => setDlg(null)} onAgain={() => setDlg({ k: 'wiz' })} />}
       {dlg?.k === 'props' && findPrinter(st, dlg.name) && <PrinterProps name={dlg.name} onClose={() => setDlg(null)} />}
       {dlg?.k === 'port' && <TcpPortDlg onClose={() => setDlg(null)} />}
@@ -141,7 +159,7 @@ function TcpPortDlg({ onClose, onAdded }: { onClose: () => void; onAdded?: (name
     onClose()
   }
   return (
-    <SvModal title="Kreator dodawania standardowego portu drukarki TCP/IP" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+    <SvModal onClose={onClose} title="Kreator dodawania standardowego portu drukarki TCP/IP" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
       <p>Wprowadź nazwę drukarki lub adres IP oraz nazwę portu dla żądanego urządzenia.</p>
       <Field label="Nazwa drukarki lub adres IP:">
         <input className="w-input" id="tcp-ip" inputMode="decimal" value={ip} onChange={(e) => setIp(e.target.value)} />
@@ -240,34 +258,30 @@ function PrinterWizard({ onClose, onAgain }: { onClose: () => void; onAgain: () 
   }
   const tcpPorts = allPorts(st).map((p) => p.name)
   const head = 'Kreator instalacji drukarki sieciowej'
+  const HEADS: Record<Step, [string, string]> = {
+    method: ['Metoda instalacji drukarki', 'Wybierz metodę instalacji.'],
+    search: ['Wyszukiwanie drukarek sieciowych', 'Kreator wyszukuje drukarki w sieci lokalnej.'],
+    addr: ['Adres drukarki', 'Wpisz nazwę lub adres IP drukarki.'],
+    portinfo: ['Wymagane dodatkowe informacje o porcie', 'Nie znaleziono urządzenia w sieci.'],
+    driver: ['Sterownik drukarki', 'Wybierz sterownik dla nowej drukarki.'],
+    name: ['Nazwa drukarki i ustawienia udostępniania', 'Możesz nadać tej drukarce przyjazną nazwę i określić, czy inne osoby mogą jej używać.'],
+    ready: ['Drukarka zostanie zainstalowana', 'Aby zainstalować drukarkę, kliknij przycisk Dalej.'],
+    done: ['Kończenie pracy Kreatora instalacji drukarki sieciowej', ''],
+  }
   return (
-    <SvModal
-      wide
+    <WsWizard
       title={head}
-      buttons={
-        <>
-          <Btn disabled={trail.length === 1 || cur === 'done'} onClick={back}>
-            &lt; Wstecz
-          </Btn>
-          {cur === 'done' ? (
-            <Btn primary onClick={finish}>
-              Zakończ
-            </Btn>
-          ) : (
-            <Btn primary onClick={next}>
-              Dalej &gt;
-            </Btn>
-          )}
-          <Btn disabled={cur === 'done'} onClick={onClose}>
-            Anuluj
-          </Btn>
-        </>
-      }
+      art="print"
+      width={540}
+      heading={HEADS[cur][0]}
+      sub={HEADS[cur][1]}
+      onBack={trail.length === 1 || cur === 'done' ? undefined : back}
+      onNext={next}
+      onFinish={cur === 'done' ? finish : undefined}
+      onCancel={onClose}
     >
       {cur === 'method' && (
         <>
-          <h3 className="sv-mh">Metoda instalacji drukarki</h3>
-          <p>Wybierz metodę instalacji.</p>
           <Radio name="pm" on={method === 'search'} onChange={() => setMethod('search')}>Wyszukaj drukarki w sieci</Radio>
           <Radio name="pm" on={method === 'tcp'} onChange={() => setMethod('tcp')}>Dodaj drukarkę TCP/IP lub usługi sieci Web przy użyciu adresu IP lub nazwy hosta</Radio>
           <Radio name="pm" on={method === 'exist'} onChange={() => setMethod('exist')}>Dodaj nową drukarkę przy użyciu istniejącego portu:</Radio>
@@ -279,7 +293,6 @@ function PrinterWizard({ onClose, onAgain }: { onClose: () => void; onAgain: () 
       )}
       {cur === 'search' && (
         <>
-          <h3 className="sv-mh">Wyszukiwanie drukarek sieciowych</h3>
           <p>Kreator wyszukuje drukarki w sieci lokalnej. Kliknij Dalej, aby wybrać znalezioną drukarkę.</p>
           {benchPrinter && reach(benchPrinter) ? (
             <table className="fw-table" aria-label="Znalezione drukarki">
@@ -293,8 +306,6 @@ function PrinterWizard({ onClose, onAgain }: { onClose: () => void; onAgain: () 
       )}
       {cur === 'addr' && (
         <>
-          <h3 className="sv-mh">Adres drukarki</h3>
-          <p>Wpisz nazwę lub adres IP drukarki.</p>
           <Field label="Typ urządzenia:">
             <Sel id="pr-kind" value={kind} onChange={setKind} options={['Autowykrywanie', 'Urządzenie TCP/IP', 'Urządzenie usługi sieci Web']} />
           </Field>
@@ -309,15 +320,12 @@ function PrinterWizard({ onClose, onAgain }: { onClose: () => void; onAgain: () 
       )}
       {cur === 'portinfo' && (
         <>
-          <h3 className="sv-mh">Wymagane dodatkowe informacje o porcie</h3>
           <p>Nie znaleziono urządzenia w sieci. Upewnij się, że urządzenie jest włączone, a adres {ip.trim()} jest prawidłowy.</p>
           <p className="sv-sub">Typ urządzenia: Standardowy — Generic Network Card. Możesz kontynuować; drukarka będzie w trybie offline, dopóki serwer nie połączy się z urządzeniem.</p>
         </>
       )}
       {cur === 'driver' && (
         <>
-          <h3 className="sv-mh">Sterownik drukarki</h3>
-          <p>Wybierz sterownik dla nowej drukarki.</p>
           <Radio name="pd" on={drvMode === 'wizard'} disabled={!detected} onChange={() => setDrvMode('wizard')}>
             Użyj sterownika drukarki wybranego przez kreatora{detected ? ` (znaleziono zgodny sterownik: ${DETECTED_DRIVER})` : ''}
           </Radio>
@@ -340,7 +348,6 @@ function PrinterWizard({ onClose, onAgain }: { onClose: () => void; onAgain: () 
       )}
       {cur === 'name' && (
         <>
-          <h3 className="sv-mh">Nazwa drukarki i ustawienia udostępniania</h3>
           <Field label="Nazwa drukarki:">
             <input className="w-input" id="pr-name" autoComplete="off" value={name} onChange={(e) => (share && shareName === name && setShareName(e.target.value), setName(e.target.value))} />
           </Field>
@@ -358,8 +365,6 @@ function PrinterWizard({ onClose, onAgain }: { onClose: () => void; onAgain: () 
       )}
       {cur === 'ready' && (
         <>
-          <h3 className="sv-mh">Drukarka zostanie zainstalowana</h3>
-          <p>Aby zainstalować drukarkę, kliknij przycisk Dalej.</p>
           <table className="fw-table pr-sum" aria-label="Podsumowanie">
             <tbody>
               <tr><td>Nazwa drukarki:</td><td>{name}</td></tr>
@@ -374,7 +379,6 @@ function PrinterWizard({ onClose, onAgain }: { onClose: () => void; onAgain: () 
       )}
       {cur === 'done' && (
         <>
-          <h3 className="sv-mh">Kończenie pracy Kreatora instalacji drukarki sieciowej</h3>
           <p>Stan</p>
           <table className="fw-table pr-sum" aria-label="Stan">
             <tbody>
@@ -386,8 +390,8 @@ function PrinterWizard({ onClose, onAgain }: { onClose: () => void; onAgain: () 
           <Chk on={again} onChange={setAgain}>Dodaj kolejną drukarkę</Chk>
         </>
       )}
-      {err && <p className="sv-err" role="alert">{err}</p>}
-    </SvModal>
+      {err && <p className="wsd-err" role="alert">{err}</p>}
+    </WsWizard>
   )
 }
 
@@ -418,7 +422,7 @@ function PrinterProps({ name, onClose }: { name: string; onClose: () => void }) 
   const togglePort = (n: string) => set({ ports: pool ? (d.ports.includes(n) ? d.ports.filter((x) => x !== n) : [...d.ports, n]) : [n] })
   return (
     <>
-      <SvModal wide title={`Właściwości: ${orig.name}`} buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+      <SvModal onClose={onClose} wide title={`Właściwości: ${orig.name}`} buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
         <TabbedBody tabs={['Ogólne', 'Udostępnianie', 'Porty', 'Zaawansowane', 'Zarządzanie kolorami', 'Zabezpieczenia', 'Ustawienia urządzenia']}>
           {(i) => (
             <>
@@ -559,7 +563,7 @@ export function PrintQueueWin({ arg = '' }: WinProps) {
       </div>
       <ListView
         cols={['Nazwa dokumentu', 'Stan', 'Właściciel', 'Strony', 'Rozmiar', 'Przesłano', 'Port']}
-        rows={jobsOf(p).map((j) => ({ key: String(j.id), icon: <IcMgmt size={14} />, cells: [j.doc, jobState(on), j.owner.split('\\').pop() ?? j.owner, String(j.pages), '64,2 KB', fmtTime(j.at), p.ports[0] ?? ''], menu: [{ label: 'Anuluj', onClick: () => cancel(j.id) }] }))}
+        rows={jobsOf(p).map((j) => ({ key: String(j.id), icon: <WsSheet size={16} />, cells: [j.doc, jobState(on), j.owner.split('\\').pop() ?? j.owner, String(j.pages), '64,2 KB', fmtTime(j.at), p.ports[0] ?? ''], menu: [{ label: 'Anuluj', onClick: () => cancel(j.id) }] }))}
         sel={sel === null ? null : String(sel)}
         onSel={(k) => setSel(Number(k))}
         onOpen={() => {}}

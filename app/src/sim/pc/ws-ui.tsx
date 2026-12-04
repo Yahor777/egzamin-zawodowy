@@ -2,7 +2,7 @@
 // property dialog with "?" and "X" in the title bar, Wizard 97 pages (welcome/finish with a banner, interior pages with a white header),
 // and the MMC "information" result pane (the big blue (i) with a title and text, shown by empty nodes).
 import { useEffect, useRef, type ReactNode } from 'react'
-import { WsInfo } from './icons-ws'
+import { WsInfo, WsPrinter } from './icons-ws'
 import { usePc, type MenuItem } from './ui'
 import './ws-consoles.css'
 
@@ -97,7 +97,7 @@ export const WsRow = ({ label, children, htmlFor, w }: { label: ReactNode; child
   </div>
 )
 
-export type WizArt = 'dhcp' | 'dns' | 'rras'
+export type WizArt = 'dhcp' | 'dns' | 'rras' | 'print'
 
 /** the art of the welcome/finish banner and of the header icon (drawn, not copied) */
 function Art({ kind, big }: { kind: WizArt; big?: boolean }) {
@@ -122,6 +122,7 @@ function Art({ kind, big }: { kind: WizArt; big?: boolean }) {
         <FolderStack x={2} y={4} s={0.8} />
       </svg>
     )
+  if (kind === 'print') return big ? null : <WsPrinter size={44} />
   if (kind === 'dns')
     return big ? (
       <svg viewBox="0 0 164 340" preserveAspectRatio="xMidYMin slice" aria-hidden="true" className="wsw-art">
