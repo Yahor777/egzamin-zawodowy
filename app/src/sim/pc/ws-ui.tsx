@@ -152,11 +152,7 @@ function Art({ kind, big }: { kind: WizArt; big?: boolean }) {
       <path d="M-20 260C40 200 120 230 190 150" stroke="#3fb0b8" strokeWidth="18" fill="none" opacity="0.35" />
       <path d="M-20 320C60 260 120 300 190 230" stroke="#5cc4c8" strokeWidth="10" fill="none" opacity="0.3" />
     </svg>
-  ) : (
-    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-      <Tower x={14} y={2} s={1.4} />
-    </svg>
-  )
+  ) : null
 }
 const FolderStack = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`} fill="#fff" stroke="#000" strokeWidth="1.5" strokeLinejoin="round">

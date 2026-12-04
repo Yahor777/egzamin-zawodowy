@@ -1,14 +1,16 @@
 // Windows Server 2022: Routing i dostęp zdalny (rrasmgmt.msc) — console, "Konfiguruj i włącz…" wizard, IPv4 → Trasy statyczne / NAT,
 // and the "Kreator Wprowadzenie" (Konfigurowanie dostępu zdalnego) opened from the flag in Server Manager.
-import { useState } from 'react'
-import { Act, ListView, Mmc } from './apps-sys'
-import { IcFolder, IcMgmt, IcWarn } from './icons'
+import { useState, type ReactNode } from 'react'
+import { ListView, Mmc } from './apps-sys'
+import { IcWarn } from './icons'
+import { WsLogPolicy, WsNat, WsNic, WsRemoteClients, WsRoute, WsRouterNode, WsRrasRoot, WsServerDown, WsServerUp, WsStatus } from './icons-ws'
 import { ERR, findSvc, svcState } from './services'
 import { addRrasRoute, configureRras, disableRras, hasRouting, ifaceIp, routeError, rrasOf, setRras, setRrasRunning } from './rras'
 import { srv } from './server'
 import { vpnPoolError } from './vpn'
 import { ipToInt } from '../net'
-import { Btn, Chk, Field, OkCancel, Radio, Sel, SvModal, TabbedBody, type Node } from './sv-common'
+import { Btn, Chk, Field, OkCancel, Radio, Sel, TabbedBody, type Node } from './sv-common'
+import { MMC_TAIL, subMenuItem, SvDlg as SvModal, WsDlg, WsMoreActions, WsWizard } from './ws-ui'
 import { IpInput, useMsg, usePc, type MenuItem, type WinProps } from './ui'
 
 const TITLE = 'Routing i dostęp zdalny'
@@ -74,23 +76,26 @@ export function RrasConsole(_p: WinProps) {
   const up = r.configured && r.running
   const upd = (f: (s: typeof st) => typeof st) => api.update(f)
 
+  const ic = (C: (p: { size?: number }) => ReactNode) => <C size={16} />
+  const nClients = r.vpn?.clients.length ?? 0
   const nodes: Node[] = [
-    { id: 'root', label: TITLE, icon: <IcMgmt size={16} />, depth: 0 },
-    { id: 'status', label: 'Stan serwera', icon: <IcFolder size={14} />, depth: 1 },
-    { id: 'srv', label: `${host} (lokalny)`, icon: <IcMgmt size={14} />, depth: 1 },
+    { id: 'root', label: TITLE, icon: ic(WsRrasRoot), depth: 0 },
+    { id: 'status', label: 'Stan serwera', icon: ic(WsStatus), depth: 1 },
+    { id: 'srv', label: `${host} (lokalny)`, icon: ic(up ? WsServerUp : WsServerDown), depth: 1 },
     ...(r.configured
       ? ([
-          { id: 'ifaces', label: 'Interfejsy sieciowe', icon: <IcFolder size={14} />, depth: 2 },
-          ...(r.vpn?.enabled ? [{ id: 'clients', label: 'Klienci dostępu zdalnego', icon: <IcFolder size={14} />, depth: 2 }] : []),
-          { id: 'log', label: 'Rejestrowanie i zasady dostępu zdalnego', icon: <IcFolder size={14} />, depth: 2 },
-          { id: 'ipv4', label: 'IPv4', icon: <IcFolder size={14} />, depth: 2 },
-          { id: 'ipv4:gen', label: 'Ogólne', icon: <IcFolder size={14} />, depth: 3 },
-          { id: 'ipv4:routes', label: 'Trasy statyczne', icon: <IcFolder size={14} />, depth: 3 },
-          { id: 'ipv4:igmp', label: 'IGMP', icon: <IcFolder size={14} />, depth: 3 },
-          ...(r.natPub || r.natPriv ? [{ id: 'ipv4:nat', label: 'Translator adresów sieciowych (NAT)', icon: <IcFolder size={14} />, depth: 3 }] : []),
-          { id: 'ipv6', label: 'IPv6', icon: <IcFolder size={14} />, depth: 2 },
-          { id: 'ipv6:gen', label: 'Ogólne', icon: <IcFolder size={14} />, depth: 3 },
-          { id: 'ipv6:routes', label: 'Trasy statyczne', icon: <IcFolder size={14} />, depth: 3 },
+          { id: 'ifaces', label: 'Interfejsy sieciowe', icon: ic(WsNic), depth: 2 },
+          ...(r.vpn?.enabled ? [{ id: 'clients', label: `Klienci dostępu zdalnego (${nClients})`, icon: ic(WsRemoteClients), depth: 2 }, { id: 'ports', label: 'Porty', icon: ic(WsNic), depth: 2 }] : []),
+          { id: 'log', label: 'Rejestrowanie i zasady dostępu zdalnego', icon: ic(WsLogPolicy), depth: 2 },
+          { id: 'ipv4', label: 'IPv4', icon: ic(WsRouterNode), depth: 2 },
+          { id: 'ipv4:gen', label: 'Ogólne', icon: ic(WsRouterNode), depth: 3 },
+          { id: 'ipv4:routes', label: 'Trasy statyczne', icon: ic(WsRoute), depth: 3 },
+          ...(r.vpn?.enabled ? [{ id: 'ipv4:relay', label: 'Agent przekazywania DHCP', icon: ic(WsRouterNode), depth: 3 }] : []),
+          { id: 'ipv4:igmp', label: 'IGMP', icon: ic(WsRouterNode), depth: 3 },
+          ...(r.natPub || r.natPriv ? [{ id: 'ipv4:nat', label: 'Translator adresów sieciowych', icon: ic(WsNat), depth: 3 }] : []),
+          { id: 'ipv6', label: 'IPv6', icon: ic(WsRouterNode), depth: 2 },
+          { id: 'ipv6:gen', label: 'Ogólne', icon: ic(WsRouterNode), depth: 3 },
+          { id: 'ipv6:routes', label: 'Trasy statyczne', icon: ic(WsRoute), depth: 3 },
         ] as Node[])
       : []),
   ]
@@ -122,16 +127,28 @@ export function RrasConsole(_p: WinProps) {
     { label: 'Wszystkie zadania › Zatrzymaj', disabled: !r.configured || !r.running, onClick: stop },
     { label: 'Wszystkie zadania › Uruchom ponownie', disabled: !r.configured, onClick: () => (stop(), start()) },
     { sep: true },
+    subMenuItem('Widok'),
+    { sep: true },
     { label: 'Usuń', disabled: true },
     { label: 'Odśwież', onClick: () => {} },
+    { sep: true },
     { label: 'Właściwości', disabled: !r.configured, onClick: () => setDlg({ k: 'props' }) },
+    ...MMC_TAIL,
   ]
   const routesMenu: MenuItem[] = [
     { label: 'Nowa trasa statyczna...', onClick: () => setDlg({ k: 'route' }) },
     { label: 'Pokaż tablicę routingu IP...', onClick: () => void show('Tablica routingu IP', routingTable(), 'info') },
+    { sep: true },
+    subMenuItem('Widok'),
+    { sep: true },
+    { label: 'Odśwież', onClick: () => {} },
+    { label: 'Eksportuj listę...', onClick: () => {} },
+    ...MMC_TAIL,
   ]
-  const natMenu: MenuItem[] = [{ label: 'Nowy interfejs...', onClick: () => setDlg({ k: 'natnew' }) }]
-  const nodeMenu = (id: string): MenuItem[] => (id === 'srv' ? srvMenu : id === 'ipv4:routes' ? routesMenu : id === 'ipv4:nat' ? natMenu : [])
+  const natMenu: MenuItem[] = [{ label: 'Nowy interfejs...', onClick: () => setDlg({ k: 'natnew' }) }, { sep: true }, subMenuItem('Widok'), { sep: true }, { label: 'Odśwież', onClick: () => {} }, { label: 'Eksportuj listę...', onClick: () => {} }, { sep: true }, { label: 'Właściwości', disabled: true }, ...MMC_TAIL]
+  const rootMenu: MenuItem[] = [{ label: 'Dodaj serwer...', disabled: true }, { sep: true }, subMenuItem('Widok'), { sep: true }, { label: 'Odśwież', onClick: () => {} }, { label: 'Eksportuj listę...', onClick: () => {} }, ...MMC_TAIL]
+  const plainMenu: MenuItem[] = [subMenuItem('Widok'), { sep: true }, { label: 'Odśwież', onClick: () => {} }, { label: 'Eksportuj listę...', onClick: () => {} }, ...MMC_TAIL]
+  const nodeMenu = (id: string): MenuItem[] => (id === 'srv' ? srvMenu : id === 'root' ? rootMenu : id === 'ipv4:routes' ? routesMenu : id === 'ipv4:nat' ? natMenu : plainMenu)
 
   const routingTable = () => {
     const rows = st.adapters.filter((a) => a.enabled && ifaceIp(st, a.id)).map((a) => `${ifaceIp(st, a.id).padEnd(17)}Bezpośrednia   ${a.name}`)
@@ -139,46 +156,27 @@ export function RrasConsole(_p: WinProps) {
   }
   const ifaceName = (id: string) => st.adapters.find((a) => a.id === id)?.name ?? id
 
+  const selMenu = (): [string, MenuItem[]] | null => {
+    if (!sel) return null
+    if (sel.startsWith('r:')) {
+      const x = r.routes[Number(sel.slice(2))]
+      return x ? [x.dest, [{ label: 'Usuń', onClick: () => setRras_(Number(sel.slice(2))) }, { sep: true }, { label: 'Właściwości', disabled: true }, ...MMC_TAIL]] : null
+    }
+    if (sel.startsWith('n:')) return [ifaceName(sel.slice(2)), [{ label: 'Pokaż mapowania', disabled: true }, { sep: true }, { label: 'Usuń', onClick: () => removeNat(sel.slice(2)) }, { sep: true }, { label: 'Właściwości', onClick: () => setDlg({ k: 'natprops', id: sel.slice(2) }) }, ...MMC_TAIL]]
+    if (node === 'status' && sel === 'srv') return [`${host} (lokalny)`, srvMenu]
+    return null
+  }
+  const sm = selMenu()
   const actions = (
     <>
-      <div className="mmc-act-g">{node === 'srv' ? `${host} (lokalny)` : (nodes.find((n) => n.id === node)?.label ?? TITLE)}</div>
-      {node === 'srv' && (
-        <>
-          <Act disabled={r.configured} onClick={configure}>
-            Konfiguruj i włącz routing i dostęp zdalny
-          </Act>
-          <Act disabled={!r.configured} onClick={() => void disable()}>
-            Wyłącz routing i dostęp zdalny
-          </Act>
-          <Act disabled={!r.configured || r.running} onClick={start}>
-            Uruchom
-          </Act>
-          <Act disabled={!r.configured || !r.running} onClick={stop}>
-            Zatrzymaj
-          </Act>
-          <Act disabled={!r.configured} onClick={() => setDlg({ k: 'props' })}>
-            Właściwości
-          </Act>
-        </>
-      )}
-      {node === 'ipv4:routes' && (
-        <>
-          <Act onClick={() => setDlg({ k: 'route' })}>Nowa trasa statyczna...</Act>
-          <Act disabled={!sel?.startsWith('r:')} onClick={() => sel && setRras_(Number(sel.slice(2)))}>
-            Usuń
-          </Act>
-        </>
-      )}
-      {node === 'ipv4:nat' && (
-        <>
-          <Act onClick={() => setDlg({ k: 'natnew' })}>Nowy interfejs...</Act>
-          <Act disabled={!sel?.startsWith('n:')} onClick={() => sel && setDlg({ k: 'natprops', id: sel.slice(2) })}>
-            Właściwości
-          </Act>
-        </>
-      )}
+      <WsMoreActions title={nodes.find((n) => n.id === node)?.label ?? TITLE} items={nodeMenu(node)} />
+      {sm && <WsMoreActions sel title={sm[0]} items={sm[1]} />}
     </>
   )
+  const removeNat = (id: string) => {
+    upd((s) => setRras(s, (x) => ({ ...x, natPub: x.natPub === id ? undefined : x.natPub, natPriv: (x.natPriv ?? []).filter((p) => p !== id) })))
+    setSel(null)
+  }
   const setRras_ = (i: number) => {
     upd((s) => setRras(s, (x) => ({ ...x, routes: x.routes.filter((_, k) => k !== i) })))
     setSel(null)
@@ -192,18 +190,31 @@ export function RrasConsole(_p: WinProps) {
   return (
     <Mmc title={TITLE} nodes={nodes} cur={node} onNode={go} actions={actions} nodeMenu={nodeMenu}>
       {(node === 'root' || node === 'srv') && (
-        <div className="mm-pane rras-welcome">
-          <h3>{TITLE} — Zapraszamy!</h3>
-          {up ? (
-            <p>
-              Usługa Routing i dostęp zdalny jest skonfigurowana i uruchomiona na serwerze {host}.
-              {r.lan ? ' Routing IPv4 jest włączony.' : ''}
-              {r.natPub ? ` Translator adresów sieciowych (NAT): interfejs publiczny „${ifaceName(r.natPub)}”.` : ''}
-            </p>
-          ) : r.configured ? (
-            <p>Usługa Routing i dostęp zdalny jest zatrzymana. Wybierz Akcja → Wszystkie zadania → Uruchom.</p>
+        <div className="wsi-wide rras-welcome">
+          <div className="wsi-band">{node === 'root' ? TITLE : `${host} (lokalny)`}</div>
+          {node === 'srv' && up ? (
+            <>
+              <h3>Konfigurowanie serwera routingu i dostępu zdalnego</h3>
+              <p>
+                Usługa Routing i dostęp zdalny jest skonfigurowana i uruchomiona na serwerze {host}.{r.lan ? ' Routing IPv4 jest włączony.' : ''}
+                {r.natPub ? ` Translator adresów sieciowych (NAT): interfejs publiczny „${ifaceName(r.natPub)}”.` : ''}
+              </p>
+              <p>Aby zmienić konfigurację, użyj węzłów w drzewie konsoli albo polecenia Właściwości w menu Akcja.</p>
+            </>
+          ) : node === 'srv' && r.configured ? (
+            <>
+              <h3>Usługa Routing i dostęp zdalny jest zatrzymana</h3>
+              <p>Aby uruchomić usługę, w menu Akcja wskaż polecenie Wszystkie zadania, a następnie kliknij polecenie Uruchom.</p>
+            </>
+          ) : node === 'srv' ? (
+            <>
+              <h3>Konfigurowanie serwera routingu i dostępu zdalnego</h3>
+              <p>Aby skonfigurować usługę Routing i dostęp zdalny, w menu Akcja kliknij polecenie Konfiguruj i włącz routing i dostęp zdalny.</p>
+              <p>Aby uzyskać więcej informacji na temat konfigurowania usługi Routing i dostęp zdalny, wdrażania scenariuszy oraz rozwiązywania problemów, zobacz Pomoc.</p>
+            </>
           ) : (
             <>
+              <h3>{TITLE} — Zapraszamy!</h3>
               <p>Usługa Routing i dostęp zdalny zapewnia bezpieczny dostęp zdalny do sieci prywatnych.</p>
               <p>Konsola Routing i dostęp zdalny służy do konfigurowania:</p>
               {['Bezpieczne połączenie między dwiema sieciami prywatnymi.', 'Brama wirtualnej sieci prywatnej (VPN).', 'Serwer telefonicznego dostępu zdalnego.', 'Translator adresów sieciowych (NAT).', 'Routing LAN.', 'Zapora podstawowa.'].map((t) => (
@@ -212,83 +223,103 @@ export function RrasConsole(_p: WinProps) {
                 </p>
               ))}
               <p>Aby dodać serwer usługi Routing i dostęp zdalny, w menu Akcja kliknij polecenie Dodaj serwer.</p>
-              <p className="sv-sub">Kliknij serwer prawym przyciskiem myszy (lub użyj okienka Akcje) i wybierz „Konfiguruj i włącz routing i dostęp zdalny”.</p>
             </>
           )}
         </div>
       )}
       {node === 'status' && (
         <ListView
-          cols={['Serwer', 'Stan', 'Porty w użyciu', 'Łączna liczba portów', 'Czas działania']}
-          rows={[{ key: 'srv', icon: <IcMgmt size={16} />, cells: [`${host} (lokalny)`, up ? 'Uruchomiono' : r.configured ? 'Zatrzymano' : 'Nie skonfigurowano', '0', up ? '5' : '0', up ? '0:00:12' : ''], menu: srvMenu }]}
+          cols={['Nazwa serwera', 'Typ', 'Stan', 'Porty w użyciu', 'Łączna liczba portów', 'Czas działania']}
+          rows={[{ key: 'srv', icon: ic(up ? WsServerUp : WsServerDown), cells: [`${host} (lokalny)`, r.configured ? (r.vpn?.enabled ? 'Routing i dostęp zdalny' : 'Tylko routing') : 'Nie skonfigurowano', up ? 'Uruchomiony' : r.configured ? 'Zatrzymany' : 'Nieznany', '0', up && r.vpn?.enabled ? '256' : '0', up ? '0:00:12' : ''], menu: srvMenu }]}
           sel={sel}
           onSel={setSel}
           onOpen={() => go('srv')}
-          onBlankMenu={[]}
+          onBlankMenu={nodeMenu('status')}
         />
       )}
       {node === 'ifaces' && (
         <ListView
-          cols={['Nazwa interfejsu', 'Typ', 'Stan', 'Stan połączenia']}
+          cols={['Interfejs', 'Typ', 'Stan', 'Stan połączenia', 'Nazwa urządzenia']}
           rows={[
-            { key: 'int', icon: <IcMgmt size={16} />, cells: ['Wewnętrzny', 'Wewnętrzny', 'Włączone', 'Połączony'], menu: [] },
-            { key: 'lo', icon: <IcMgmt size={16} />, cells: ['Pętla zwrotna', 'Pętla zwrotna', 'Włączone', 'Połączony'], menu: [] },
-            ...ifRows.map((i) => ({ key: i.id, icon: <IcMgmt size={16} />, cells: [i.name, 'Dedykowany', 'Włączone', 'Połączony'], menu: [] as MenuItem[] })),
+            ...ifRows.map((i) => ({ key: i.id, icon: ic(WsNic), cells: [i.name, 'Dedykowany', 'Włączone', 'Połączony', 'Intel(R) 82574L Gigabit Network Connection'], menu: plainMenu })),
+            { key: 'lo', icon: ic(WsNic), cells: ['Pętla zwrotna', 'Pętla zwrotna', 'Włączone', 'Połączony', ''], menu: plainMenu },
+            { key: 'int', icon: ic(WsNic), cells: ['Wewnętrzny', 'Wewnętrzny', 'Włączone', 'Nie dotyczy', ''], menu: plainMenu },
           ]}
           sel={sel}
           onSel={setSel}
           onOpen={() => {}}
-          onBlankMenu={[]}
+          onBlankMenu={plainMenu}
         />
       )}
-      {node === 'log' && <p className="mmc-empty">Rejestrowanie i zasady dostępu zdalnego: brak zasad (nie skonfigurowano dostępu zdalnego).</p>}
+      {node === 'log' && <ListView cols={['Nazwa zasady', 'Kolejność przetwarzania', 'Stan', 'Typ dostępu', 'Źródło']} rows={[]} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={plainMenu} />}
       {node === 'clients' && (
         <ListView
-          cols={['Nazwa', 'Użytkownik', 'Adres IP', 'Protokół', 'Czas trwania']}
-          rows={(r.vpn?.clients ?? []).map((c) => ({ key: c.computer, icon: <IcMgmt size={16} />, cells: [c.computer, c.user, c.ip, c.protocol, '0:00:12'], menu: [] }))}
+          cols={['Nazwa użytkownika', 'Czas trwania', 'Liczba portów']}
+          rows={(r.vpn?.clients ?? []).map((c) => ({ key: c.computer, icon: ic(WsRemoteClients), cells: [c.user, '00:00:12', '1'], menu: plainMenu }))}
           sel={sel}
           onSel={setSel}
           onOpen={() => {}}
-          onBlankMenu={[]}
+          onBlankMenu={plainMenu}
         />
       )}
-      {node === 'ipv4' && <p className="mmc-empty">IPv4: Ogólne, Trasy statyczne, IGMP{r.natPub || r.natPriv ? ', Translator adresów sieciowych (NAT)' : ''}.</p>}
+      {node === 'ports' && (
+        <ListView
+          cols={['Nazwa', 'Urządzenie', 'Używany przez', 'Stan', 'Komentarz']}
+          rows={['SSTP', 'IKEv2', 'PPTP', 'L2TP'].flatMap((p) => [0, 1].map((n) => ({ key: `${p}${n}`, icon: ic(WsNic), cells: [`Miniport WAN (${p}) (VPN${n + 1}-${n})`, 'VPN', 'Routing i dostęp zdalny', (r.vpn?.clients ?? []).some((c) => c.protocol.toUpperCase().includes(p)) && n === 0 ? 'Aktywny' : 'Nieaktywny', ''], menu: plainMenu })))}
+          sel={sel}
+          onSel={setSel}
+          onOpen={() => {}}
+          onBlankMenu={plainMenu}
+        />
+      )}
+      {(node === 'ipv4' || node === 'ipv6') && (
+        <ListView
+          cols={['Nazwa']}
+          rows={nodes.filter((n) => n.id.startsWith(`${node}:`)).map((n) => ({ key: n.id, icon: n.icon, cells: [n.label], menu: nodeMenu(n.id) }))}
+          sel={sel}
+          onSel={setSel}
+          onOpen={go}
+          onBlankMenu={plainMenu}
+        />
+      )}
       {node === 'ipv4:gen' && (
         <ListView
-          cols={['Interfejs', 'Typ IP', 'Adres IP', 'Odebrane pakiety', 'Wysłane pakiety']}
+          cols={['Interfejs', 'Adres IP', 'Stan administracyjny', 'Stan operacyjny', 'Odebrane bajty', 'Wysłane bajty']}
           rows={[
-            { key: 'int', icon: <IcMgmt size={16} />, cells: ['Wewnętrzny', 'Wewnętrzny', '', '0', '0'], menu: [] },
-            { key: 'lo', icon: <IcMgmt size={16} />, cells: ['Pętla zwrotna', 'Pętla zwrotna', '127.0.0.1', '0', '0'], menu: [] },
-            ...ifRows.map((i) => ({ key: i.id, icon: <IcMgmt size={16} />, cells: [i.name, 'Dedykowany', ifaceIp(st, i.id), '0', '0'], menu: [] as MenuItem[] })),
+            ...ifRows.map((i) => ({ key: i.id, icon: ic(WsNic), cells: [i.name, ifaceIp(st, i.id), 'Działa', 'Działa', '0', '0'], menu: plainMenu })),
+            { key: 'lo', icon: ic(WsNic), cells: ['Pętla zwrotna', '127.0.0.1', 'Działa', 'Działa', '0', '0'], menu: plainMenu },
+            { key: 'int', icon: ic(WsNic), cells: ['Wewnętrzny', 'Niedostępne', 'Działa', 'Nie działa', '0', '0'], menu: plainMenu },
           ]}
           sel={sel}
           onSel={setSel}
           onOpen={() => {}}
-          onBlankMenu={[]}
+          onBlankMenu={plainMenu}
         />
       )}
       {node === 'ipv4:routes' && (
         <ListView
-          cols={['Miejsce docelowe', 'Maska sieci', 'Brama', 'Interfejs', 'Metryka', 'Protokół']}
-          rows={r.routes.map((x, i) => ({ key: `r:${i}`, icon: <IcMgmt size={16} />, cells: [x.dest, x.mask, x.gw, ifaceName(x.iface), String(x.metric), 'Statyczna (nieustalona)'], menu: [{ label: 'Usuń', onClick: () => setRras_(i) }] }))}
+          cols={['Miejsce docelowe', 'Maska sieci', 'Brama', 'Interfejs', 'Metryka', 'Widoczne']}
+          rows={r.routes.map((x, i) => ({ key: `r:${i}`, icon: ic(WsRoute), cells: [x.dest, x.mask, x.gw, ifaceName(x.iface), String(x.metric), 'Tak'], menu: [{ label: 'Usuń', onClick: () => setRras_(i) }, { sep: true }, { label: 'Właściwości', disabled: true }, ...MMC_TAIL] }))}
           sel={sel}
           onSel={setSel}
           onOpen={() => {}}
           onBlankMenu={routesMenu}
         />
       )}
-      {node === 'ipv4:igmp' && <ListView cols={['Interfejs', 'Tryb IGMP', 'Wersja']} rows={[]} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={[]} />}
+      {node === 'ipv4:relay' && <ListView cols={['Interfejs', 'Odebrane żądania', 'Odebrane odpowiedzi', 'Odrzucone żądania', 'Odrzucone odpowiedzi']} rows={[]} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={plainMenu} />}
+      {node === 'ipv4:igmp' && <ListView cols={['Interfejs', 'Protokół', 'Stan', 'Wersja', 'Wartość']} rows={[]} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={plainMenu} />}
       {node === 'ipv4:nat' && (
         <ListView
-          cols={['Interfejs', 'Typ interfejsu', 'Mapowania', 'Przetłumaczone pakiety']}
-          rows={ifRows.filter((i) => i.pub || i.priv).map((i) => ({ key: `n:${i.id}`, icon: <IcMgmt size={16} />, cells: [i.name, i.pub ? 'Publiczny' : 'Prywatny', '0', '0'], menu: [{ label: 'Właściwości', onClick: () => setDlg({ k: 'natprops', id: i.id }) }] }))}
+          cols={['Interfejs', 'Łączna liczba mapowań', 'Przetłumaczone pakiety przychodzące', 'Odrzucone pakiety przychodzące', 'Przetłumaczone pakiety wychodzące']}
+          rows={ifRows.filter((i) => i.pub || i.priv).map((i) => ({ key: `n:${i.id}`, icon: ic(WsNic), cells: [i.name, '0', '0', '0', '0'], menu: [{ label: 'Pokaż mapowania', disabled: true }, { sep: true }, { label: 'Usuń', onClick: () => removeNat(i.id) }, { sep: true }, { label: 'Właściwości', onClick: () => setDlg({ k: 'natprops', id: i.id }) }, ...MMC_TAIL] }))}
           sel={sel}
           onSel={setSel}
           onOpen={(k) => setDlg({ k: 'natprops', id: k.slice(2) })}
           onBlankMenu={natMenu}
         />
       )}
-      {(node === 'ipv6' || node === 'ipv6:gen' || node === 'ipv6:routes') && <p className="mmc-empty">IPv6: {node === 'ipv6:routes' ? 'brak tras statycznych.' : 'routing IPv6 jest wyłączony.'}</p>}
+      {node === 'ipv6:gen' && <ListView cols={['Interfejs', 'Adres IPv6', 'Stan administracyjny', 'Stan operacyjny']} rows={ifRows.map((i) => ({ key: i.id, icon: ic(WsNic), cells: [i.name, '', 'Działa', 'Działa'], menu: plainMenu }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={plainMenu} />}
+      {node === 'ipv6:routes' && <ListView cols={['Prefiks', 'Brama', 'Interfejs', 'Metryka', 'Widoczne']} rows={[]} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={plainMenu} />}
 
       {dlg?.k === 'wiz' && <Wizard onClose={() => setDlg(null)} />}
       {dlg?.k === 'route' && <RouteDlg onClose={() => setDlg(null)} onOk={(x) => upd((s) => addRrasRoute(s, x))} />}
@@ -348,150 +379,51 @@ function Wizard({ onClose }: { onClose: () => void }) {
   }
   const pubName = st.adapters.find((a) => a.id === pub)?.name ?? ''
   const head = 'Kreator instalacji serwera routingu i dostępu zdalnego'
-  return (
-    <SvModal
-      wide
-      title={head}
-      buttons={
-        <>
-          <Btn disabled={step === 0 || busy} onClick={() => setStep(step - 1)}>
-            &lt; Wstecz
-          </Btn>
-          {cur === 'done' ? (
-            <Btn primary disabled={busy} onClick={finish}>
-              Zakończ
-            </Btn>
-          ) : (
-            <Btn primary onClick={next}>
-              Dalej &gt;
-            </Btn>
-          )}
-          <Btn disabled={busy} onClick={onClose}>
-            Anuluj
-          </Btn>
-        </>
-      }
-    >
-      {cur === 'welcome' && (
-        <>
-          <h3 className="sv-mh">{head} — Zapraszamy!</h3>
+  const errP = err && (
+    <p className="wsd-err">
+      <IcWarn size={14} /> {err}
+    </p>
+  )
+  const ifTable = (cur: string | null, onPick: (id: string) => void, label: string, disabled?: boolean) => (
+    <div className={`wsd-table rrw-if ${disabled ? 'dis' : ''}`}>
+      <table aria-label={label}>
+        <thead>
+          <tr>
+            <th>Nazwa</th>
+            <th>Opis</th>
+            <th>Adres IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {st.adapters.map((a) => (
+            <tr key={a.id} className={!disabled && cur === a.id ? 'sel' : ''} onClick={() => !disabled && onPick(a.id)}>
+              <td>{a.name}</td>
+              <td>Intel(R) 82574L Gigabit Network Connection</td>
+              <td>
+                {ifaceIp(st, a.id)}
+                {a.dhcp ? ' (DHCP)' : ''}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+  const W = { title: head, art: 'rras' as const, width: 580, busy, onCancel: onClose, onBack: step > 0 ? () => (setErr(''), setStep(step - 1)) : undefined, onNext: next }
+  const page = (() => {
+    if (cur === 'welcome')
+      return (
+        <WsWizard {...W} outer heading={`${head} — Zapraszamy!`}>
           <p>Ten kreator pomaga w skonfigurowaniu serwera tak, aby pozwalał na łączenie się z innymi sieciami i odbieranie połączeń od klientów zdalnych.</p>
           <p>Aby kontynuować, kliknij przycisk Dalej.</p>
-        </>
-      )}
-      {cur === 'conf' && (
-        <>
-          <h3 className="sv-mh">Konfiguracja</h3>
-          <p>Możesz włączyć dowolną kombinację usług lub dostosować ten serwer.</p>
-          {MODES.map(([id, label, text]) => (
-            <div key={id} className="rras-mode">
-              <Radio name="rm" on={mode === id} onChange={() => setMode(id)}>
-                {label}
-              </Radio>
-              <p className="sv-sub">{text}</p>
-            </div>
-          ))}
-        </>
-      )}
-      {cur === 'natif' && (
-        <>
-          <h3 className="sv-mh">Połączenie internetowe NAT</h3>
-          <p>Można zaznaczyć istniejący interfejs albo utworzyć nowy interfejs wybierania numeru na żądanie połączenia komputerów klienckich z Internetem.</p>
-          <Radio name="ni" on={!dial} onChange={() => setDial(false)} disabled={!st.adapters.length}>
-            Użyj tego interfejsu publicznego do łączenia się z Internetem:
-          </Radio>
-          <p>Interfejsy sieciowe:</p>
-          <table className="fw-table" aria-label="Interfejsy sieciowe">
-            <thead>
-              <tr>
-                <th>Nazwa</th>
-                <th>Opis</th>
-                <th>Adres IP</th>
-              </tr>
-            </thead>
-            <tbody>
-              {st.adapters.map((a) => (
-                <tr key={a.id} className={!dial && pub === a.id ? 'sel' : ''} onClick={() => (setPub(a.id), setDial(false))}>
-                  <td>{a.name}</td>
-                  <td>{'Intel(R) 82574L Gigabit Network Connection'}</td>
-                  <td>{ifaceIp(st, a.id)}{a.dhcp ? ' (DHCP)' : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <Radio name="ni" on={dial} onChange={() => setDial(true)}>
-            Utwórz nowy interfejs wybierania numeru na żądanie do Internetu
-          </Radio>
-          <p className="sv-sub">Interfejs wybierania numeru na żądanie jest aktywowany, gdy klient używa Internetu. Wybierz tę opcję, jeśli ten serwer łączy się za pomocą modemu lub przy użyciu protokołu Point-to-Point Protocol w sieci Ethernet.</p>
-        </>
-      )}
-      {cur === 'vpnnet' && (
-        <>
-          <h3 className="sv-mh">Sieć</h3>
-          <p>Wybierz interfejs sieciowy, który jest podłączony do sieci, do której klienci zdalni powinni uzyskać dostęp.</p>
-          <p>Interfejsy sieciowe:</p>
-          <table className="fw-table" aria-label="Interfejsy sieciowe">
-            <thead>
-              <tr>
-                <th>Nazwa</th>
-                <th>Opis</th>
-                <th>Adres IP</th>
-              </tr>
-            </thead>
-            <tbody>
-              {st.adapters.map((a) => (
-                <tr key={a.id} className={vpnIf === a.id ? 'sel' : ''} onClick={() => setVpnIf(a.id)}>
-                  <td>{a.name}</td>
-                  <td>Intel(R) 82574L Gigabit Network Connection</td>
-                  <td>{ifaceIp(st, a.id)}{a.dhcp ? ' (DHCP)' : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-      {cur === 'ippool' && (
-        <>
-          <h3 className="sv-mh">Przypisywanie adresów IP</h3>
-          <p>Wybierz sposób, w jaki adresy IP mają być przypisywane klientom zdalnym.</p>
-          <Radio name="pool" on={poolAuto} onChange={() => setPoolAuto(true)}>
-            Automatycznie
-          </Radio>
-          <Radio name="pool" on={!poolAuto} onChange={() => setPoolAuto(false)}>
-            Z określonego zakresu adresów
-          </Radio>
-          {!poolAuto && (
-            <div className="sv-sub-dlg">
-              <label className="w-field row sv-f">
-                Początkowy adres IP:
-                <IpInput id="vpn-pool-start" label="Początkowy adres IP" value={poolStart} onChange={setPoolStart} />
-              </label>
-              <label className="w-field row sv-f">
-                Końcowy adres IP:
-                <IpInput id="vpn-pool-end" label="Końcowy adres IP" value={poolEnd} onChange={setPoolEnd} />
-              </label>
-              <p className="sv-sub">Liczba adresów: {poolStart && poolEnd && !vpnPoolError(poolStart, poolEnd) ? ((ipToInt(poolEnd) ?? 0) - (ipToInt(poolStart) ?? 0) + 1) : 0}</p>
-            </div>
-          )}
-        </>
-      )}
-      {cur === 'custom' && (
-        <>
-          <h3 className="sv-mh">Konfiguracja niestandardowa</h3>
-          <p>Zamknij to okno, jeśli chcesz zmienić ustawienia. Wybierz usługi, które chcesz włączyć na tym serwerze.</p>
-          {CUSTOM.map(([id, label]) => (
-            <Chk key={id} on={custom.includes(id)} onChange={(v) => setCustom(v ? [...custom, id] : custom.filter((x) => x !== id))}>
-              {label}
-            </Chk>
-          ))}
-        </>
-      )}
-      {cur === 'done' && (
-        <>
-          <h3 className="sv-mh">Kończenie pracy Kreatora instalacji serwera routingu i dostępu zdalnego</h3>
+        </WsWizard>
+      )
+    if (cur === 'done')
+      return (
+        <WsWizard {...W} outer heading={`Kończenie pracy Kreatora instalacji serwera routingu i dostępu zdalnego`} onFinish={finish}>
           <p>Praca Kreatora instalacji serwera routingu i dostępu zdalnego została pomyślnie ukończona.</p>
-          <p>Podsumowanie:</p>
-          <div className="rras-sum">
+          <p className="rrw-sumh">Podsumowanie:</p>
+          <div className="wsw-sum">
             {needNat ? (
               <>
                 <p>Skonfigurowano translację NAT następującego interfejsu internetowego: {dial ? '(nowy interfejs wybierania numeru)' : pubName}</p>
@@ -506,31 +438,118 @@ function Wizard({ onClose }: { onClose: () => void }) {
               <p>Włączono: {custom.map((c) => CUSTOM.find((x) => x[0] === c)?.[1]).join(', ')}.</p>
             )}
           </div>
-          <p>Aby umożliwić serwerom odpowiadanie na żądania internetowe, skonfiguruj mapowania portów i zaktualizuj zapory.</p>
-          {customNat && <p className="sv-sub">Po zakończeniu dodaj interfejsy w węźle IPv4 → Translator adresów sieciowych (NAT) → Nowy interfejs…</p>}
+          {needNat && <p>Aby umożliwić serwerom odpowiadanie na żądania internetowe, skonfiguruj mapowania portów i zaktualizuj zaporę.</p>}
+          {customNat && <p>Po zakończeniu dodaj interfejsy w węźle IPv4 → Translator adresów sieciowych → Nowy interfejs…</p>}
           <p>Aby zamknąć kreatora, kliknij przycisk Zakończ.</p>
-        </>
-      )}
-      {err && (
-        <p className="sv-err">
-          <IcWarn size={14} /> {err}
-        </p>
-      )}
-      {busy && (
-        <div className="w-modal-veil">
-          <div className="w-msg" role="alertdialog" aria-label="Uruchamianie Routing i dostęp zdalny">
-            <div className="w-msg-title">
-              <span>Uruchamianie Routing i dostęp zdalny</span>
+          {errP}
+        </WsWizard>
+      )
+    if (cur === 'conf')
+      return (
+        <WsWizard {...W} heading="Konfiguracja" sub="Możesz włączyć dowolną kombinację usług lub dostosować ten serwer.">
+          {MODES.map(([id, label, text]) => (
+            <div key={id} className="wsw-opt">
+              <Radio name="rm" on={mode === id} onChange={() => setMode(id)}>
+                {label}
+              </Radio>
+              <p>{text}</p>
             </div>
-            <div className="w-msg-body">
-              <p>Czekaj, trwa uruchamianie usługi Routing i dostęp zdalny na {st.hostname.toUpperCase()}.</p>
-            </div>
+          ))}
+          {errP}
+        </WsWizard>
+      )
+    if (cur === 'natif')
+      return (
+        <WsWizard {...W} heading="Połączenie internetowe NAT" sub="Można zaznaczyć istniejący interfejs albo utworzyć nowy interfejs wybierania numeru na żądanie połączenia komputerów klienckich z Internetem.">
+          <Radio name="ni" on={!dial} onChange={() => setDial(false)} disabled={!st.adapters.length}>
+            Użyj tego interfejsu publicznego do łączenia się z Internetem:
+          </Radio>
+          <div className="wsd-ind">
+            <p className="dhw-lbl">Interfejsy sieciowe:</p>
+            {ifTable(pub, (id) => (setPub(id), setDial(false)), 'Interfejsy sieciowe', dial)}
           </div>
-        </div>
+          <div className="wsw-opt">
+            <Radio name="ni" on={dial} onChange={() => setDial(true)}>
+              Utwórz nowy interfejs wybierania numeru na żądanie do Internetu
+            </Radio>
+            <p>Interfejs wybierania numeru na żądanie jest aktywowany, gdy klient używa Internetu. Wybierz tę opcję, jeśli ten serwer łączy się za pomocą modemu lub przy użyciu protokołu Point-to-Point Protocol w sieci Ethernet. Kreator interfejsu wybierania numeru na żądanie zostanie uruchomiony po zakończeniu pracy tego kreatora.</p>
+          </div>
+          {errP}
+        </WsWizard>
+      )
+    if (cur === 'vpnnet')
+      return (
+        <WsWizard {...W} heading="Połączenie VPN" sub="Aby umożliwić klientom VPN łączenie się z tym serwerem, co najmniej jeden interfejs sieciowy musi być podłączony do Internetu.">
+          <p>Wybierz interfejs sieciowy, który łączy ten serwer z siecią, z którą mają się łączyć klienci zdalni.</p>
+          <p className="dhw-lbl">Interfejsy sieciowe:</p>
+          {ifTable(vpnIf, setVpnIf, 'Interfejsy sieciowe')}
+          <label className="w-check">
+            <input type="checkbox" checked readOnly />
+            <span>Włącz zabezpieczenia na wybranym interfejsie przez skonfigurowanie filtrów pakietów statycznych</span>
+          </label>
+          {errP}
+        </WsWizard>
+      )
+    if (cur === 'ippool')
+      return (
+        <WsWizard {...W} heading="Przypisywanie adresów IP" sub="Możesz wybrać metodę przypisywania adresów IP klientom zdalnym.">
+          <p>Jak chcesz przypisywać adresy IP klientom zdalnym?</p>
+          <div className="wsw-opt">
+            <Radio name="pool" on={poolAuto} onChange={() => setPoolAuto(true)}>
+              Automatycznie
+            </Radio>
+            <p>Jeśli używasz serwera DHCP do przypisywania adresów, upewnij się, że został prawidłowo skonfigurowany. Jeśli nie używasz serwera DHCP, ten serwer będzie generował adresy.</p>
+          </div>
+          <Radio name="pool" on={!poolAuto} onChange={() => setPoolAuto(false)}>
+            Z określonego zakresu adresów
+          </Radio>
+          {!poolAuto && (
+            <div className="wsd-ind">
+              <WsRowLike label="Początkowy adres IP:">
+                <IpInput id="vpn-pool-start" label="Początkowy adres IP" value={poolStart} onChange={setPoolStart} />
+              </WsRowLike>
+              <WsRowLike label="Końcowy adres IP:">
+                <IpInput id="vpn-pool-end" label="Końcowy adres IP" value={poolEnd} onChange={setPoolEnd} />
+              </WsRowLike>
+              <p>Liczba adresów: {poolStart && poolEnd && !vpnPoolError(poolStart, poolEnd) ? (ipToInt(poolEnd) ?? 0) - (ipToInt(poolStart) ?? 0) + 1 : 0}</p>
+            </div>
+          )}
+          {errP}
+        </WsWizard>
+      )
+    return (
+      <WsWizard {...W} heading="Konfiguracja niestandardowa" sub="Zamknij ten kreator, kiedy chcesz skonfigurować wybrane usługi w konsoli Routing i dostęp zdalny.">
+        <p>Wybierz usługi, które chcesz włączyć na tym serwerze.</p>
+        {CUSTOM.map(([id, label]) => (
+          <Chk key={id} on={custom.includes(id)} onChange={(v) => setCustom(v ? [...custom, id] : custom.filter((x) => x !== id))}>
+            {label}
+          </Chk>
+        ))}
+        {errP}
+      </WsWizard>
+    )
+  })()
+  return (
+    <>
+      {page}
+      {busy && (
+        <WsDlg title="Uruchamianie Routing i dostęp zdalny" width={330} help={false}>
+          <p className="rrw-busy">
+            <span className="rrw-clock" aria-hidden="true" />
+            Czekaj, trwa uruchamianie usługi Routing i dostęp zdalny na {st.hostname.toUpperCase()}.
+          </p>
+        </WsDlg>
       )}
-    </SvModal>
+    </>
   )
 }
+
+const WsRowLike = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="wsd-row">
+    <span>{label}</span>
+    <div className="wsd-ctl">{children}</div>
+  </div>
+)
 
 // ---------------- Trasa statyczna IPv4 ----------------
 function RouteDlg({ onClose, onOk }: { onClose: () => void; onOk: (r: { iface: string; dest: string; mask: string; gw: string; metric: number }) => void }) {
@@ -551,7 +570,7 @@ function RouteDlg({ onClose, onOk }: { onClose: () => void; onOk: (r: { iface: s
     onClose()
   }
   return (
-    <SvModal title="Trasa statyczna IPv4" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+    <SvModal onClose={onClose} title="Trasa statyczna IPv4" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
       <Field label="Interfejs:">
         <select id="rt-if" className="w-input" value={iface} onChange={(e) => setIface(e.target.value)}>
           {st.adapters.map((a) => (
@@ -587,7 +606,7 @@ function NatNew({ onClose, onPick }: { onClose: () => void; onPick: (id: string)
   const st = api.state
   const [sel, setSel] = useState(st.adapters[0]?.id ?? '')
   return (
-    <SvModal title="Nowy interfejs do translatora adresów sieciowych (NAT)" buttons={<OkCancel onOk={() => sel && onPick(sel)} onCancel={onClose} />}>
+    <SvModal onClose={onClose} title="Nowy interfejs do translatora adresów sieciowych (NAT)" buttons={<OkCancel onOk={() => sel && onPick(sel)} onCancel={onClose} />}>
       <p>Wybierz interfejs, który ma zostać dodany do translatora adresów sieciowych:</p>
       <div className="sv-lb" role="listbox" style={{ height: 120 }}>
         {st.adapters.map((a) => (
@@ -619,7 +638,7 @@ function NatProps({ id, onClose }: { id: string; onClose: () => void }) {
     onClose()
   }
   return (
-    <SvModal title={`Właściwości translatora adresów sieciowych — ${name}`} buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+    <SvModal onClose={onClose} title={`Właściwości translatora adresów sieciowych — ${name}`} buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
       <TabbedBody tabs={['Translator adresów sieciowych', 'Pula adresów', 'Usługi i porty']}>
         {(i) =>
           i === 0 ? (
@@ -649,7 +668,7 @@ function SrvProps({ onClose }: { onClose: () => void }) {
   const r = rrasOf(api.state)
   const [lan, setLan] = useState(r.lan)
   return (
-    <SvModal
+    <SvModal onClose={onClose}
       title={`Właściwości: ${api.state.hostname.toUpperCase()} (lokalny)`}
       buttons={<OkCancel onOk={() => (api.update((s) => setRras(s, (x) => ({ ...x, lan }))), onClose())} onCancel={onClose} />}
     >

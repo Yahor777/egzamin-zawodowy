@@ -191,6 +191,14 @@
 .dnsw-wide { width: 100%; max-width: 380px; margin-bottom: 6px; }
 .dnsw-warn { display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 0 36px !important; }
 
+/* ---------- Routing i dostęp zdalny ---------- */
+.rrw-if { height: 74px; margin-bottom: 8px; }
+.rrw-if.dis { color: #8a8a8a; background: #f4f4f4; }
+.rrw-sumh { margin-bottom: 2px !important; }
+.rrw-busy { display: flex; gap: 12px; align-items: center; padding: 8px 4px 14px; }
+.rrw-clock { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #555; flex: none; background: conic-gradient(#555 0 2deg, transparent 2deg 88deg, #555 88deg 92deg, transparent 92deg) center / 100% 100% no-repeat, #fff; }
+.rras-welcome h3 { font-size: 15px; }
+
 /* phone (html.phone / compact PC): dialogs fill the screen, touch targets ≥ 44 px, 16 px inputs */
 .compact .wsd { width: 100% !important; height: 100%; max-height: 100%; }
 .compact .wsd .w-input, html.phone .wsd .w-input { font-size: 16px; min-height: 36px; }
