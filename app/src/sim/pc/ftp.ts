@@ -88,12 +88,20 @@ function ruleMatches(who: string, token: Token, anonymous: boolean): boolean {
 export function ftpAuthz(site: IisSite, token: Token, anonymous: boolean): { read: boolean; write: boolean } {
   let read = false
   let write = false
+  let denyRead = false
+  let denyWrite = false
   for (const r of ftpRulesOf(site)) {
     if (!ruleMatches(r.who, token, anonymous)) continue
+    // IIS: a matching "Odmów" rule wins over every "Zezwalaj" rule
+    if (r.deny) {
+      if (/odczyt/i.test(r.perm)) denyRead = true
+      if (/zapis/i.test(r.perm)) denyWrite = true
+      continue
+    }
     if (/odczyt/i.test(r.perm)) read = true
     if (/zapis/i.test(r.perm)) write = true
   }
-  return { read, write }
+  return { read: read && !denyRead, write: write && !denyWrite }
 }
 
 /** normalize an FTP virtual path; '..' never leaves the site root. */
