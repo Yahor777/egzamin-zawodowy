@@ -31,6 +31,8 @@ import { hostnameError } from './settings'
 import { prefsOf, setPrefs } from './prefs'
 import { Devmgmt } from './apps-hw'
 import { FsBrowser, isPathArg, normPath, ThisPcDrives, thisPcCount } from './apps-files'
+import { Ex10, useExHistory } from './ex10'
+import { IcNet16, IcQuickStar, IcThisPc16 } from './icons-ex10'
 import { HOME } from './fs'
 import { fpsOn } from './smb'
 import { useDiskMgmt } from './apps-disk'
@@ -1597,12 +1599,13 @@ const TOOLS: [string, string, ReactNode][] = [
 
 export const EXPLORER_TITLES: Record<string, string> = { thispc: 'Ten komputer', tools: 'Narzędzia systemu Windows', recycle: 'Kosz', home: 'Narzędzia główne', net: 'Sieć' }
 
-export function Explorer({ arg = 'thispc', setArg }: WinProps) {
+export function Explorer({ arg = 'thispc', setArg, id }: WinProps) {
   const api = usePc()
   const [addr, setAddr] = useState('')
   const [msg, show] = useMsg()
+  const hist = useExHistory(id, arg, setArg)
   useEffect(() => setAddr(''), [arg])
-  if (isPathArg(arg)) return <FsBrowser arg={arg} setArg={setArg} />
+  if (isPathArg(arg)) return <FsBrowser arg={arg} setArg={setArg} wid={id} />
   const goAddr = () => {
     const t = addr.trim()
     if (!t) return
@@ -1619,6 +1622,69 @@ export function Explorer({ arg = 'thispc', setArg }: WinProps) {
       </span>
     </button>
   )
+  const mainBody = (
+    <>
+      {page === 'thispc' && (
+        <>
+          <h3 className="ex-h">Foldery</h3>
+          <div className="ex-grid">
+            {(
+              [['Pulpit', 'Desktop'], ['Dokumenty', 'Documents'], ['Pobrane', 'Downloads'], ['Muzyka', 'Music'], ['Obrazy', 'Pictures'], ['Wideo', 'Videos']] as const
+            ).map(([n, d]) => item(n, n, <IcFolder size={40} />, () => setArg(`${HOME}\\${d}`)))}
+          </div>
+          <ThisPcDrives setArg={setArg} />
+        </>
+      )}
+      {page === 'home' && (
+        <>
+          <h3 className="ex-h">Często używane foldery (4)</h3>
+          <div className="ex-grid">
+            {(
+              [['Pulpit', 'Desktop'], ['Pobrane', 'Downloads'], ['Dokumenty', 'Documents'], ['Obrazy', 'Pictures']] as const
+            ).map(([n, d]) => item(n, n, <IcFolder size={40} />, () => setArg(`${HOME}\\${d}`), 'Ten komputer'))}
+          </div>
+          <h3 className="ex-h">Ostatnie pliki (0)</h3>
+          <p className="ex10-empty">Po otwarciu niektórych plików najnowsze z nich będą wyświetlane tutaj.</p>
+        </>
+      )}
+      {page === 'tools' && <div className="ex-grid">{TOOLS.map(([cmd, label, ic]) => item(cmd, label, ic, () => (cmd === 'run' ? api.open('run') : api.run(cmd))))}</div>}
+      {page === 'recycle' && <p className="mmc-empty">Ten folder jest pusty.</p>}
+      {page === 'net' && <div className="ex-info">Odnajdowanie sieci jest wyłączone. Komputery i urządzenia sieciowe nie są widoczne. Kliknij, aby zmienić…</div>}
+    </>
+  )
+  if (isServer(api.state)) {
+    const title = page === 'home' ? 'Szybki dostęp' : page === 'tools' ? 'Narzędzia administracyjne' : EXPLORER_TITLES[page]
+    const goTo = (t: string) => {
+      const x = t.trim()
+      if (!x) return
+      if (/^ten komputer$/i.test(x)) return setArg('thispc')
+      if (/^sieć$/i.test(x)) return setArg('net')
+      if (isPathArg(x)) return setArg(normPath(x))
+      void show('Eksplorator plików', `System Windows nie może odnaleźć „${x}”. Sprawdź pisownię i spróbuj ponownie.`, 'error')
+    }
+    return (
+      <div className="xp ex ex10-host">
+        <Ex10
+          crumbs={page === 'tools' ? [['Panel sterowania', null], ['System i zabezpieczenia', null], ['Narzędzia administracyjne', 'tools']] : [[title, page]]}
+          crumbIcon={page === 'thispc' ? <IcThisPc16 /> : page === 'home' ? <IcQuickStar /> : page === 'net' ? <IcNet16 /> : <IcFolder size={16} />}
+          addrText={title}
+          onGo={goTo}
+          onNav={(to) => setArg(to)}
+          title={title}
+          navSel={page}
+          drives={page === 'thispc' ? [{ label: 'Dysk lokalny (C:)', to: 'C:\\', sys: true }] : []}
+          hist={hist}
+          home={[{ name: 'Schowek', items: [{ label: 'Kopiuj', big: true, disabled: true }, { label: 'Wklej', big: true, disabled: true }] }, { name: 'Nowy', items: [{ label: 'Nowy folder', big: true, disabled: true }] }, { name: 'Otwieranie', items: [{ label: 'Właściwości', big: true, onClick: () => page === 'thispc' && api.open('settings', 'about'), disabled: page !== 'thispc' }] }]}
+          share={[{ name: 'Wyślij', items: [{ label: 'Udostępnij', big: true, disabled: true }] }]}
+          view={[{ name: 'Pokazywanie/ukrywanie', items: [{ label: 'Rozszerzenia nazw plików', check: !prefsOf(api.state).hideExt, onClick: () => api.update((s) => setPrefs(s, { hideExt: !prefsOf(s).hideExt })) }, { label: 'Ukryte elementy', check: !!prefsOf(api.state).showHidden, onClick: () => api.update((s) => setPrefs(s, { showHidden: !prefsOf(s).showHidden })) }] }, { name: '', items: [{ label: 'Opcje', big: true, onClick: () => api.open('folderopts') }] }]}
+          status={page === 'tools' ? `Elementy: ${TOOLS.length}` : page === 'thispc' ? `Elementy: ${thisPcCount(api)}` : page === 'home' ? 'Elementy: 4' : 'Elementy: 0'}
+        >
+          <div className="ex-main ex10-tiles">{mainBody}</div>
+        </Ex10>
+        {msg}
+      </div>
+    )
+  }
   return (
     <div className="xp ex">
       <div className="ex-cmd">

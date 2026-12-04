@@ -22,6 +22,8 @@ import { isServer, srv } from './server'
 import { Btn, Chk, OkCancel, Radio, Sel, SvModal, TabbedBody, type Node } from './sv-common'
 import { Buttons, Tabs, useLongPress, useMsg, usePc, type MenuItem, type WinProps } from './ui'
 import { AttrsBlock, LockBadge } from './apps-prefs'
+import { Ex10, useExHistory } from './ex10'
+import { fileKind, IcFile10, IcFolder10 } from './icons-ex10'
 import { attrsOf, inheritAttrs, prefsOf, setPrefs } from './prefs'
 
 const low = (s: string) => s.toLowerCase()
@@ -237,13 +239,26 @@ export const thisPcCount = (api: { state: Parameters<typeof mappedDrives>[0] }) 
 // ================================================================== folder browser
 /** "Ukryj rozszerzenia znanych typów plików": the extensions Windows knows on a fresh system */
 const KNOWN_EXT = /\.(txt|bat|cmd|jpe?g|png|bmp|gif|html?|docx?|xlsx?|pptx?|pdf|log|ini|csv|zip|exe|msc|ps1|rtf|mp3|mp4|wav)$/i
-function FsItem({ name, dir, size, sel, onSel, onOpen, menu, path }: { name: string; dir: boolean; size: number; sel: boolean; onSel: () => void; onOpen: () => void; menu: MenuItem[]; path?: string }) {
+function FsItem({ name, dir, size, sel, onSel, onOpen, menu, path, row }: { name: string; dir: boolean; size: number; sel: boolean; onSel: () => void; onOpen: () => void; menu: MenuItem[]; path?: string; row?: boolean }) {
   const api = usePc()
   const lp = useLongPress((x, y) => (onSel(), api.menuAt(x, y, menu)))
   const pf = prefsOf(api.state)
   const at = path ? attrsOf(api.state, path) : {}
   const shown = !dir && pf.hideExt && KNOWN_EXT.test(name) ? name.replace(/\.[^.]+$/, '') : name
   const cls = [at.enc && pf.colorEnc ? 'enc-c' : '', at.comp && pf.colorEnc ? 'comp-c' : '', at.hidden ? 'hid' : ''].filter(Boolean).join(' ')
+  if (row)
+    return (
+      <button className={`ex-item fs-item ex10-row ${sel ? 'on' : ''} ${cls}`} data-name={name} data-enc={at.enc ? '1' : undefined} onClick={() => (onSel(), api.compact && onOpen())} onDoubleClick={() => !api.compact && onOpen()} {...lp}>
+        <span className="ex10-c1">
+          {dir ? <IcFolder10 size={16} /> : <IcFile10 kind={fileKind(name)} />}
+          {at.enc && <LockBadge />}
+          <span className="ex10-nm">{shown}</span>
+        </span>
+        <span className="ex10-c2">{ROW_DATE}</span>
+        <span className="ex10-c3">{dir ? 'Folder plików' : fileType(name)}</span>
+        <span className="ex10-c4">{dir ? '' : `${Math.max(1, Math.ceil(size / 1024)).toLocaleString('pl-PL')} KB`}</span>
+      </button>
+    )
   return (
     <button className={`ex-item fs-item ${sel ? 'on' : ''} ${cls}`} data-name={name} data-enc={at.enc ? '1' : undefined} onClick={() => (onSel(), api.compact && onOpen())} onDoubleClick={() => !api.compact && onOpen()} {...lp}>
       {dir ? <IcFolder size={40} /> : <FileIcon />}
@@ -255,6 +270,22 @@ function FsItem({ name, dir, size, sel, onSel, onOpen, menu, path }: { name: str
     </button>
   )
 }
+/** Szczegóły view of the Windows 10 Explorer (Windows Server) */
+const ROW_DATE = (() => {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`
+})()
+const ROW_DATE_LONG = (() => {
+  const d = new Date()
+  return `${d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/ r\.$/, '')}, ${d.toLocaleTimeString('pl-PL')}`
+})()
+const fileTypeOf = (n: string) => fileType(n)
+function fileType(n: string): string {
+  const ext = /\.([^.]+)$/.exec(n)?.[1]?.toLowerCase() ?? ''
+  const known: Record<string, string> = { txt: 'Dokument tekstowy', htm: 'Microsoft Edge HTML Document', html: 'Microsoft Edge HTML Document', png: 'Plik PNG', jpg: 'Plik JPG', jpeg: 'Plik JPEG', bat: 'Plik wsadowy systemu Windows', cmd: 'Skrypt poleceń systemu Windows', ps1: 'Plik Windows PowerShell', ini: 'Ustawienia konfiguracji', log: 'Dokument tekstowy', csv: 'Plik CSV', docx: 'Dokument programu Microsoft Word', exe: 'Aplikacja', dat: 'Plik DAT' }
+  return known[ext] ?? (ext ? `Plik ${ext.toUpperCase()}` : 'Plik')
+}
 const FileIcon = () => (
   <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 2h8l4 4v16H6z" fill="#fff" stroke="#8a8a8a" />
@@ -264,8 +295,9 @@ const FileIcon = () => (
 )
 const OPENABLE = /\.(txt|bat|cmd|log|csv|htm|html|ini|md|ps1)$/i
 
-export function FsBrowser({ arg, setArg }: { arg: string; setArg: (a: string) => void }) {
+export function FsBrowser({ arg, setArg, wid }: { arg: string; setArg: (a: string) => void; wid?: number }) {
   const api = usePc()
+  const hist = useExHistory(wid, arg, setArg)
   const st = api.state
   const path = normPath(arg)
   const env: FsEnv = { st, bench: api.network.bench, update: api.update }
@@ -360,6 +392,92 @@ export function FsBrowser({ arg, setArg }: { arg: string; setArg: (a: string) =>
       {icon} {label}
     </button>
   )
+  const extras = (
+    <>
+      {dlg?.k === 'new' && (
+        <NamePrompt
+          title={dlg.kind === 'folder' ? 'Nowy folder' : 'Nowy dokument tekstowy'}
+          label="Nazwa:"
+          init={dlg.kind === 'folder' ? uniqueName(items, 'Nowy folder') : uniqueName(items, 'Nowy dokument tekstowy', '.txt')}
+          onOk={(n) => create(dlg.kind, dlg.kind === 'file' && !/\./.test(n) ? `${n}.txt` : n)}
+          onClose={() => setDlg(null)}
+        />
+      )}
+      {needCred && (
+        <CredDlg
+          host={host}
+          onClose={() => setDismissed(path)}
+          onDone={() => (setDlg(null), setDismissed(null), setArg(path))}
+        />
+      )}
+      {msg}
+    </>
+  )
+  if (server) {
+    const target = selItem ? full(selItem.name) : path
+    const unc = path.startsWith('\\\\') ? parseUnc(path) : null
+    const segs = unc ? [unc.share, ...(unc.rel ? unc.rel.split('\\') : [])].filter(Boolean) : path.replace(/\\+$/, '').split('\\').slice(1).filter(Boolean)
+    const root = unc ? `\\\\${unc.host}` : `${path.slice(0, 2).toUpperCase()}\\`
+    const crumbs: [string, string | null][] = unc
+      ? [['Sieć', 'net'], [unc.host, root], ...segs.map((x, i): [string, string] => [x, `${root}\\${segs.slice(0, i + 1).join('\\')}`])]
+      : [['Ten komputer', 'thispc'], [folderTitle(root), root], ...segs.map((x, i): [string, string] => [x, `${root}${segs.slice(0, i + 1).join('\\')}`])]
+    const nb = (label: string, icon: ReactNode, onClick?: () => void, disabled?: boolean, big?: boolean) => ({ label, icon, onClick, disabled: disabled || !onClick, big })
+    return (
+      <div className="xp ex fs ex10-host">
+        <Ex10
+          crumbs={crumbs}
+          crumbIcon={<IcFolder10 size={16} />}
+          addrText={path}
+          onGo={go}
+          onNav={(to) => setArg(to)}
+          onUp={() => setArg(upOf(path))}
+          title={folderTitle(path)}
+          navSel={path}
+          drives={[{ label: 'Dysk lokalny (C:)', to: 'C:\\', sys: true }, ...localDrives(st).filter((v) => !v.raw).map((v) => ({ label: v.name, to: `${v.letter}:\\` })), ...Object.keys(maps).sort().map((l) => ({ label: `${parseUnc(maps[l].unc)?.share ?? ''} (\\\\${parseUnc(maps[l].unc)?.host ?? ''}) (${l}:)`, to: `${l}:\\` }))]}
+          hist={hist}
+          home={[
+            { name: 'Schowek', items: [nb('Kopiuj', <IcFile10 size={28} />, selItem ? () => copy([selItem.name]) : undefined, false, true), nb('Wklej', <IcFile10 size={28} kind="txt" />, clipboard.paths.length && list.ok ? paste : undefined, false, true), nb('Wytnij', undefined, selItem ? () => copy([selItem.name], true) : undefined)] },
+            { name: 'Organizowanie', items: [nb('Usuń', undefined, selItem ? () => void del(selItem.name) : undefined, false, true)] },
+            { name: 'Nowy', items: [nb('Nowy folder', <IcFolder10 size={28} />, list.ok ? () => setDlg({ k: 'new', kind: 'folder' }) : undefined, false, true), nb('Nowy element ▾', undefined, list.ok ? () => setDlg({ k: 'new', kind: 'file' }) : undefined)] },
+            { name: 'Otwieranie', items: [nb('Właściwości', undefined, canProps && list.ok ? () => props(target) : undefined, false, true), nb('Otwórz', undefined, selItem ? () => open(selItem) : undefined)] },
+          ]}
+          share={[
+            { name: 'Wyślij', items: [nb('Udostępnij', undefined, undefined, true, true), nb('Wyślij e-mailem', undefined), nb('Kompresuj (zip)', undefined)] },
+            { name: 'Udostępnij', items: [nb('Udostępnij — określone osoby…', undefined, canProps && selItem?.dir ? () => props(target) : undefined), nb('Zaawansowane zabezpieczenia', undefined, canProps && list.ok ? () => props(target) : undefined, false, true)] },
+          ]}
+          view={[
+            { name: 'Okienka', items: [nb('Okienko nawigacji', undefined, undefined, true, true)] },
+            { name: 'Układ', items: [nb('Szczegóły', undefined, () => {}), nb('Duże ikony', undefined, undefined, true)] },
+            { name: 'Pokazywanie/ukrywanie', items: [{ label: 'Rozszerzenia nazw plików', check: !pf.hideExt, onClick: () => view('hideExt', !pf.hideExt) }, { label: 'Ukryte elementy', check: pf.showHidden, onClick: () => view('showHidden', !pf.showHidden) }] },
+            { name: '', items: [nb('Opcje', undefined, () => api.open('folderopts'), false, true)] },
+          ]}
+          status={list.ok ? `Elementy: ${items.length}${selItem ? '    1 zaznaczony element' : ''}` : ''}
+        >
+          <div className="ex10-list" onContextMenu={(e) => (e.preventDefault(), list.ok && api.menuAt(e.clientX, e.clientY, blankMenu))} onClick={(e) => e.target === e.currentTarget && setSel(null)}>
+            <div className="ex10-lh" aria-hidden="true">
+              <span className="ex10-c1">Nazwa</span>
+              <span className="ex10-c2">Data modyfikacji</span>
+              <span className="ex10-c3">Typ</span>
+              <span className="ex10-c4">Rozmiar</span>
+            </div>
+            {pane ? (
+              <div className="ex-info fs-err" role="alert">
+                <b>{pane.title}</b>
+                <p style={{ whiteSpace: 'pre-line' }}>{pane.text}</p>
+              </div>
+            ) : items.length ? (
+              items
+                .filter((it) => !local || pf.showHidden || !attrsOf(st, full(it.name)).hidden)
+                .map((it) => <FsItem key={it.name} row name={it.name} dir={it.dir} size={it.size} sel={sel === it.name} onSel={() => setSel(it.name)} onOpen={() => open(it)} menu={itemMenu(it)} path={local ? full(it.name) : undefined} />)
+            ) : (
+              <p className="ex10-empty">Ten folder jest pusty.</p>
+            )}
+          </div>
+        </Ex10>
+        {extras}
+      </div>
+    )
+  }
   return (
     <div className="xp ex fs">
       <div className="xp-cmdbar" role="toolbar" aria-label="Pasek poleceń">
@@ -980,7 +1098,7 @@ export function FsProps({ arg = '', close }: WinProps) {
   const st = api.state
   const path = arg
   const dir = isDir(st, path)
-  const tabs = dir && isServer(st) ? ['Ogólne', 'Udostępnianie', 'Zabezpieczenia'] : ['Ogólne', 'Zabezpieczenia']
+  const tabs = dir && isServer(st) ? (/^[a-z]:\\?$/i.test(path) ? ['Ogólne', 'Udostępnianie', 'Zabezpieczenia', 'Poprzednie wersje'] : ['Ogólne', 'Udostępnianie', 'Zabezpieczenia', 'Poprzednie wersje', 'Dostosowywanie']) : ['Ogólne', 'Zabezpieczenia']
   const [tab, setTab] = useState(0)
   const [dlg, setDlg] = useState<null | 'edit' | 'adv' | 'share' | 'advshare'>(null)
   const [selWho, setSelWho] = useState<string | null>(null)
@@ -998,26 +1116,35 @@ export function FsProps({ arg = '', close }: WinProps) {
       <div className="dlg-page">
         {kind === 'Ogólne' && (
           <>
-            <div className="sd-top">
+            <div className="sd-top fp-top">
               {dir ? <IcFolder size={32} /> : <FileIcon />}
-              <strong>{name}</strong>
+              <input className="w-input fp-name" aria-label="Nazwa" value={name} readOnly />
             </div>
-            <dl className="st-dl">
+            <hr className="fp-sep" />
+            <dl className="st-dl fp-dl">
               <dt>Typ:</dt>
-              <dd>{dir ? 'Folder plików' : 'Plik'}</dd>
+              <dd>{dir ? 'Folder plików' : fileTypeOf(name)}</dd>
               <dt>Lokalizacja:</dt>
               <dd>{parentOf(path)}</dd>
               <dt>Rozmiar:</dt>
               <dd>{fmtSize(dir ? total : fileSize(st, fileKey(st, path) ?? path))}</dd>
+              <dt>Rozmiar na dysku:</dt>
+              <dd>{fmtSize(Math.ceil((dir ? total : fileSize(st, fileKey(st, path) ?? path)) / 4096) * 4096)}</dd>
               {dir && (
                 <>
-                  <dt>Zawartość:</dt>
+                  <dt>Zawiera:</dt>
                   <dd>
                     Pliki: {files.length}, Foldery: {(st.dirs ?? []).filter((d) => low(d).startsWith(low(path.replace(/\\$/, '')) + '\\')).length}
                   </dd>
                 </>
               )}
             </dl>
+            <hr className="fp-sep" />
+            <dl className="st-dl fp-dl">
+              <dt>Utworzono:</dt>
+              <dd>{ROW_DATE_LONG}</dd>
+            </dl>
+            <hr className="fp-sep" />
             {!/^[a-z]:\\?$/i.test(path) && !path.startsWith('\\\\') && <AttrsBlock path={path} dir={dir} />}
           </>
         )}
@@ -1044,6 +1171,63 @@ export function FsProps({ arg = '', close }: WinProps) {
             <Btn onClick={() => setDlg('advshare')}>Udostępnianie zaawansowane...</Btn>
           </>
         )}
+        {kind === 'Poprzednie wersje' && (
+          <>
+            <div className="sd-top fp-top">
+              <IcFolder size={32} />
+              <span>Poprzednie wersje pochodzą z Historii plików lub z punktów przywracania.</span>
+            </div>
+            <p>Wersje folderu:</p>
+            <table className="fw-table fp-vers" aria-label="Wersje folderu">
+              <thead>
+                <tr>
+                  <th>Nazwa</th>
+                  <th>Data modyfikacji</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colSpan={2} className="fp-none">
+                    Brak dostępnych poprzednich wersji.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div className="sv-btnrow fp-right">
+              <Btn disabled>Otwórz ▾</Btn>
+              <Btn disabled>Przywróć ▾</Btn>
+            </div>
+          </>
+        )}
+        {kind === 'Dostosowywanie' && (
+          <>
+            <p>Jakiego rodzaju folder ma być?</p>
+            <label className="w-field fp-f">
+              Optymalizuj ten folder dla:
+              <select className="w-input" aria-label="Optymalizuj ten folder dla" defaultValue="g">
+                <option value="g">Elementy ogólne</option>
+                <option value="d">Dokumenty</option>
+                <option value="p">Obrazy</option>
+                <option value="m">Muzyka</option>
+                <option value="v">Wideo</option>
+              </select>
+            </label>
+            <Chk on={false} onChange={() => {}}>
+              Zastosuj również ten szablon do wszystkich podfolderów
+            </Chk>
+            <p>Obrazy folderów</p>
+            <p className="sv-sub">Wybierz plik do pokazania na tej ikonie folderu.</p>
+            <div className="sv-btnrow">
+              <Btn disabled>Wybierz plik...</Btn>
+              <Btn disabled>Przywróć domyślne</Btn>
+            </div>
+            <p>Ikony folderów</p>
+            <p className="sv-sub">Możesz zmienić ikonę folderu. W przypadku zmiany ikony nie będzie wyświetlany podgląd zawartości folderu.</p>
+            <div className="sv-btnrow">
+              <Btn disabled>Zmień ikonę...</Btn>
+            </div>
+          </>
+        )}
         {kind === 'Zabezpieczenia' && (
           <>
             <p>
@@ -1058,15 +1242,14 @@ export function FsProps({ arg = '', close }: WinProps) {
               ))}
               {!rows.length && <span className="sv-none">Brak wpisów.</span>}
             </div>
-            <p className="sv-sub">Aby zmienić uprawnienia, kliknij przycisk Edytuj.</p>
-            <div className="sv-btnrow">
+            <div className="fp-line">
+              <span>Aby zmienić uprawnienia, kliknij przycisk Edytuj.</span>
               <Btn onClick={() => setDlg('edit')}>Edytuj...</Btn>
             </div>
-            <p>Uprawnienia dla: {cur ? whoLabel(st, cur.who).replace(/ \(.*/, '') : '—'}</p>
-            <table className="fw-table perm-table" aria-label="Uprawnienia (podgląd)">
+            <table className="fw-table perm-table fp-perm" aria-label="Uprawnienia (podgląd)">
               <thead>
                 <tr>
-                  <th />
+                  <th>Uprawnienia dla: {cur ? whoLabel(st, cur.who).replace(/ \(.*/, '') : '—'}</th>
                   <th>Zezwalaj</th>
                   <th>Odmów</th>
                 </tr>
@@ -1079,10 +1262,15 @@ export function FsProps({ arg = '', close }: WinProps) {
                     <td>{cur && has(cur.deny, p.bits) ? '✔' : ''}</td>
                   </tr>
                 ))}
+                <tr>
+                  <td>Uprawnienia specjalne</td>
+                  <td />
+                  <td />
+                </tr>
               </tbody>
             </table>
-            <p className="sv-sub">Aby określić uprawnienia specjalne lub ustawienia zaawansowane, kliknij przycisk Zaawansowane.</p>
-            <div className="sv-btnrow">
+            <div className="fp-line">
+              <span>Kliknij przycisk Zaawansowane, aby przejść do specjalnych uprawnień lub ustawień zaawansowanych.</span>
               <Btn onClick={() => setDlg('adv')}>Zaawansowane</Btn>
             </div>
           </>
@@ -1778,7 +1966,7 @@ export function NewShareWizard({ onClose }: { onClose: () => void }) {
         )
       }
     >
-      <div className="sv-split">
+      <div className="sv-split rw-share">
         <ol className="sv-wiz-nav" aria-label="Kroki kreatora" style={{ minWidth: 120 }}>
           {steps.map((t, i) => (
             <li key={t} className={i === step ? 'on' : i < step ? 'done' : ''}>

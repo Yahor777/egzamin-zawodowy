@@ -1,0 +1,664 @@
+/* Windows Server 2022 File Explorer (Windows 10 ribbon explorer) */
+.ex10-host {
+  background: #fff;
+}
+.ex10 {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #000;
+  font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  font-size: 12px;
+}
+.ex10 button {
+  font: inherit;
+}
+.ex10-tabs {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  height: 24px;
+  background: #fff;
+  border-bottom: 1px solid #dadbdc;
+}
+.ex10-tabs > button {
+  padding: 0 13px !important;
+  background: transparent !important;
+  color: #000 !important;
+  border-radius: 0 !important;
+  border: 1px solid transparent !important;
+  border-bottom: 0 !important;
+  margin-bottom: -1px;
+}
+.ex10-tabs > button:hover {
+  background: #f3f3f3 !important;
+}
+.ex10-tabs > button.on {
+  background: #f5f6f7 !important;
+  border-color: #dadbdc !important;
+}
+.ex10-tabs > .ex10-file {
+  background: #1979ca !important;
+  color: #fff !important;
+  padding: 0 16px !important;
+}
+.ex10-tabs > .ex10-file:hover {
+  background: #2a8ad4 !important;
+}
+.ex10-grow {
+  flex: 1;
+}
+.ex10-tabs > .ex10-ic {
+  width: 26px;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center;
+  color: #6d6d6d !important;
+}
+.ex10-veil {
+  position: absolute;
+  inset: 24px 0 0 0;
+  z-index: 8;
+}
+.ex10-ribbon {
+  flex: none;
+  display: flex;
+  height: 94px;
+  background: #f5f6f7;
+  border-bottom: 1px solid #dadbdc;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ex10-ribbon.float {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 24px;
+  z-index: 9;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.18);
+}
+.ex10-grp {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #e2e3e4;
+  padding: 3px 4px 0;
+  flex: none;
+}
+.ex10-grp-in {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 1px 2px;
+  max-height: 68px;
+}
+.ex10-grp-n {
+  height: 18px;
+  line-height: 16px;
+  text-align: center;
+  color: #6d6d6d;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ex10-rb {
+  display: flex !important;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 4px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  color: #000 !important;
+  white-space: nowrap;
+}
+.ex10-rb.big {
+  height: 66px;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 2px 6px !important;
+  max-width: 76px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
+}
+.ex10-rb:hover:not(:disabled) {
+  background: #cce8ff !important;
+  border-color: #99d1ff !important;
+}
+.ex10-rb:disabled {
+  color: #a0a0a0 !important;
+}
+.ex10-rb-ic {
+  display: grid;
+  place-items: center;
+  min-height: 16px;
+}
+.ex10-rb.big .ex10-rb-ic {
+  height: 32px;
+  width: 32px;
+}
+.ex10-cb {
+  width: 13px;
+  height: 13px;
+  border: 1px solid #333;
+  background: #fff;
+  position: relative;
+  flex: none;
+}
+.ex10-cb.on::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 0.5px;
+  width: 3.5px;
+  height: 7px;
+  border: solid #000;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(40deg);
+}
+
+/* ---- address row ---- */
+.ex10-addr {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 8px 0 6px;
+  background: #fff;
+}
+.ex10-nav {
+  width: 26px;
+  height: 26px;
+  display: grid !important;
+  place-items: center;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #000 !important;
+  border-radius: 0 !important;
+}
+.ex10-nav.sm {
+  width: 14px;
+}
+.ex10-nav:disabled {
+  color: #bfbfbf !important;
+}
+.ex10-nav:hover:not(:disabled) {
+  background: #e5f3ff !important;
+}
+.ex10-box {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  margin-left: 6px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #d9d9d9;
+  background: #fff;
+  cursor: text;
+  overflow: hidden;
+}
+.ex10-box:hover {
+  border-color: #b9b9b9;
+}
+.ex10-box input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  border: 0;
+  outline: 0;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.ex10-crumb-ic {
+  display: grid;
+  place-items: center;
+  padding: 0 4px 0 4px;
+}
+.ex10-crumb {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  min-width: 0;
+}
+.ex10-crumb i {
+  font-style: normal;
+  color: #555;
+  padding: 0 6px 0 4px;
+  font-size: 14px;
+  line-height: 1;
+}
+.ex10-crumb button {
+  padding: 0 2px !important;
+  background: transparent !important;
+  color: #000 !important;
+  height: 22px;
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  white-space: nowrap;
+}
+.ex10-crumb button:hover {
+  background: #e5f3ff !important;
+  border-color: #cce8ff !important;
+}
+.ex10-box-fill {
+  flex: 1;
+  align-self: stretch;
+}
+.ex10-box-b {
+  width: 24px;
+  height: 22px;
+  display: grid !important;
+  place-items: center;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #444 !important;
+  border-left: 1px solid transparent !important;
+  border-radius: 0 !important;
+}
+.ex10-box-b:last-child {
+  border-left-color: #e5e5e5 !important;
+}
+.ex10-search {
+  flex: none;
+  width: 200px;
+  height: 24px;
+  margin-left: 8px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #d9d9d9;
+  padding-right: 6px;
+  color: #333;
+}
+.ex10-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.ex10-search input::placeholder {
+  color: #6d6d6d;
+}
+
+/* ---- body ---- */
+.ex10-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.ex10-navpane {
+  flex: none;
+  width: 172px;
+  overflow: auto;
+  padding: 10px 0;
+  border-right: 1px solid #f0f0f0;
+  scrollbar-width: thin;
+}
+.ex10-navpane button {
+  width: 100%;
+  height: 24px;
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 24px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  color: #000 !important;
+  text-align: left;
+  white-space: nowrap;
+}
+.ex10-navpane button.sub {
+  padding-left: 32px !important;
+}
+.ex10-navpane button:hover {
+  background: #e5f3ff !important;
+}
+.ex10-navpane button.on {
+  background: #cce8ff !important;
+}
+.ex10-nl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ex10-pin {
+  display: grid;
+  margin-left: auto;
+}
+.ex10-gap {
+  display: block;
+  height: 10px;
+}
+.ex10-main {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.ex10-status {
+  flex: none;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 0 8px;
+  background: #fff;
+  white-space: pre;
+}
+.ex10-views {
+  display: flex;
+  gap: 2px;
+}
+.ex10-views i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 18px;
+  color: #444;
+  border: 1px solid transparent;
+}
+.ex10-views i.on {
+  background: #cce8ff;
+  border-color: #99d1ff;
+}
+
+/* ---- Szczegóły ---- */
+.ex10-list {
+  flex: 1;
+  padding: 0 0 8px 6px;
+  min-width: 520px;
+}
+.ex10-lh {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  height: 26px;
+  align-items: center;
+  background: #fff;
+  color: #4c607a;
+  margin-bottom: 2px;
+}
+.ex10-lh span {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  border-right: 1px solid #e5e5e5;
+}
+.ex10-c1 {
+  flex: none;
+  width: 260px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ex10-c2 {
+  flex: none;
+  width: 140px;
+}
+.ex10-c3 {
+  flex: none;
+  width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ex10-c4 {
+  flex: none;
+  width: 80px;
+  text-align: right;
+  justify-content: flex-end;
+}
+.ex10 .ex10-row {
+  display: flex !important;
+  align-items: center;
+  width: auto;
+  height: 22px;
+  min-height: 0;
+  padding: 0 !important;
+  margin: 0;
+  gap: 0;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  color: #000 !important;
+  text-align: left;
+  font-size: 12px;
+  flex-direction: row;
+}
+.ex10 .ex10-row > span {
+  display: block;
+  flex-direction: row;
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ex10 .ex10-row .ex10-c2,
+.ex10 .ex10-row .ex10-c3,
+.ex10 .ex10-row .ex10-c4 {
+  color: #6d6d6d;
+}
+.ex10 .ex10-row > .ex10-c1 {
+  display: flex;
+}
+.ex10 .ex10-row .ex10-nm {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ex10 .ex10-row:hover {
+  background: #e5f3ff !important;
+}
+.ex10 .ex10-row.on {
+  background: #cce8ff !important;
+  border-color: #99d1ff !important;
+}
+.ex10-empty {
+  color: #6d6d6d;
+  padding: 10px 16px;
+  margin: 0;
+  text-align: center;
+}
+
+/* ---- Ten komputer / Szybki dostęp groups ---- */
+.ex10-tiles {
+  padding: 4px 14px 10px;
+}
+.ex10-tiles .ex-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  color: #1e3287;
+  font-size: 15px;
+  font-weight: 400;
+}
+.ex10-tiles .ex-h::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #333;
+}
+.ex10-tiles .ex-h::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2e2e2;
+}
+
+/* ---- phone ---- */
+.ex10.compact .ex10-tabs > button:not(.ex10-file):not(.ex10-ic) {
+  padding: 0 8px !important;
+}
+.ex10.compact .ex10-tabs {
+  height: 36px;
+}
+.ex10.compact .ex10-veil {
+  inset: 36px 0 0 0;
+}
+.ex10.compact .ex10-ribbon.float {
+  top: 36px;
+}
+.ex10.compact .ex10-search {
+  display: none;
+}
+.ex10.compact .ex10-addr {
+  height: 44px;
+}
+.ex10.compact .ex10-nav {
+  width: 34px;
+  height: 40px;
+}
+.ex10.compact .ex10-box {
+  height: 34px;
+}
+.ex10.compact .ex10-box input {
+  font-size: 16px;
+}
+.ex10.compact .ex10-row {
+  height: 40px;
+}
+.ex10.compact .ex10-list {
+  min-width: 480px;
+}
+.ex10.compact .ex10-c1 {
+  width: 200px;
+}
+
+/* ---- folder Właściwości: Ogólne (left-aligned values, separators, name box) ---- */
+.fp-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 6px 0 4px;
+}
+.fp-name {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+}
+.fp-sep {
+  border: 0;
+  border-top: 1px solid #dcdcdc;
+  margin: 8px 0;
+}
+.st-dl.fp-dl {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 6px 8px;
+}
+.st-dl.fp-dl dd {
+  text-align: left;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.fp-vers {
+  width: 100%;
+  min-height: 140px;
+}
+.fp-none {
+  color: #6d6d6d;
+  text-align: center;
+  padding: 30px 0 !important;
+}
+.fp-right {
+  justify-content: flex-end;
+}
+.fp-f {
+  margin-bottom: 8px;
+}
+/* ---- Kreator nowego udziału (inside a modal): Windows Server wizard look ---- */
+.rw-share .sv-wiz-nav {
+  background: transparent;
+  border-right: 1px solid #ccc;
+  padding: 4px 0;
+  width: 172px;
+}
+.rw-share .sv-wiz-nav li {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 0 0 18px;
+  font-size: 13px;
+  color: #a0a0a0;
+}
+.rw-share .sv-wiz-nav li.done {
+  color: #2a2a2a;
+}
+.rw-share .sv-wiz-nav li.on {
+  background: #0072bc;
+  color: #fff;
+  font-weight: 400;
+}
+.rw-share .sv-mh {
+  font-size: 22px;
+  font-weight: 300;
+  color: #1a6a96;
+  margin: 0 0 14px;
+}
+.fp-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0;
+}
+.fp-line .w-btn {
+  flex: none;
+}
+.fp-perm {
+  width: 100%;
+  border: 1px solid #828790;
+}
+.fp-perm th {
+  font-weight: 400;
+  text-align: left;
+  background: transparent !important;
+  border: 0 !important;
+}
+.fp-perm th:not(:first-child),
+.fp-perm td:not(:first-child) {
+  width: 64px;
+  text-align: center;
+}
+.fp-perm td {
+  padding: 1px 6px !important;
+  border: 0 !important;
+}
+/* compact Windows 10 dialog tabs on the server */
+.srv .w-tabs button {
+  padding: 2px 6px !important;
+}
+.srv .w-tabs button.on {
+  padding-bottom: 4px !important;
+}
+.srv .w-tabs {
+  padding: 6px 6px 0;
+}
+.srv .w-tabs button {
+  padding: 2px 5px !important;
+}
+/* the folder properties keep the size of the real dialog so that Udostępnianie zaawansowane / Uprawnienia fit over it */
+.srv .dlg.fsprops {
+  min-height: 520px;
+}
+.srv .dlg.fsprops > .dlg-page {
+  flex: 1 1 auto;
+}

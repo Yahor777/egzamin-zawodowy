@@ -1,12 +1,13 @@
 // Windows Server 2022: Menedżer serwera, Kreator dodawania ról i funkcji, Kreator konfiguracji AD DS, DHCP post-install.
 import { useEffect, useState, type ReactNode } from 'react'
-import { IcCheck, IcChevron, IcFolder, IcGroup, IcInfo, IcMgmt, IcShield, IcSystem, IcUsers, IcWarn } from './icons'
-import { NewShareWizard, SharesList } from './apps-files'
-import { DOMAIN_LEVELS, dnsNameError, FEATURES, featureName, hasDynamicIp, initialAd, netbiosOf, OS_NAME, passwordError, ROLES, roleOf, serverTools, srv, STATIC_IP_WARN, withSrv, type RoleDef } from './server'
+import { IcCheck, IcInfo, IcShield, IcWarn } from './icons'
+import { IcSrvMgr } from './icons-srv'
+import './srv-wiz.css'
+import { DOMAIN_LEVELS, dnsNameError, FEATURES, featureName, hasDynamicIp, initialAd, netbiosOf, OS_NAME, passwordError, ROLES, roleOf, srv, STATIC_IP_WARN, withSrv, type RoleDef } from './server'
 import { hasRole } from './server'
 import { mkdirs, readFile } from './fs'
 import { IIS_START_HTM } from './iis'
-import { Group, useMsg, usePc, type MenuItem, type WinProps } from './ui'
+import { Group, useMsg, usePc, type WinProps } from './ui'
 
 const uniq = <T,>(a: T[]) => [...new Set(a)]
 const ALWAYS = ['FS', 'FS-FileServer', 'Storage-Services']
@@ -26,10 +27,11 @@ export function SvModal({ title, children, buttons, wide }: { title: string; chi
   )
 }
 
-function Wiz({ title, steps, cur, host, children, footer }: { title: string; steps: [string, string][]; cur: string; host: string; children: ReactNode; footer: ReactNode }) {
+function Wiz({ title, steps, cur, host, children, footer, enabled, onStep }: { title: string; steps: [string, string][]; cur: string; host: string; children: ReactNode; footer: ReactNode; enabled?: (id: string, i: number) => boolean; onStep?: (id: string) => void }) {
   const api = usePc()
+  const ci = steps.findIndex((s) => s[0] === cur)
   return (
-    <div className="sv-wiz">
+    <div className="sv-wiz rw">
       <div className="sv-wiz-head">
         <h2>{title}</h2>
         <div className="sv-target">
@@ -40,16 +42,64 @@ function Wiz({ title, steps, cur, host, children, footer }: { title: string; ste
       <div className="sv-wiz-main">
         {!api.compact && (
           <ol className="sv-wiz-nav" aria-label="Kroki kreatora">
-            {steps.map(([id, label]) => (
-              <li key={id} style={id.startsWith('rs:') ? { paddingLeft: 26 } : undefined} className={id === cur ? 'on' : steps.findIndex((s) => s[0] === id) < steps.findIndex((s) => s[0] === cur) ? 'done' : ''} aria-current={id === cur ? 'step' : undefined}>
-                {label}
-              </li>
-            ))}
+            {steps.map(([id, label], i) => {
+              const en = id === cur || (enabled ? enabled(id, i) : i <= ci)
+              return (
+                <li key={id} className={`${id.startsWith('rs:') ? 'sub' : ''} ${id === cur ? 'on' : en ? 'done' : ''}`} aria-current={id === cur ? 'step' : undefined} aria-disabled={!en || undefined} onClick={() => en && id !== cur && onStep?.(id)}>
+                  {label}
+                </li>
+              )
+            })}
           </ol>
         )}
         <div className="sv-wiz-page">{children}</div>
       </div>
       <div className="sv-wiz-foot">{footer}</div>
+    </div>
+  )
+}
+
+/** the feature/tool tree as Windows shows it (Dodaj funkcje popup, confirmation, progress) */
+const SEG: Record<string, string> = {
+  'Narzędzia administracji serwera zdalnego': 'Narzędzia administracji zdalnej serwera',
+  'Narzędzia administracji rolami': 'Narzędzia do administrowania rolami',
+  'Narzędzia AD DS i AD LDS': 'Narzędzia usług AD DS i usług AD LDS',
+  'Centrum administracyjne usługi Active Directory': 'Narzędzia usług AD DS\\[Narzędzia] Centrum administracyjne usługi Active Directory',
+  'Przystawki i narzędzia wiersza polecenia usług AD DS': 'Narzędzia usług AD DS\\[Narzędzia] Narzędzia wiersza polecenia i przystawki usług AD DS',
+  'Moduł Active Directory dla programu Windows PowerShell': 'Moduł usługi Active Directory dla środowiska PowerShell',
+}
+export function toolTree(paths: string[], tag: boolean): { label: string; depth: number }[] {
+  type N = { label: string; kids: N[] }
+  const root: N = { label: '', kids: [] }
+  for (const p of paths) {
+    const segs = p.split('\\').flatMap((x) => (SEG[x] ?? x).split('\\'))
+    let n = root
+    segs.forEach((seg0, i) => {
+      const leaf = i === segs.length - 1
+      const seg = leaf && !seg0.startsWith('[') && !seg0.startsWith('Moduł') ? `[Narzędzia] ${seg0}` : seg0
+      let k = n.kids.find((x) => x.label === seg)
+      if (!k) n.kids.push((k = { label: seg, kids: [] }))
+      n = k
+    })
+  }
+  const key = (l: string) => l.replace(/^\[Narzędzia\] /, '')
+  const out: { label: string; depth: number }[] = []
+  const walk = (n: N, d: number) => [...n.kids].sort((a, b) => key(a.label).localeCompare(key(b.label), 'pl')).forEach((k) => (out.push({ label: tag ? k.label : k.label.replace(/^\[Narzędzia\] /, ''), depth: d }), walk(k, d + 1)))
+  walk(root, 0)
+  return out
+}
+function TreeList({ items, bold }: { items: { label: string; depth: number }[]; bold?: boolean }) {
+  return (
+    <div className={`rw-tree ${bold ? 'b' : ''}`} role="tree">
+      {items.map((x, i) => {
+        const parent = items[i + 1]?.depth > x.depth
+        return (
+          <div key={`${i}-${x.label}`} role="treeitem" className="rw-tn" style={{ paddingLeft: 6 + x.depth * 22 }}>
+            {!bold && <span className="rw-tw">{parent ? '\u25E2' : ''}</span>}
+            {x.label}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -76,364 +126,8 @@ function Check({ on, onChange, disabled, children, sub }: { on: boolean; onChang
   )
 }
 
-// ---------------- Menedżer serwera ----------------
-const SM_PAGES: [string, string][] = [
-  ['dash', 'Pulpit nawigacyjny'],
-  ['local', 'Serwer lokalny'],
-  ['all', 'Wszystkie serwery'],
-]
-
-export function ServerManager({ arg, setArg }: WinProps) {
-  const api = usePc()
-  const st = api.state
-  const v = srv(st)
-  const [msg, show] = useMsg()
-  const [notif, setNotif] = useState(false)
-  const [ie, setIe] = useState(false)
-  const [ieAsk, setIeAsk] = useState(false)
-  const [newShare, setNewShare] = useState(false)
-  const page = arg || 'dash'
-  const host = st.hostname
-  const roles = ROLES.filter((r) => v.roles.includes(r.id) && r.id !== 'FS')
-  const navRoles = [{ id: 'FS', label: 'Usługi plików i magazynowania' }, ...roles.map((r) => ({ id: r.id, label: r.nav }))]
-  const domain = v.domain
-  const pend = v.pending.length
-
-  const menu = (e: React.MouseEvent, items: MenuItem[]) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    api.menuAt(r.left, r.bottom, items)
-  }
-  const tools = serverTools(st)
-  const toolItem = (t: (typeof tools)[number]): MenuItem => ({ label: t.label, onClick: () => (t.app ? api.open(t.app, t.arg) : api.open('mmcstub', t.label)) })
-  const manage: MenuItem[] = [
-    { label: 'Dodaj role i funkcje', onClick: () => api.open('srvroles') },
-    { label: 'Usuń role i funkcje', onClick: () => void show('Menedżer serwera', 'Kreator usuwania ról i funkcji jest niedostępny w symulatorze.', 'info') },
-    { sep: true },
-    { label: 'Dodaj serwery', onClick: () => void show('Menedżer serwera', 'Do tego ćwiczenia jest dostępny tylko serwer lokalny.', 'info') },
-    { label: 'Utwórz grupę serwerów', onClick: () => void show('Menedżer serwera', 'Do tego ćwiczenia jest dostępny tylko serwer lokalny.', 'info') },
-    { sep: true },
-    { label: 'Właściwości Menedżera serwera', onClick: () => void show('Właściwości Menedżera serwera', 'Odświeżanie danych: co 10 minut.\nNie uruchamiaj Menedżera serwera automatycznie podczas logowania: wyłączone.', 'info') },
-  ]
-  const view: MenuItem[] = [{ label: 'Pokaż / ukryj kafelki', disabled: true }, { label: 'Odśwież', onClick: () => {} }]
-  const help: MenuItem[] = [
-    { label: 'Pomoc Menedżera serwera', onClick: () => void show('Pomoc', 'Pomoc online nie jest dostępna w symulatorze. Zobacz quiz „Windows Server”.', 'info') },
-    { label: 'Wdrażanie Windows Server', disabled: true },
-    { sep: true },
-    { label: 'Informacje', onClick: () => void show('Menedżer serwera', `${OS_NAME}\nWersja 10.0.20348`, 'info') },
-  ]
-  const crumb = page === 'dash' ? 'Pulpit nawigacyjny' : page === 'local' ? 'Serwer lokalny' : page === 'all' ? 'Wszystkie serwery' : (navRoles.find((r) => r.id === page)?.label ?? 'Role')
-
-  const tile = (n: number, label: string, onClick: () => void, big?: boolean) => (
-    <button className={`sv-qs ${big ? 'big' : ''}`} onClick={onClick}>
-      <span className="sv-qs-n">{n}</span>
-      {label}
-    </button>
-  )
-  const roleTile = (id: string, label: string, ic: ReactNode) => (
-    <div key={id} className="sv-tile">
-      <button className="sv-tile-h" onClick={() => setArg(id)}>
-        {ic}
-        <b>{label}</b>
-        <span className="sv-tile-n">1</span>
-      </button>
-      <ul>
-        <li>Możliwość zarządzania</li>
-        <li>Zdarzenia</li>
-        <li>Usługi</li>
-        <li>Wydajność</li>
-        <li>Wyniki BPA</li>
-      </ul>
-    </div>
-  )
-
-  const tbl = (
-    <table className="sv-tbl">
-      <thead>
-        <tr>
-          <th>Nazwa serwera</th>
-          <th>Adres IPv4</th>
-          <th>Możliwość zarządzania</th>
-          <th>Ostatnia aktualizacja</th>
-          <th>Aktywacja systemu Windows</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>{host}</td>
-          <td>{st.adapters[0]?.lease?.ip || st.adapters[0]?.ip || '169.254.0.10'}</td>
-          <td>Online — liczniki wydajności nie zostały uruchomione</td>
-          <td>—</td>
-          <td>Wersja próbna: pozostało 180 dni</td>
-        </tr>
-      </tbody>
-    </table>
-  )
-  const ev = (
-    <>
-      <div className="sv-sec">
-        <b>ZDARZENIA</b>
-        <span>Wszystkie zdarzenia | 0 łącznie</span>
-      </div>
-      <p className="sv-none">Brak zdarzeń spełniających kryteria.</p>
-      <div className="sv-sec">
-        <b>USŁUGI</b>
-        <span>Wszystkie usługi | {70 + v.roles.length * 3} łącznie</span>
-      </div>
-    </>
-  )
-
-  const prop = (label: string, val: ReactNode, onClick?: () => void) => (
-    <div className="sv-prop" key={label}>
-      <span className="sv-pl">{label}</span>
-      {onClick ? (
-        <button className="sv-link" onClick={onClick}>
-          {val}
-        </button>
-      ) : (
-        <span>{val}</span>
-      )}
-    </div>
-  )
-  const fwText = st.firewall ? (st.firewall.domain && st.firewall.private && st.firewall.public ? 'Domena: Włączona, Prywatna: Włączona, Publiczna: Włączona' : `Publiczna: ${st.firewall.public ? 'Włączona' : 'Wyłączona'}`) : domain ? 'Domena: Włączona' : 'Publiczna: Włączona'
-
-  return (
-    <div className={`sv ${api.compact ? 'compact' : ''}`}>
-      <div className="sv-head">
-        <div className="sv-crumb">
-          <button className="sv-ib" aria-label="Wstecz" onClick={() => setArg('dash')}>
-            <IcChevron dir="left" size={12} />
-          </button>
-          <button className="sv-ib" aria-label="Dalej" disabled>
-            <IcChevron dir="right" size={12} />
-          </button>
-          <span className="sv-bc">
-            Menedżer serwera <i>•</i> <b>{crumb}</b>
-          </span>
-        </div>
-        <div className="sv-hbtns">
-          <button className="sv-ib" aria-label="Odśwież" title="Odśwież" onClick={() => setNotif(false)}>
-            ↻
-          </button>
-          <button className="sv-ib sv-flag" aria-label="Powiadomienia" title="Powiadomienia" onClick={() => setNotif((n) => !n)}>
-            ⚑{pend > 0 && <span className="sv-tri" aria-label="Konfiguracja po wdrożeniu" />}
-          </button>
-          <span className="sv-sep" />
-          <button className="sv-hm" onClick={(e) => menu(e, manage)}>
-            Zarządzaj
-          </button>
-          <button className="sv-hm" onClick={(e) => menu(e, tools.map(toolItem))}>
-            Narzędzia
-          </button>
-          <button className="sv-hm" onClick={(e) => menu(e, view)}>
-            Widok
-          </button>
-          <button className="sv-hm" onClick={(e) => menu(e, help)}>
-            Pomoc
-          </button>
-        </div>
-      </div>
-      <div className="sv-body">
-        <nav className="sv-nav" aria-label="Nawigacja Menedżera serwera">
-          {[...SM_PAGES, ...navRoles.map((r) => [r.id, r.label] as [string, string])].map(([id, label], i) => (
-            <button key={id} className={page === id ? 'on' : ''} onClick={() => setArg(id)}>
-              <span className="sv-nav-ic">{i === 0 ? '▦' : i === 1 ? '▮' : i === 2 ? '▤' : id === 'FS' ? <IcFolder size={14} /> : <IcMgmt size={14} />}</span>
-              {label}
-            </button>
-          ))}
-        </nav>
-        <main className="sv-main">
-          {notif && (
-            <div className="sv-notif" role="dialog" aria-label="Powiadomienia">
-              <div className="sv-notif-h">POWIADOMIENIA</div>
-              {pend === 0 && <p className="sv-none">Brak nowych powiadomień.</p>}
-              {v.pending.includes('ADDS') && (
-                <div className="sv-n">
-                  <IcWarn size={18} />
-                  <div>
-                    <b>Konfiguracja po wdrożeniu</b>
-                    <p>Wymagana konfiguracja. Instalacja usługi Usługi domenowe Active Directory na serwerze {host} zakończyła się pomyślnie.</p>
-                    <button
-                      className="sv-link"
-                      onClick={() => {
-                        setNotif(false)
-                        api.open('srvpromote')
-                      }}
-                    >
-                      Podnieś poziom tego serwera do kontrolera domeny
-                    </button>
-                  </div>
-                </div>
-              )}
-              {v.pending.includes('RAS') && (
-                <div className="sv-n">
-                  <IcWarn size={18} />
-                  <div>
-                    <b>Konfiguracja po wdrożeniu</b>
-                    <p>Wymagana konfiguracja dla funkcji DirectAccess i VPN (RAS) na {host}.</p>
-                    <button
-                      className="sv-link"
-                      onClick={() => {
-                        setNotif(false)
-                        api.open('rrasgs')
-                      }}
-                    >
-                      Otwórz kreatora Wprowadzenie
-                    </button>
-                  </div>
-                </div>
-              )}
-              {v.pending.includes('DHCP') && (
-                <div className="sv-n">
-                  <IcWarn size={18} />
-                  <div>
-                    <b>Konfiguracja po wdrożeniu</b>
-                    <p>Wymagana konfiguracja dla serwera DHCP na {host}.</p>
-                    <button
-                      className="sv-link"
-                      onClick={() => {
-                        setNotif(false)
-                        api.open('srvdhcpcfg')
-                      }}
-                    >
-                      Dokończ konfigurację funkcji DHCP
-                    </button>
-                  </div>
-                </div>
-              )}
-              {v.roles.length > 0 && (
-                <div className="sv-n ok">
-                  <IcCheck size={16} />
-                  <div>
-                    <b>Zadanie: Instalacja funkcji</b>
-                    <p>Instalacja ról zakończona pomyślnie na {host}.</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {page === 'dash' && (
-            <div className="sv-pane">
-              <div className="sv-welcome">
-                <div className="sv-w-h">MENEDŻER SERWERA — ZAPRASZAMY!</div>
-                <div className="sv-w-body">
-                  <div className="sv-w-side" aria-hidden="true">
-                    <div className="a">SZYBKI START</div>
-                    <div className="b">CO NOWEGO</div>
-                    <div className="c">DOWIEDZ SIĘ WIĘCEJ</div>
-                  </div>
-                  <div className="sv-w-m">
-                    {tile(1, 'Skonfiguruj ten serwer lokalny', () => setArg('local'), true)}
-                    {tile(2, 'Dodaj role i funkcje', () => api.open('srvroles'))}
-                    {tile(3, 'Dodaj inne serwery do zarządzania', () => void show('Menedżer serwera', 'Do tego ćwiczenia jest dostępny tylko serwer lokalny.', 'info'))}
-                    {tile(4, 'Utwórz grupę serwerów', () => void show('Menedżer serwera', 'Do tego ćwiczenia jest dostępny tylko serwer lokalny.', 'info'))}
-                    {tile(5, 'Połącz ten serwer z usługami w chmurze', () => void show('Menedżer serwera', 'Usługi w chmurze nie są dostępne w symulatorze.', 'info'))}
-                  </div>
-                </div>
-              </div>
-              <div className="sv-sec big">
-                <b>ROLE I GRUPY SERWERÓW</b>
-                <span>Role: {roles.length + 1} | Grupy serwerów: 1 | Łączna liczba serwerów: 1</span>
-              </div>
-              <div className="sv-tiles">
-                {roleTile('local', 'Serwer lokalny', <IcSystem size={18} />)}
-                {roleTile('all', 'Wszystkie serwery', <IcMgmt size={18} />)}
-                {roleTile('FS', 'Usługi plików i magazynowania', <IcFolder size={18} />)}
-                {roles.map((r) => roleTile(r.id, r.nav, r.id === 'ADDS' ? <IcUsers size={18} /> : r.id === 'DHCP' ? <IcGroup size={18} /> : <IcMgmt size={18} />))}
-              </div>
-            </div>
-          )}
-
-          {page === 'local' && (
-            <div className="sv-pane">
-              <div className="sv-sec big">
-                <b>WŁAŚCIWOŚCI</b>
-                <span>Dla {host}</span>
-                <button className="sv-link right" onClick={(e) => menu(e, [{ label: 'Dodaj role i funkcje', onClick: () => api.open('srvroles') }, { label: 'Uruchom ponownie serwer', onClick: () => api.restart() }, ...tools.slice(0, 0)])}>
-                  ZADANIA ▾
-                </button>
-              </div>
-              <div className="sv-props">
-                <div>
-                  {prop('Nazwa komputera', host, () => api.open('sysdm'))}
-                  {prop(domain ? 'Domena' : 'Grupa robocza', domain ? domain.name : (st.workgroup ?? 'WORKGROUP'), () => api.open('sysdm'))}
-                  <div className="sv-gap" />
-                  {prop('Zapora Windows Defender', fwText, () => api.open('control', 'fw'))}
-                  {prop('Zdalne zarządzanie', 'Włączone', () => api.open('sysdm'))}
-                  {prop('Pulpit zdalny', 'Wyłączony', () => api.open('sysdm'))}
-                  {prop('Tworzenie zespołu kart sieciowych', 'Wyłączone', () => api.open('control', 'ncpa'))}
-                  {st.adapters.map((a) => prop(a.name, a.dhcp ? (a.lease ? `IPv4 przypisany przez DHCP: ${a.lease.ip}, IPv6 włączony` : 'Adres IPv4 przypisany przez DHCP, adres IPv6 włączony') : `${a.ip || '—'}, adres IPv6 włączony`, () => api.open('control', 'ncpa')))}
-                  <div className="sv-gap" />
-                  {prop('Wersja systemu operacyjnego', '10.0.20348 Kompilacja 20348')}
-                  {prop('Szczegóły sprzętu', 'innotek GmbH VirtualBox')}
-                </div>
-                <div>
-                  {prop('Ostatnio zainstalowane aktualizacje', 'Nigdy')}
-                  {prop('Windows Update', 'Pobieraj aktualizacje tylko przy użyciu ustawień niestandardowych', () => api.open('settings', 'system'))}
-                  {prop('Ostatnie sprawdzenie aktualizacji', 'Nigdy')}
-                  <div className="sv-gap" />
-                  {prop('Windows Defender Antivirus', 'Ochrona w czasie rzeczywistym: włączona')}
-                  {prop('Opinie i diagnostyka', 'Ustawienia')}
-                  {prop('Konfiguracja zwiększonych zabezpieczeń programu IE', ie ? 'Wyłączona' : 'Włączona', () => setIeAsk(true))}
-                  {prop('Strefa czasowa', '(UTC+01:00) Sarajewo, Skopie, Warszawa, Zagrzeb', () => api.open('settings', 'system'))}
-                  {prop('Identyfikator produktu', '00454-60000-00001-AA763 (aktywacja próbna)')}
-                  <div className="sv-gap" />
-                  {prop('Procesory', 'Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz')}
-                  {prop('Zainstalowana pamięć (RAM)', '4 GB')}
-                  {prop('Całkowita ilość miejsca na dysku', '50,66 GB')}
-                </div>
-              </div>
-              {ev}
-            </div>
-          )}
-
-          {(page === 'all' || navRoles.some((r) => r.id === page)) && (
-            <div className="sv-pane">
-              <div className="sv-sec big">
-                <b>SERWERY</b>
-                <span>Wszystkie serwery | 1 łącznie</span>
-              </div>
-              {tbl}
-              {page === 'FS' && (
-                <>
-                  <div className="sv-sec big">
-                    <b>UDZIAŁY</b>
-                    <span>Udziały SMB</span>
-                  </div>
-                  <SharesList onNew={() => setNewShare(true)} />
-                </>
-              )}
-              {ev}
-            </div>
-          )}
-        </main>
-      </div>
-      {newShare && <NewShareWizard onClose={() => setNewShare(false)} />}
-      {ieAsk && (
-        <SvModal
-          title="Konfiguracja zwiększonych zabezpieczeń programu Internet Explorer"
-          buttons={
-            <>
-              <Btn primary onClick={() => setIeAsk(false)}>
-                OK
-              </Btn>
-              <Btn onClick={() => setIeAsk(false)}>Anuluj</Btn>
-            </>
-          }
-        >
-          <p>Konfiguracja zwiększonych zabezpieczeń programu Internet Explorer (IE ESC) zmniejsza narażenie serwera na zagrożenia pochodzące z zawartości sieci Web.</p>
-          <label className="w-radio">
-            <input type="radio" name="ie" checked={!ie} onChange={() => setIe(false)} /> Administratorzy: Włączona
-          </label>
-          <label className="w-radio">
-            <input type="radio" name="ie" checked={ie} onChange={() => setIe(true)} /> Administratorzy: Wyłączona
-          </label>
-        </SvModal>
-      )}
-      {msg}
-    </div>
-  )
-}
+// ---------------- Menedżer serwera (apps-server-sm.tsx) ----------------
+export { ServerManager } from './apps-server-sm'
 
 // ---------------- Kreator dodawania ról i funkcji ----------------
 const TITLES: Record<string, string> = {
@@ -463,6 +157,9 @@ export function AddRoles({ close }: WinProps) {
   const [pct, setPct] = useState(0)
   const [started, setStarted] = useState(false)
   const [done, setDone] = useState<string[]>([])
+  const [skipStart, setSkipStart] = useState(false)
+  const [openRoles, setOpenRoles] = useState<Record<string, boolean>>({})
+  const [maxIdx, setMaxIdx] = useState(0)
 
   const installed = (id: string) => ALWAYS.includes(id) || v.roles.includes(id)
   const sortedRoles = [...ROLES].sort((a, b) => a.name.localeCompare(b.name, 'pl'))
@@ -470,7 +167,7 @@ export function AddRoles({ close }: WinProps) {
   const pages: [string, string][] = [
     ['start', 'Zanim rozpoczniesz'],
     ['type', 'Typ instalacji'],
-    ['server', 'Wybór serwera'],
+    ['server', 'Wybieranie serwera'],
     ['roles', 'Role serwera'],
     ['features', 'Funkcje'],
     ...introRoles.flatMap((r): [string, string][] => [...(r.intro ? [[`r:${r.id}`, r.introTitle ?? r.name] as [string, string]] : []), ...(r.svc ? [[`rs:${r.id}`, 'Usługi ról'] as [string, string]] : [])]),
@@ -478,6 +175,11 @@ export function AddRoles({ close }: WinProps) {
     ['results', 'Wyniki'],
   ]
   const idx = pages.findIndex((p) => p[0] === step)
+  const go = (id: string) => {
+    const i = pages.findIndex((p) => p[0] === id)
+    setMaxIdx((m) => Math.max(m, i))
+    setStep(id)
+  }
   const needIp = selRoles.some((r) => ['DHCP', 'DNS', 'ADDS'].includes(r)) && hasDynamicIp(st)
   const allSelRoleNames = sortedRoles.flatMap((r) => (selRoles.includes(r.id) ? [r.name, ...(r.sub ?? []).filter((q) => selRoles.includes(q.id)).map((q) => q.name)] : (r.sub ?? []).filter((q) => selRoles.includes(q.id)).map((q) => q.name)))
 
@@ -487,12 +189,6 @@ export function AddRoles({ close }: WinProps) {
     return () => window.clearInterval(t)
   }, [started, pct])
 
-  const rows = sortedRoles.flatMap((r) => {
-    const sub = r.svc ? [] : (r.sub ?? []).map((s) => ({ id: s.id, name: s.name, desc: s.desc, indent: s.indent }))
-    if (r.id !== 'FS') return [{ id: r.id, name: r.name, desc: r.desc, indent: 0 }, ...sub]
-    const cnt = 2 + (r.sub ?? []).filter((s) => !s.def && installed(s.id)).length
-    return [{ id: r.id, name: `${r.name} (Zainstalowano ${cnt} z 12)`, desc: r.desc, indent: 0 }, ...sub]
-  })
   /** a role (with the default services of the role when it has a "Usługi ról" page) */
   const addRole = (r: RoleDef, tools: boolean) => {
     const defs = r.svc ? (r.sub ?? []).filter((x) => x.def && !installed(x.id)).map((x) => x.id) : []
@@ -555,175 +251,239 @@ export function AddRoles({ close }: WinProps) {
     if (toInstall.includes('HYPERV') && restart) window.setTimeout(() => api.restart(), 3600)
   }
 
-  const next = () => setStep(pages[Math.min(pages.length - 1, idx + 1)][0])
-  const back = () => setStep(pages[Math.max(0, idx - 1)][0])
+  const next = () => go(pages[Math.min(pages.length - 1, idx + 1)][0])
+  const back = () => go(pages[Math.max(0, idx - 1)][0])
   const finished = started && pct >= 100
   const pendingNow = [...(selRoles.includes('ADDS') && !v.domain ? ['ADDS'] : []), ...(selRoles.includes('DHCP') ? ['DHCP'] : []), ...(selRoles.includes('RAS') ? ['RAS'] : [])]
-  const footer =
-    step === 'results' ? (
-      <Btn primary onClick={close}>
-        {finished ? 'Zamknij' : 'Zamknij'}
+  const footer = (
+    <>
+      <Btn onClick={back} disabled={idx === 0 || step === 'results'}>
+        &lt; Wstecz
       </Btn>
-    ) : (
-      <>
-        <Btn onClick={back} disabled={idx === 0}>
-          &lt; Wstecz
-        </Btn>
-        <Btn onClick={next} disabled={step === 'confirm' || (step === 'roles' && false)}>
-          Dalej &gt;
-        </Btn>
-        <Btn primary onClick={install} disabled={step !== 'confirm' || (!selRoles.length && !selFeat.length)}>
-          Zainstaluj
-        </Btn>
-        <Btn onClick={close}>Anuluj</Btn>
-      </>
-    )
+      <Btn onClick={next} disabled={step === 'confirm' || step === 'results'} primary={step !== 'confirm' && step !== 'results'}>
+        Dalej &gt;
+      </Btn>
+      <Btn primary={step === 'confirm'} onClick={install} disabled={step !== 'confirm' || (!selRoles.length && !selFeat.length)}>
+        Zainstaluj
+      </Btn>
+      <Btn onClick={close}>{step === 'results' ? 'Zamknij' : 'Anuluj'}</Btn>
+    </>
+  )
   const title = step.startsWith('rs:') ? 'Wybieranie usług ról' : step.startsWith('r:') ? (roleOf(step.slice(2))?.introTitle ?? roleOf(step.slice(2))?.name ?? '') : TITLES[step]
+  // what will be installed, as the tree on the confirmation / progress pages
+  const summary = (() => {
+    const feat = toolTree(selFeat.map(featureName), false)
+    const roleRows = sortedRoles.flatMap((r) => {
+      const subs = (r.sub ?? []).filter((q) => selRoles.includes(q.id) && !q.group)
+      if (!selRoles.includes(r.id) && !subs.length) return []
+      return [{ label: r.name, depth: 0 }, ...subs.map((q) => ({ label: q.name, depth: Math.max(1, q.indent) }))]
+    })
+    // top-level entries sorted like Windows does: tools tree, roles and features by name
+    const blocks: { label: string; depth: number }[][] = []
+    for (const x of [...feat, ...roleRows]) {
+      if (x.depth === 0) blocks.push([x])
+      else blocks[blocks.length - 1]?.push(x)
+    }
+    return blocks.sort((a, b) => a[0].label.localeCompare(b[0].label, 'pl')).flat()
+  })()
+  const roleRow = (r: { id: string; name: string; desc: string; indent: number }, kids: boolean, open: boolean, toggle: () => void, onTick: () => void, shown: string) => {
+    const inst = installed(r.id) || r.id === 'FS-FileServer-grp'
+    const part = r.id === 'FS' && !selRoles.includes('FS')
+    const on = inst || selRoles.includes(r.id)
+    return (
+      <div key={r.id} role="treeitem" aria-expanded={kids ? open : undefined} aria-selected={info === r.desc} className={`rw-row ${info === r.desc ? 'sel' : ''}`} style={{ paddingLeft: 4 + r.indent * 18 }} onMouseDown={() => setInfo(r.desc)}>
+        <span className="rw-exp" onClick={kids ? toggle : undefined}>
+          {kids ? (open ? '◢' : '▷') : ''}
+        </span>
+        <span className={`rw-cb ${part ? 'part' : on ? 'on' : ''} ${installed(r.id) || r.id === 'FS-FileServer-grp' ? 'dis' : ''}`} role="checkbox" aria-checked={part ? 'mixed' : on} aria-label={shown} tabIndex={0} onClick={onTick} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && (e.preventDefault(), onTick())} />
+        <span className="rw-lbl" onClick={api.compact ? onTick : undefined} onDoubleClick={onTick}>
+          {shown}
+        </span>
+      </div>
+    )
+  }
 
   return (
     <>
-      <Wiz title={title} steps={pages} cur={step} host={host} footer={footer}>
+      <Wiz
+        title={title}
+        steps={pages.map(([id, l]): [string, string] => [id, id === 'r:ADDS' ? 'Usługi AD DS' : l])}
+        cur={step}
+        host={host}
+        footer={footer}
+        onStep={go}
+        enabled={(id, i) => (step === 'results' ? false : id !== 'results' && (i <= maxIdx || i <= (idx < 2 ? 2 : idx === 2 ? 4 : Math.max(4, idx + 1)) ) && (id !== 'confirm' || maxIdx >= pages.findIndex((p) => p[0] === 'features')))}
+      >
         {step === 'start' && (
-          <div className="sv-text">
-            <p>Ten kreator pomaga zainstalować role, usługi ról lub funkcje. Należy określić, które role, usługi ról lub funkcje mają zostać zainstalowane, na podstawie potrzeb obliczeniowych organizacji, takich jak udostępnianie dokumentów lub hostowanie witryny sieci Web.</p>
-            <p>Aby usunąć role, usługi ról lub funkcje:</p>
+          <div className="sv-text rw-p">
+            <p>Ten kreator pomaga zainstalować role, usługi ról lub funkcje. Użytkownik określa role, usługi ról lub funkcje do zainstalowania w zależności od potrzeb organizacji w zakresie przetwarzania danych, takich jak udostępnianie dokumentów lub hostowanie witryny sieci Web.</p>
+            <p className="rw-tight">Aby usunąć role, usługi ról lub funkcje:</p>
             <p>
-              <span className="sv-link-static">Uruchom Kreatora usuwania ról i funkcji</span>
+              <span className="sv-link-static rw-link">Uruchom Kreatora usuwania ról i funkcji</span>
             </p>
-            <p>Przed kontynuowaniem sprawdź, czy wykonano następujące zadania:</p>
+            <p className="rw-tight">Przed kontynuowaniem sprawdź, czy ukończono wykonywanie następujących zadań:</p>
             <ul>
               <li>Konto administratora ma silne hasło</li>
-              <li>Skonfigurowano sieć, na przykład statyczne adresy IP</li>
-              <li>Zainstalowano najnowsze aktualizacje zabezpieczeń z usługi Windows Update</li>
+              <li>Ustawienia sieciowe (np. statyczny adres IP) są skonfigurowane</li>
+              <li>Zainstalowane są najnowsze aktualizacje zabezpieczeń z witryny Windows Update</li>
             </ul>
-            <p>Jeśli musisz sprawdzić, czy którekolwiek z powyższych wymagań zostało spełnione, zamknij kreatora, wykonaj te czynności, a następnie ponownie uruchom kreatora.</p>
+            <p>Jeśli musisz sprawdzić, czy dowolne z poprzednich wymagań wstępnych zostało spełnione, zamknij kreatora, wykonaj odpowiednie czynności, i ponownie uruchom kreatora.</p>
             <p>Aby kontynuować, kliknij przycisk Dalej.</p>
-            <Check on={false} disabled>
-              Domyślnie pomiń tę stronę
-            </Check>
+            <div className="rw-bottom">
+              <Check on={skipStart} onChange={setSkipStart}>
+                Pomiń tę stronę domyślnie
+              </Check>
+            </div>
           </div>
         )}
         {step === 'type' && (
-          <div className="sv-text">
-            <p>Wybierz typ instalacji. Role i funkcje można zainstalować na działającym komputerze fizycznym, na maszynie wirtualnej lub na offline'owym wirtualnym dysku twardym (VHD).</p>
-            <label className="w-radio sv-radio">
+          <div className="sv-text rw-p">
+            <p>Wybierz typ instalacji. Role i funkcje mogą zostać zainstalowane na działającym komputerze fizycznym, na maszynie wirtualnej lub na wirtualnym dysku twardym (VHD) w trybie offline.</p>
+            <label className="w-radio rw-radio">
               <input type="radio" name="it" checked readOnly /> <b>Instalacja oparta na rolach lub oparta na funkcjach</b>
             </label>
-            <p className="sv-sub">Skonfiguruj pojedynczy serwer, dodając do niego role, usługi ról i funkcje.</p>
-            <label className="w-radio sv-radio dis">
+            <p className="rw-under">Skonfiguruj pojedynczy serwer, dodając do niego role, usługi ról i funkcje.</p>
+            <label className="w-radio rw-radio">
               <input type="radio" name="it" disabled /> <b>Instalacja usług pulpitu zdalnego</b>
             </label>
-            <p className="sv-sub">Zainstaluj wymagane usługi ról Infrastruktury pulpitu wirtualnego (VDI), aby utworzyć wdrożenie pulpitów opartych na maszynach wirtualnych lub sesjach.</p>
+            <p className="rw-under">Zainstaluj wymagane usługi roli Infrastruktura pulpitu wirtualnego, aby utworzyć wdrożenie pulpitów oparte na maszynach wirtualnych lub sesjach.</p>
           </div>
         )}
         {step === 'server' && (
-          <div className="sv-text">
+          <div className="sv-text rw-p">
             <p>Wybierz serwer lub wirtualny dysk twardy, na którym mają zostać zainstalowane role i funkcje.</p>
-            <label className="w-radio sv-radio">
+            <label className="w-radio rw-radio">
               <input type="radio" name="sv" checked readOnly /> Wybierz serwer z puli serwerów
             </label>
-            <label className="w-radio sv-radio dis">
+            <label className="w-radio rw-radio">
               <input type="radio" name="sv" disabled /> Wybierz wirtualny dysk twardy
             </label>
-            <b className="sv-h">Pula serwerów</b>
-            <p className="sv-sub">Filtr:</p>
-            <table className="sv-tbl">
-              <thead>
-                <tr>
-                  <th>Nazwa</th>
-                  <th>Adres IP</th>
-                  <th>System operacyjny</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="sel">
-                  <td>{host}</td>
-                  <td>{st.adapters[0]?.lease?.ip || st.adapters[0]?.ip || '169.254.0.10'}</td>
-                  <td>{OS_NAME}</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="sv-sub">Znaleziono 1 komputer(ów)</p>
-            <p className="sv-sub">Ta strona pokazuje serwery z systemem Windows Server 2012 lub nowszym, które zostały dodane za pomocą polecenia Dodaj serwery w Menedżerze serwera.</p>
+            <b className="rw-h">Pula serwerów</b>
+            <div className="rw-pool">
+              <div className="rw-filter">
+                <span>Filtr:</span>
+                <input aria-label="Filtr" />
+              </div>
+              <table className="rw-tbl">
+                <thead>
+                  <tr>
+                    <th>Nazwa</th>
+                    <th>Adres IP</th>
+                    <th>System operacyjny</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="sel">
+                    <td>{host.toUpperCase()}</td>
+                    <td>{st.adapters.map((a) => a.lease?.ip || a.ip).filter(Boolean).join(',') || '169.254.0.10'}</td>
+                    <td>{OS_NAME}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="rw-small">Liczba znalezionych komputerów: 1</p>
+            <p className="rw-small">Na tej stronie są wyświetlane serwery z systemem Windows Server 2012 lub nowszą wersją systemu Windows Server, które zostały dodane przy użyciu polecenia Dodaj serwery w Menedżerze serwera. Obiekty wirtualne klastra, serwery w trybie offline i nowo dodane serwery, dla których zbieranie danych nie zostało jeszcze ukończone, nie są wyświetlane.</p>
           </div>
         )}
         {step === 'roles' && (
-          <div className="sv-split">
-            <div className="sv-text">
+          <div className="rw-split">
+            <div className="rw-col">
               <p>Wybierz jedną lub więcej ról do zainstalowania na wybranym serwerze.</p>
-              <b className="sv-h">Role</b>
-              <div className="sv-roles" role="tree">
-                {rows.map((r) => {
-                  const inst = installed(r.id) || r.id === 'FS-FileServer-grp'
+              <b className="rw-h">Role</b>
+              <div className="rw-box" role="tree" aria-label="Role">
+                {sortedRoles.map((r) => {
+                  const kids = !r.svc && !!r.sub?.length
+                  const open = !!openRoles[r.id]
+                  const cnt = 2 + (r.sub ?? []).filter((s) => !s.def && installed(s.id)).length
+                  const shown = r.id === 'FS' ? `${r.name} (Zainstalowano ${cnt} z 12)` : installed(r.id) ? `${r.name} (Zainstalowano)` : r.name
                   return (
-                    <div key={r.id} onMouseEnter={() => setInfo(r.desc)} onFocus={() => setInfo(r.desc)}>
-                      <Check on={inst || selRoles.includes(r.id)} disabled={installed(r.id) || r.id === 'FS-FileServer-grp'} onChange={() => toggleRole(r.id)} sub={r.indent}>
-                        {r.name}
-                        {(installed(r.id) && r.id !== 'FS') || r.id === 'FS-FileServer-grp' ? ' (Zainstalowano)' : ''}
-                      </Check>
+                    <div key={r.id}>
+                      {roleRow({ id: r.id, name: r.name, desc: r.desc, indent: 0 }, kids, open, () => setOpenRoles((o) => ({ ...o, [r.id]: !open })), () => toggleRole(r.id), shown)}
+                      {kids &&
+                        open &&
+                        (r.sub ?? []).map((q) => {
+                          const qk = (r.sub ?? []).some((x, i, arr) => arr[i - 1]?.id === q.id && x.indent > q.indent)
+                          const qo = openRoles[q.id] !== false
+                          const parent = [...(r.sub ?? [])].slice(0, (r.sub ?? []).indexOf(q)).reverse().find((x) => x.indent < q.indent)
+                          if (parent && openRoles[parent.id] === false) return null
+                          return roleRow(q, qk, qo, () => setOpenRoles((o) => ({ ...o, [q.id]: !qo })), () => toggleRole(q.id), installed(q.id) || q.id === 'FS-FileServer-grp' ? `${q.name.replace(' (zainstalowane)', '')} (Zainstalowano)` : q.name)
+                        })}
                     </div>
                   )
                 })}
               </div>
             </div>
-            <aside className="sv-desc">
-              <b>Opis</b>
+            <aside className="rw-desc">
+              <b className="rw-h">Opis</b>
               <p>{info}</p>
             </aside>
           </div>
         )}
         {step === 'features' && (
-          <div className="sv-split">
-            <div className="sv-text">
+          <div className="rw-split">
+            <div className="rw-col">
               <p>Wybierz jedną lub więcej funkcji do zainstalowania na wybranym serwerze.</p>
-              <b className="sv-h">Funkcje</b>
-              <div className="sv-roles">
-                {FEATURES.map((f) => {
+              <b className="rw-h">Funkcje</b>
+              <div className="rw-box" role="tree" aria-label="Funkcje">
+                {FEATURES.map((f, i) => {
                   const inst = v.features.includes(f.id)
+                  const kids = FEATURES[i + 1]?.indent ? (FEATURES[i + 1].indent ?? 0) > (f.indent ?? 0) : false
+                  const on = inst || selFeat.includes(f.id)
+                  const tick = () => !inst && setSelFeat(on ? selFeat.filter((x) => x !== f.id) : [...selFeat, f.id])
                   return (
-                    <div key={f.id} onMouseEnter={() => setInfo(f.desc)}>
-                      <Check on={inst || selFeat.includes(f.id)} disabled={inst} sub={f.indent} onChange={(on) => setSelFeat(on ? [...selFeat, f.id] : selFeat.filter((x) => x !== f.id))}>
+                    <div key={f.id} role="treeitem" className={`rw-row ${info === f.desc ? 'sel' : ''}`} style={{ paddingLeft: 4 + (f.indent ?? 0) * 18 }} onMouseDown={() => setInfo(f.desc)}>
+                      <span className="rw-exp">{kids || f.id.startsWith('NET-Framework-45') ? '▷' : ''}</span>
+                      <span className={`rw-cb ${f.id === 'NET-Framework-45' && !on ? 'part' : on ? 'on' : ''} ${inst ? 'dis' : ''}`} role="checkbox" aria-checked={on} aria-label={f.name} tabIndex={0} onClick={tick} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && (e.preventDefault(), tick())} />
+                      <span className="rw-lbl" onClick={api.compact ? tick : undefined} onDoubleClick={tick}>
                         {f.name}
                         {inst ? ' (Zainstalowano)' : ''}
-                      </Check>
+                      </span>
                     </div>
                   )
                 })}
               </div>
             </div>
-            <aside className="sv-desc">
-              <b>Opis</b>
+            <aside className="rw-desc">
+              <b className="rw-h">Opis</b>
               <p>{info}</p>
             </aside>
           </div>
         )}
-        {step.startsWith('rs:') && (() => {
-          const r = roleOf(step.slice(3))!
-          return (
-            <div className="sv-split">
-              <div className="sv-text">
-                <p>Wybierz usługi ról do zainstalowania dla roli {r.name}.</p>
-                <b className="sv-h">Usługi ról</b>
-                <div className="sv-roles" role="tree">
-                  {(r.sub ?? []).map((q) => (
-                    <div key={q.id} onMouseEnter={() => setInfo(q.desc)} onFocus={() => setInfo(q.desc)}>
-                      <Check on={installed(q.id) || selRoles.includes(q.id)} disabled={installed(q.id)} onChange={() => toggleSvc(r, q.id)} sub={q.indent}>
-                        {q.name}
-                        {installed(q.id) ? ' (Zainstalowano)' : ''}
-                      </Check>
-                    </div>
-                  ))}
+        {step.startsWith('rs:') &&
+          (() => {
+            const r = roleOf(step.slice(3))!
+            return (
+              <div className="rw-split">
+                <div className="rw-col">
+                  <p>Wybierz usługi ról do zainstalowania dla roli {r.name}.</p>
+                  <b className="rw-h">Usługi ról</b>
+                  <div className="rw-box" role="tree" aria-label="Usługi ról">
+                    {(r.sub ?? []).map((q, i, arr) => {
+                      const on = installed(q.id) || selRoles.includes(q.id)
+                      const kids = (arr[i + 1]?.indent ?? 0) > q.indent
+                      const tick = () => toggleSvc(r, q.id)
+                      return (
+                        <div key={q.id} role="treeitem" className={`rw-row ${info === q.desc ? 'sel' : ''}`} style={{ paddingLeft: 4 + q.indent * 18 }} onMouseDown={() => setInfo(q.desc)}>
+                          <span className="rw-exp">{kids ? '◢' : ''}</span>
+                          <span className={`rw-cb ${on ? 'on' : ''} ${installed(q.id) ? 'dis' : ''}`} role="checkbox" aria-checked={on} aria-label={q.name} tabIndex={0} onClick={tick} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && (e.preventDefault(), tick())} />
+                          <span className="rw-lbl" onClick={api.compact ? tick : undefined} onDoubleClick={tick}>
+                            {q.name}
+                            {installed(q.id) ? ' (Zainstalowano)' : ''}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
+                <aside className="rw-desc">
+                  <b className="rw-h">Opis</b>
+                  <p>{info}</p>
+                </aside>
               </div>
-              <aside className="sv-desc">
-                <b>Opis</b>
-                <p>{info}</p>
-              </aside>
-            </div>
-          )
-        })()}
+            )
+          })()}
         {step.startsWith('r:') && (
-          <div className="sv-text">
+          <div className="sv-text rw-p">
             {roleOf(step.slice(2))?.intro?.map((p, i) => <p key={i}>{p}</p>)}
             {['DHCP', 'DNS', 'ADDS'].includes(step.slice(2)) && hasDynamicIp(st) && <Warn>{STATIC_IP_WARN}</Warn>}
             {['DHCP', 'DNS', 'ADDS'].includes(step.slice(2)) && hasDynamicIp(st) && (
@@ -734,46 +494,42 @@ export function AddRoles({ close }: WinProps) {
           </div>
         )}
         {step === 'confirm' && (
-          <div className="sv-text">
+          <div className="sv-text rw-p rw-flex">
             <p>Aby zainstalować następujące role, usługi ról lub funkcje na wybranym serwerze, kliknij przycisk Zainstaluj.</p>
-            <Check on={restart} onChange={(v) => (v ? setAutoAsk(true) : setRestart(false))}>
+            <Check on={restart} onChange={(x) => (x ? setAutoAsk(true) : setRestart(false))}>
               Automatycznie uruchom ponownie serwer docelowy, jeśli będzie to potrzebne
             </Check>
-            <p className="sv-sub">Może być konieczne ponowne uruchomienie serwera docelowego, aby ukończyć instalację. Wybierz opcję powyżej, aby serwer uruchomił się ponownie automatycznie.</p>
-            <ul className="sv-sum">
-              {selRoles.length === 0 && selFeat.length === 0 && <li>Nie wybrano żadnych ról ani funkcji.</li>}
-              {allSelRoleNames.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-              {selFeat.map((f) => (
-                <li key={f}>{featureName(f).split('\\').pop()}</li>
-              ))}
-              {pendingNow.length > 0 && (
-                <li className="warn">
-                  <IcWarn size={14} /> Wymagana konfiguracja po wdrożeniu. Po instalacji uruchom kreatora konfiguracji ({pendingNow.includes('ADDS') ? 'AD DS' : pendingNow.includes('DHCP') ? 'DHCP' : 'RAS'}).
-                </li>
-              )}
-            </ul>
+            <p className="rw-small">Funkcje opcjonalne (np. narzędzia administracyjne) mogą być wyświetlane na tej stronie, ponieważ zostały wybrane automatycznie. Jeśli nie chcesz instalować tych funkcji opcjonalnych, kliknij polecenie Wstecz, aby wyczyścić ich pola wyboru.</p>
+            <div className="rw-sum">{summary.length ? <TreeList items={summary} bold /> : <p className="rw-none">Nie wybrano żadnych ról ani funkcji.</p>}</div>
+            {pendingNow.length > 0 && (
+              <p className="rw-small">
+                <IcWarn size={14} /> Po instalacji wymagana będzie konfiguracja ({pendingNow.includes('ADDS') ? 'AD DS' : pendingNow.includes('DHCP') ? 'DHCP' : 'RAS'}) — zobacz Powiadomienia w Menedżerze serwera.
+              </p>
+            )}
             {needIp && <Warn>{STATIC_IP_WARN}</Warn>}
-            <p>
-              <span className="sv-link-static">Eksportuj ustawienia konfiguracji</span>
-              <br />
-              <span className="sv-link-static">Określ alternatywną ścieżkę źródłową</span>
+            <p className="rw-links">
+              <span className="sv-link-static rw-link">Eksportuj ustawienia konfiguracji</span>
+              <span className="sv-link-static rw-link">Określanie alternatywnej ścieżki źródłowej</span>
             </p>
           </div>
         )}
         {step === 'results' && (
-          <div className="sv-text">
-            <p>Wyświetl postęp instalacji</p>
-            <div className="sv-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-              <i style={{ width: `${pct}%` }} />
+          <div className="sv-text rw-p rw-flex">
+            <p>Wyświetlanie postępu instalacji</p>
+            <div className="rw-prog">
+              <IcInfo size={18} />
+              <div>
+                <span>{finished ? (pendingNow.length ? `Instalacja funkcji` : 'Instalacja funkcji') : 'Rozpoczynanie instalacji'}</span>
+                <div className="sv-bar rw-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                  <i style={{ width: `${pct}%` }} />
+                </div>
+                {finished && <span className="rw-small">{pendingNow.length ? `Wymagana konfiguracja. Instalacja na serwerze ${host} powiodła się.` : `Instalacja na serwerze ${host} powiodła się.`}</span>}
+              </div>
             </div>
-            <p className="sv-sub">{finished ? `Instalacja zakończona pomyślnie na ${host}.` : `Rozpoczęto instalację na ${host}…`}</p>
-            {finished && pendingNow.length > 0 && (
-              <div className="sv-n">
-                <IcWarn size={18} />
-                <div>
-                  <b>Konfiguracja wymagana. Instalacja zakończona pomyślnie na {host}.</b>
+            <div className="rw-sum">
+              {finished || started ? <TreeList items={summary.length ? summary : done.map((n) => ({ label: n, depth: 0 }))} bold /> : null}
+              {finished && pendingNow.length > 0 && (
+                <div className="rw-post">
                   {pendingNow.includes('ADDS') && (
                     <button
                       className="sv-link"
@@ -782,7 +538,7 @@ export function AddRoles({ close }: WinProps) {
                         close()
                       }}
                     >
-                      Podnieś poziom tego serwera do kontrolera domeny
+                      Podnieś poziom tego serwera do poziomu kontrolera domeny
                     </button>
                   )}
                   {pendingNow.includes('DHCP') && (
@@ -793,7 +549,7 @@ export function AddRoles({ close }: WinProps) {
                         close()
                       }}
                     >
-                      Dokończ konfigurację funkcji DHCP
+                      Dokończ konfigurację serwera DHCP
                     </button>
                   )}
                   {pendingNow.includes('RAS') && (
@@ -804,16 +560,16 @@ export function AddRoles({ close }: WinProps) {
                         close()
                       }}
                     >
-                      Otwórz kreatora Wprowadzenie
+                      Otwórz Kreatora wprowadzenia
                     </button>
                   )}
                 </div>
-              </div>
-            )}
-            <ul className="sv-sum">
-              {finished && done.map((n) => <li key={n}>{n}</li>)}
-            </ul>
-            <p className="sv-sub">Ten kreator można zamknąć bez przerywania uruchomionych zadań. Aby wyświetlić postęp zadania lub ponownie otworzyć tę stronę, kliknij pozycję Powiadomienia na pasku poleceń, a następnie pozycję Szczegóły zadania.</p>
+              )}
+            </div>
+            <p className="rw-small">Ten kreator może zostać zamknięty bez przerywania uruchomionych zadań. Aby wyświetlić postęp zadania lub ponownie otworzyć tę stronę, kliknij przycisk Powiadomienia na pasku poleceń, a następnie kliknij pozycję Szczegóły zadania.</p>
+            <p className="rw-links">
+              <span className="sv-link-static rw-link">Eksportuj ustawienia konfiguracji</span>
+            </p>
           </div>
         )}
       </Wiz>
@@ -829,76 +585,83 @@ export function AddRoles({ close }: WinProps) {
             </>
           }
         >
-          <p>
-            <IcWarn size={16} /> Jeśli jest wymagane ponowne uruchomienie, ten serwer zostanie automatycznie ponownie uruchomiony bez dodatkowych powiadomień. Funkcje opcjonalne (np. narzędzia administracyjne) mogą być wyświetlane na tej stronie, ponieważ są wybierane domyślnie. Jeśli nie chcesz instalować funkcji opcjonalnych, kliknij polecenie Poprzedni, aby wyczyścić ich pola wyboru. Czy chcesz zezwolić na automatyczne ponowne uruchamianie?
-          </p>
+          <div className="rw-ask">
+            <IcWarn size={32} />
+            <p>Jeśli jest wymagane ponowne uruchomienie, ten serwer zostanie automatycznie ponownie uruchomiony bez dodatkowych powiadomień. Czy chcesz zezwolić na automatyczne ponowne uruchamianie?</p>
+          </div>
         </SvModal>
       )}
       {askSvc && (
-        <SvModal
-          title="Kreator dodawania ról i funkcji"
-          wide
-          buttons={
-            <>
-              <Btn primary onClick={acceptSvc}>
-                Dodaj funkcje
-              </Btn>
-              <Btn onClick={() => setAskSvc(null)}>Anuluj</Btn>
-            </>
-          }
-        >
-          <h3 className="sv-mh">Czy dodać funkcje wymagane przez funkcję {askSvc.role.sub!.find((q) => q.id === askSvc.svc)!.name}?</h3>
-          <p>Nie można zainstalować funkcji {askSvc.role.sub!.find((q) => q.id === askSvc.svc)!.name}, jeśli nie zostaną zainstalowane również następujące usługi ról lub funkcje.</p>
-          <ul className="sv-sum">
-            <li>{askSvc.role.name}</li>
-            <li style={{ paddingLeft: 16 }}>DirectAccess i VPN (RAS)</li>
-            <li>Narzędzia administracji serwera zdalnego</li>
-            <li style={{ paddingLeft: 16 }}>Narzędzia administracji rolami</li>
-            <li style={{ paddingLeft: 32 }}>Narzędzia do zarządzania dostępem zdalnym</li>
-            <li style={{ paddingLeft: 48 }}>[Narzędzia] Graficzny interfejs i narzędzia wiersza polecenia dostępu zdalnego</li>
-            <li style={{ paddingLeft: 48 }}>[Narzędzia] Moduł dostępu zdalnego dla programu Windows PowerShell</li>
-            <li>Serwer sieci Web (IIS)</li>
-            <li style={{ paddingLeft: 16 }}>Narzędzia zarządzania</li>
-            <li style={{ paddingLeft: 32 }}>[Narzędzia] Konsola zarządzania usługami IIS</li>
-            <li style={{ paddingLeft: 32 }}>Narzędzia i skrypty zarządzania usługami IIS</li>
-          </ul>
-          <Check on={tools} onChange={setTools}>
-            Dołącz narzędzia do zarządzania (jeśli dotyczy)
-          </Check>
-        </SvModal>
+        <AddFeaturesDlg
+          title={`Czy dodać funkcje wymagane przez funkcję ${askSvc.role.sub!.find((q) => q.id === askSvc.svc)!.name}?`}
+          text={`Nie można zainstalować funkcji ${askSvc.role.sub!.find((q) => q.id === askSvc.svc)!.name}, jeśli nie zostaną zainstalowane również następujące usługi ról lub funkcje.`}
+          items={[
+            { label: 'Narzędzia administracji zdalnej serwera', depth: 0 },
+            { label: 'Narzędzia do administrowania rolami', depth: 1 },
+            { label: 'Narzędzia do zarządzania dostępem zdalnym', depth: 2 },
+            { label: '[Narzędzia] Graficzny interfejs i narzędzia wiersza polecenia dostępu zdalnego', depth: 3 },
+            { label: '[Narzędzia] Moduł dostępu zdalnego dla programu Windows PowerShell', depth: 3 },
+            { label: askSvc.role.name, depth: 0 },
+            { label: 'DirectAccess i VPN (RAS)', depth: 1 },
+            { label: 'Serwer sieci Web (IIS)', depth: 0 },
+            { label: 'Narzędzia zarządzania', depth: 1 },
+            { label: '[Narzędzia] Konsola zarządzania usługami IIS', depth: 2 },
+          ]}
+          tools={tools}
+          setTools={setTools}
+          onOk={acceptSvc}
+          onCancel={() => setAskSvc(null)}
+        />
       )}
       {ask && (
-        <SvModal
-          title="Kreator dodawania ról i funkcji"
-          buttons={
-            <>
-              <Btn
-                primary
-                onClick={() => {
-                  addRole(ask, tools)
-                  setAsk(null)
-                }}
-              >
-                Dodaj funkcje
-              </Btn>
-              <Btn onClick={() => setAsk(null)}>Anuluj</Btn>
-            </>
-          }
-          wide
-        >
-          <h3 className="sv-mh">Czy dodać funkcje wymagane przez funkcję {ask.name}?</h3>
-          <p>Aby zarządzać tą funkcją, wymagane są następujące narzędzia, ale nie muszą być zainstalowane na tym samym serwerze.</p>
-          <ul className="sv-sum">
-            {(ask.req ?? []).map((q) => (
-              <li key={q.id}>[Narzędzia] {q.name.split('\\').join(' ▸ ')}</li>
-            ))}
-          </ul>
+        <AddFeaturesDlg
+          title={`Czy dodać funkcje wymagane przez funkcję ${ask.name}?`}
+          text={ask.id === 'ADDS' ? `Nie można zainstalować funkcji ${ask.name}, jeśli nie zostaną zainstalowane również następujące usługi ról lub funkcje.` : 'Do zarządzania tą funkcją są potrzebne poniżej wymienione narzędzia, które nie są zainstalowane na tym samym serwerze.'}
+          items={toolTree((ask.req ?? []).map((q) => q.name), true)}
+          tools={tools}
+          setTools={setTools}
+          onOk={() => {
+            addRole(ask, tools)
+            setAsk(null)
+          }}
+          onCancel={() => setAsk(null)}
+        />
+      )}
+    </>
+  )
+}
+
+/** "Czy dodać funkcje wymagane przez…" — the small window of the roles wizard */
+function AddFeaturesDlg({ title, text, items, tools, setTools, onOk, onCancel }: { title: string; text: string; items: { label: string; depth: number }[]; tools: boolean; setTools: (v: boolean) => void; onOk: () => void; onCancel: () => void }) {
+  return (
+    <div className="w-modal-veil">
+      <div className="w-msg rw-add" role="dialog" aria-label="Kreator dodawania ról i funkcji" onKeyDown={(e) => (e.key === 'Escape' ? onCancel() : undefined)}>
+        <div className="w-msg-title">
+          <span className="rw-add-t">
+            <IcSrvMgr size={16} /> Kreator dodawania ról i funkcji
+          </span>
+          <button className="w-cap close" aria-label="Zamknij" onClick={onCancel}>
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor" strokeWidth="1.1" />
+            </svg>
+          </button>
+        </div>
+        <div className="rw-add-b">
+          <h3>{title}</h3>
+          <p>{text}</p>
+          <TreeList items={items} />
           <Check on={tools} onChange={setTools}>
             Dołącz narzędzia do zarządzania (jeśli dotyczy)
           </Check>
-        </SvModal>
-      )}
-    </>
+        </div>
+        <div className="w-msg-btns">
+          <Btn primary onClick={onOk}>
+            Dodaj funkcje
+          </Btn>
+          <Btn onClick={onCancel}>Anuluj</Btn>
+        </div>
+      </div>
+    </div>
   )
 }
 

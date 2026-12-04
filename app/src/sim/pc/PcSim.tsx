@@ -61,6 +61,8 @@ import { hasRole, isServer, srv } from './server'
 import { Terminal } from './Terminal'
 import { ContextMenu, Frame, PcCtx, useLongPress, usePc, type MenuItem, type PcApi, type WinProps } from './ui'
 import './pc.css'
+import { IcActionCenter, IcPower10, IcUserLine, IcBin10, IcExplorer10, IcSearch10, IcSrvMgr, IcTaskView, IcTrayVolume, IcTrayWired, IcWin10, SrvHeroWall, SrvLockWall } from './icons-srv'
+import { SrvStartMenu, srvWinX } from './srv-shell'
 
 export type { PcNetwork } from './model'
 
@@ -133,14 +135,14 @@ const APPS: Record<string, AppDef> = {
   devmgmt: { title: () => 'Menedżer urządzeń', icon: () => <IcMgmt size={16} />, size: [560, 520], single: true, render: () => <Devmgmt /> },
   taskmgr: { title: () => 'Menedżer zadań', icon: () => <IcSystem size={16} />, size: [820, 540], single: true, render: () => <Taskmgr /> },
   notepad: { title: (a) => `${a ? (a.split('\\').pop() ?? a) : 'Bez tytułu'} — Notatnik`, icon: () => <IcTools size={16} />, size: [640, 460], render: (p) => <Notepad {...p} /> },
-  srvmgr: { title: () => 'Menedżer serwera', icon: () => <IcMgmt size={16} />, size: [1000, 600], single: true, maxOpen: true, render: (p) => <ServerManager {...p} /> },
-  srvroles: { title: () => 'Kreator dodawania ról i funkcji', icon: () => <IcMgmt size={16} />, size: [800, 560], dialog: true, single: true, render: (p) => <AddRoles {...p} /> },
-  srvpromote: { title: () => 'Kreator konfiguracji usług domenowych Active Directory', icon: () => <IcUsers size={16} />, size: [800, 560], dialog: true, single: true, render: (p) => <Promote {...p} /> },
+  srvmgr: { title: () => 'Menedżer serwera', icon: () => <IcSrvMgr size={16} />, size: [1000, 600], single: true, maxOpen: true, render: (p) => <ServerManager {...p} /> },
+  srvroles: { title: () => 'Kreator dodawania ról i funkcji', icon: () => <IcSrvMgr size={16} />, size: [800, 560], dialog: true, single: true, render: (p) => <AddRoles {...p} /> },
+  srvpromote: { title: () => 'Kreator konfiguracji usług domenowych Active Directory', icon: () => <IcSrvMgr size={16} />, size: [800, 560], dialog: true, single: true, render: (p) => <Promote {...p} /> },
   srvdhcpcfg: { title: () => 'Kreator konfiguracji po instalacji usługi DHCP', icon: () => <IcMgmt size={16} />, size: [680, 460], dialog: true, single: true, render: (p) => <DhcpPostInstall {...p} /> },
   aduc: { title: () => 'Użytkownicy i komputery usługi Active Directory', icon: () => <IcUsers size={16} />, size: [900, 520], single: true, render: (p) => <Aduc {...p} /> },
   dhcpmgmt: { title: () => 'DHCP', icon: () => <IcMgmt size={16} />, size: [900, 520], single: true, render: (p) => <DhcpConsole {...p} /> },
   dnsmgmt: { title: () => 'Menedżer DNS', icon: () => <IcMgmt size={16} />, size: [900, 520], single: true, render: (p) => <DnsManager {...p} /> },
-  fsprops: { title: (a) => `Właściwości: ${folderTitle(a ?? '')}`, icon: () => <IcFolder size={16} />, size: [430, 580], dialog: true, single: 'arg', render: (p) => <FsProps {...p} /> },
+  fsprops: { title: (a) => `Właściwości: ${folderTitle(a ?? '')}`, icon: () => <IcFolder size={16} />, size: [445, 590], dialog: true, single: 'arg', render: (p) => <FsProps {...p} /> },
   fsrm: { title: () => 'Menedżer zasobów serwera plików', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <Fsrm {...p} /> },
   gpmc: { title: () => 'Zarządzanie zasadami grupy', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <Gpmc {...p} /> },
   secpol: { title: (a) => (a === 'gpedit' ? 'Edytor lokalnych zasad grupy' : 'Zasady zabezpieczeń lokalnych'), icon: () => <IcShield size={16} />, size: [900, 520], single: 'arg', render: (p) => <SecPolApp {...p} /> },
@@ -300,7 +302,7 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
   )
   const [start, setStart] = useState<false | 'pinned' | 'all'>(false)
   const [startQ, setStartQ] = useState('')
-  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[]; cls?: string } | null>(null)
   const [flyout, setFlyout] = useState<null | 'net' | 'cal'>(null)
   // auto-hidden taskbar: shown while the pointer is at the bottom edge (mouse) or for a few seconds after a tap there (touch)
   const [tbPeek, setTbPeekRaw] = useState<false | 'mouse' | 'touch'>(false)
@@ -503,12 +505,12 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
     [open, launch, srvMode],
   )
 
-  const menuAt = useCallback((cx: number, cy: number, items: MenuItem[]) => {
+  const menuAt = useCallback((cx: number, cy: number, items: MenuItem[], cls?: string) => {
     const el = rootRef.current
     if (!el) return
     const r = el.getBoundingClientRect()
     const scale = r.width / (el.offsetWidth || 1) || 1
-    setMenu({ x: (cx - r.left) / scale, y: (cy - r.top) / scale, items })
+    setMenu({ x: (cx - r.left) / scale, y: (cy - r.top) / scale, items, cls })
   }, [])
 
   const pending = useMemo(() => new Map(), [])
@@ -652,7 +654,9 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
         />
       ) : null
     return shell(
-      'pc-lockscr',
+      `pc-lockscr ${srvMode ? 'srvlk' : ''}`,
+      <>
+      {srvMode && <SrvLockWall />}
       <LockScreen
         phase={phase}
         now={now}
@@ -670,7 +674,8 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
           if (r.ok) setPhase('welcome')
           return r.ok ? null : r.msg
         }}
-      />,
+      />
+      </>,
     )
   }
 
@@ -680,8 +685,11 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
   const look = deskLook(state)
   const tbShown = !!start || !!flyout || tbPeek
   const taskApps = (() => {
-    const pinned = [
-      ...(srvMode ? [{ key: 'srvmgr', icon: <IcMgmt size={24} />, label: 'Menedżer serwera', match: (w: WinRec) => w.app === 'srvmgr', launch: () => open('srvmgr') }] : []),
+    const pinned = srvMode ? [
+      ...(browser ? [{ key: 'edge', icon: <IcEdge size={24} />, label: 'Microsoft Edge', match: (w: WinRec) => w.app === 'edge', launch: () => open('edge') }] : []),
+      { key: 'explorer', icon: <IcExplorer10 size={24} />, label: 'Eksplorator plików', match: (w: WinRec) => w.app === 'explorer', launch: () => open('explorer', 'thispc') },
+      { key: 'srvmgr', icon: <IcSrvMgr size={24} />, label: 'Menedżer serwera', match: (w: WinRec) => w.app === 'srvmgr', launch: () => open('srvmgr') },
+    ] : [
       { key: 'explorer', icon: <IcFolder size={24} />, label: 'Eksplorator plików', match: (w: WinRec) => w.app === 'explorer', launch: () => open('explorer', 'thispc') },
       ...(browser ? [{ key: 'edge', icon: <IcEdge size={24} />, label: 'Microsoft Edge', match: (w: WinRec) => w.app === 'edge', launch: () => open('edge') }] : []),
       { key: 'cmd', icon: <IcCmd size={24} />, label: 'Wiersz polecenia', match: (w: WinRec) => w.app === 'cmd', launch: () => open('cmd', 'cmd') },
@@ -714,6 +722,33 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
     { sep: true },
     { label: 'Otwórz w terminalu', onClick: () => open('cmd', 'cmd') },
   ]
+  const signOut = () => {
+    setStart(false)
+    setWins(() => [])
+    // the roaming profile goes back to the server, the home drive is disconnected
+    const out = profileLogoff(network.bench, stateRef.current)
+    if (out.server) network.bench?.setServer?.(out.server)
+    update(() => out.pc)
+    setPhase('lock')
+  }
+  const srvX = (x: number, y: number) =>
+    menuAt(
+      x,
+      y,
+      srvWinX({
+        open,
+        search: () => setStart('pinned'),
+        restart,
+        desktop: () => setWins((ws) => ws.map((w) => ({ ...w, min: true }))),
+        shutdown: () =>
+          menuAt(x + 230, y + 300, [
+            { label: 'Wyloguj się', onClick: signOut },
+            { label: 'Zamknij', onClick: () => setPhase('lock') },
+            { label: 'Uruchom ponownie', onClick: restart },
+          ], 's10-menu'),
+      }),
+      's10-menu',
+    )
   const winX: MenuItem[] = [
     { label: 'Aplikacje zainstalowane', onClick: () => open('settings', 'apps') },
     { label: 'Opcje zasilania', onClick: () => open('settings', 'power') },
@@ -751,7 +786,9 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
           }
         }}
       >
-        <div className="pc-wall" aria-hidden="true" style={wallpaperStyle(state)} data-wallpaper={state.applied?.policies.wallpaper?.path || (state.prefs?.bg?.kind === 'picture' ? state.prefs.bg.picture : state.prefs?.bg?.kind === 'solid' ? state.prefs.bg.color : undefined) || undefined} data-bg={state.prefs?.bg?.kind} />
+        <div className="pc-wall" aria-hidden="true" style={wallpaperStyle(state)} data-wallpaper={state.applied?.policies.wallpaper?.path || (state.prefs?.bg?.kind === 'picture' ? state.prefs.bg.picture : state.prefs?.bg?.kind === 'solid' ? state.prefs.bg.color : undefined) || undefined} data-bg={state.prefs?.bg?.kind}>
+          {srvMode && !wallpaperStyle(state) && <SrvHeroWall />}
+        </div>
         <DesktopIcons open={open} server={srvMode} browser={!!browser} menuAt={menuAt} desktopMenu={desktopMenu} noRecycle={policyOn(state, 'norecycle')} noItems={policyOn(state, 'nodeskitems')} />
         <div ref={layerRef} className="pc-layer">
           {wins.map((w) => {
@@ -784,7 +821,35 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
             )
           })}
         </div>
-        {start && (
+        {start && srvMode && (
+          <SrvStartMenu
+            apps={START_APPS.filter((a) => (browser || a.key !== 'edge') && (!a.os || !a.role || hasRole(state, a.role) || srv(state).features.includes(a.role)))}
+            q={startQ}
+            setQ={setStartQ}
+            close={() => (setStart(false), setStartQ(''))}
+            run={(cmd) => {
+              setStart(false)
+              setStartQ('')
+              run(cmd)
+            }}
+            onPower={(x, y) =>
+              menuAt(x, y, [
+                { label: 'Zamknij', onClick: () => (setStart(false), setPhase('lock')) },
+                { label: 'Uruchom ponownie', onClick: restart },
+              ], 's10-menu')
+            }
+            onUser={(x, y) =>
+              menuAt(x, y, [
+                { label: 'Zmień ustawienia konta', onClick: () => open('settings', 'accounts') },
+                { label: 'Zablokuj', onClick: () => (setStart(false), setPhase('lock')) },
+                { label: 'Wyloguj się', onClick: signOut },
+              ], 's10-menu')
+            }
+            compact={compact}
+            user={state.signedIn ? state.signedIn.split('\\')[1] : 'Administrator'}
+          />
+        )}
+        {start && !srvMode && (
           <StartMenu
             mode={start}
             setMode={setStart}
@@ -871,12 +936,53 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
                 setFlyout(null)
                 setStart((s) => (s ? false : 'pinned'))
               }}
-              onMenu={(x, y) => menuAt(x, y, winX)}
+              onMenu={(x, y) => (srvMode ? srvX(x, y) : menuAt(x, y, winX))}
+              srv={srvMode}
             />
-            {!compact && (
+            {srvMode && !compact && (
+              <label className="tb-search s10-tbs">
+                <IcSearch10 size={16} />
+                <input
+                  placeholder="Wpisz tutaj, aby wyszukać"
+                  aria-label="Wpisz tutaj, aby wyszukać"
+                  value={startQ}
+                  onChange={(e) => {
+                    setStartQ(e.target.value)
+                    setFlyout(null)
+                    setStart(e.target.value ? 'pinned' : false)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setStartQ('')
+                      setStart(false)
+                    }
+                    if (e.key === 'Enter' && startQ.trim()) {
+                      const q = startQ.trim()
+                      setStart(false)
+                      setStartQ('')
+                      run(q)
+                    }
+                  }}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                />
+              </label>
+            )}
+            {srvMode && compact && (
+              <button className="tb-btn" aria-label="Wyszukaj" title="Wyszukaj" onClick={() => (setStartQ(' '), setStart('pinned'))}>
+                <IcSearch10 size={18} />
+              </button>
+            )}
+            {srvMode && (
+              <button className="tb-btn s10-tv" aria-label="Widok zadań" title="Widok zadań" onClick={() => setWins((ws) => ws.map((w) => ({ ...w, min: false })))}>
+                <IcTaskView size={18} />
+              </button>
+            )}
+            {!srvMode && !compact && (
               <button className="tb-search" onClick={() => setStart('pinned')}>
                 <IcSearch size={15} />
-                <span>{srvMode ? 'Wpisz tutaj, aby wyszukać' : 'Wyszukaj'}</span>
+                <span>Wyszukaj</span>
               </button>
             )}
             {taskApps.pinned.map((p) => {
@@ -904,16 +1010,26 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
               </button>
             )}
             <button className={`tb-tray-btn net ${tray.state}`} aria-label={`${tray.title} — ${tray.sub}`} title={`${tray.title}\n${tray.sub}`} onClick={() => setFlyout((f) => (f === 'net' ? null : 'net'))} data-tray={tray.state}>
-              <IcTrayNet state={tray.state} />
-              {!compact && <IcVolume />}
+              {srvMode ? <IcTrayWired off={tray.state === 'unplugged' || tray.state === 'disabled'} /> : <IcTrayNet state={tray.state} />}
+              {!compact && !srvMode && <IcVolume />}
             </button>
+            {srvMode && !compact && (
+              <span className="tb-tray-btn s10-vol" aria-label="Głośniki: brak zainstalowanego urządzenia audio" title="Brak zainstalowanego urządzenia wyjściowego audio">
+                <IcTrayVolume />
+              </span>
+            )}
             <button className="tb-clock" onClick={() => setFlyout((f) => (f === 'cal' ? null : 'cal'))} aria-label="Zegar">
               <span>{c.time}</span>
               {!compact && <span>{c.date}</span>}
             </button>
+            {srvMode && (
+              <button className="tb-tray-btn s10-ac" aria-label="Centrum akcji" title="Brak nowych powiadomień">
+                <IcActionCenter />
+              </button>
+            )}
           </div>
         </div>
-        {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
+        {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} className={menu.cls} onClose={() => setMenu(null)} />}
       </div>
     </PcCtx.Provider>
   )
@@ -940,11 +1056,11 @@ function EdgeHost() {
   return <div className="edge-host">{api.browser()}</div>
 }
 
-function StartButton({ on, onClick, onMenu }: { on: boolean; onClick: () => void; onMenu: (x: number, y: number) => void }) {
+function StartButton({ on, onClick, onMenu, srv }: { on: boolean; onClick: () => void; onMenu: (x: number, y: number) => void; srv?: boolean }) {
   const lp = useLongPress(onMenu)
   return (
     <button className={`tb-btn start ${on ? 'on' : ''}`} aria-label="Start" title="Start" onClick={onClick} {...lp}>
-      <IcStart size={22} />
+      {srv ? <IcWin10 size={16} /> : <IcStart size={22} />}
     </button>
   )
 }
@@ -964,7 +1080,7 @@ function DesktopIcons({ open, server, browser, menuAt, desktopMenu, noRecycle, n
         { label: 'Właściwości', onClick: () => open('settings', 'about') },
       ],
     },
-    { key: 'bin', label: 'Kosz', icon: <IcBin size={40} />, open: () => open('explorer', 'recycle'), menu: [{ label: 'Otwórz', bold: true, onClick: () => open('explorer', 'recycle') }, { label: 'Opróżnij Kosz', disabled: true }] },
+    { key: 'bin', label: 'Kosz', icon: server ? <IcBin10 size={44} /> : <IcBin size={40} />, open: () => open('explorer', 'recycle'), menu: [{ label: 'Otwórz', bold: true, onClick: () => open('explorer', 'recycle') }, { label: 'Opróżnij Kosz', disabled: true }] },
     ...(browser ? [{ key: 'edge', label: 'Microsoft Edge', icon: <IcEdge size={40} />, open: () => open('edge'), menu: [{ label: 'Otwórz', bold: true, onClick: () => open('edge') }] }] : []),
     { key: 'cp', label: 'Panel sterowania', icon: <IcControl size={40} />, open: () => open('control', 'home'), menu: [{ label: 'Otwórz', bold: true, onClick: () => open('control', 'home') }] },
   ]
@@ -1191,11 +1307,9 @@ function LockScreen({ phase, now, onUnlock, onSignIn, password, server, cad = !!
       <button ref={lockRef} className={`lock ${server || cad ? 'srv' : ''}`} onClick={onUnlock} aria-label={cad ? 'Naciśnij klawisze Ctrl+Alt+Del, aby się zalogować' : 'Ekran blokady — kliknij, aby się zalogować'}>
         <span className="lock-time">{c.time}</span>
         <span className="lock-date">{longDate(now)}</span>
-        {cad && <span className="lock-cad">Naciśnij klawisze Ctrl+Alt+Del, aby się zalogować.</span>}
+        {cad && <span className="lock-cad">{server ? 'Naciśnij klawisze Ctrl+Alt+Delete, aby odblokować komputer.' : 'Naciśnij klawisze Ctrl+Alt+Del, aby się zalogować.'}</span>}
         <span className="lock-hint">{cad ? 'W symulatorze: kliknij tutaj lub naciśnij Enter zamiast Ctrl+Alt+Del' : 'Kliknij lub naciśnij Enter, aby się zalogować'}</span>
-        <span className="lock-tray">
-          <IcGlobe size={18} />
-        </span>
+        <span className="lock-tray">{server || cad ? <IcTrayWired size={18} /> : <IcGlobe size={18} />}</span>
       </button>
     )
   if (custom) return <>{custom}</>
@@ -1233,10 +1347,16 @@ function LockScreen({ phase, now, onUnlock, onSignIn, password, server, cad = !!
       }}
     >
       <span className="signin-av">
-        <IcUser size={64} />
+        {server ? <IcUserLine size={96} /> : <IcUser size={64} />}
       </span>
       <strong>{who || account}</strong>
-      {server && !who && <span className="signin-sub">Zaloguj do: {account.includes('\\') ? account.split('\\')[0] : server}</span>}
+      {server && !who && account.includes('\\') && <span className="signin-sub">Zaloguj do: {account.split('\\')[0]}</span>}
+      {server && (
+        <span className="s10-lk-tray" aria-hidden="true">
+          <IcTrayWired size={26} />
+          <IcPower10 size={26} />
+        </span>
+      )}
       {err ? (
         <>
           <span className="signin-err" style={{ maxWidth: 320, textAlign: 'center' }}>

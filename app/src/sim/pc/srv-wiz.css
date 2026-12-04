@@ -1,0 +1,476 @@
+/* Windows Server 2022 wizards (Kreator dodawania ról i funkcji, AD DS, DHCP): Windows 10 look */
+.sv-wiz.rw {
+  background: #fcfcfc;
+  color: #000;
+  font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  font-size: 12px;
+  height: min(530px, 64vh);
+}
+.sv-wiz.rw .sv-wiz-head {
+  background: #fcfcfc;
+  color: #000;
+  align-items: flex-start;
+  padding: 24px 20px 14px 20px;
+}
+.sv-wiz.rw .sv-wiz-head h2 {
+  font-size: 23px;
+  font-weight: 300;
+  color: #1a6a96;
+  margin-top: 4px;
+  line-height: 1.2;
+}
+.sv-wiz.rw .sv-target {
+  font-size: 10px;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: #000;
+}
+.sv-wiz.rw .sv-target small {
+  opacity: 1;
+  font-size: 10px;
+}
+.sv-wiz.rw .sv-target b {
+  font-weight: 400;
+}
+.sv-wiz.rw .sv-wiz-main {
+  padding: 6px 0 20px 20px;
+}
+.sv-wiz.rw .sv-wiz-nav {
+  width: 173px;
+  padding: 4px 0;
+  background: transparent;
+  border-right: 1px solid #ccc;
+}
+.sv-wiz.rw .sv-wiz-nav li {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 0 0 18px;
+  font-size: 13px;
+  color: #a0a0a0;
+  cursor: default;
+}
+.sv-wiz.rw .sv-wiz-nav li.sub {
+  padding-left: 36px;
+}
+.sv-wiz.rw .sv-wiz-nav li.done {
+  color: #2a2a2a;
+  cursor: pointer;
+}
+.sv-wiz.rw .sv-wiz-nav li.done:hover {
+  background: #e5f1fb;
+}
+.sv-wiz.rw .sv-wiz-nav li.on {
+  background: #0072bc;
+  color: #fff;
+  font-weight: 400;
+}
+.sv-wiz.rw .sv-wiz-page {
+  background: transparent;
+  padding: 0 20px 0 21px;
+  display: flex;
+  flex-direction: column;
+}
+.sv-wiz.rw .sv-wiz-foot {
+  gap: 10px;
+  padding: 11px 20px 12px;
+  background: #f0f0f0;
+  border-top: 1px solid #dfdfdf;
+}
+/* Windows 10 push buttons inside the server wizards and their popups */
+.sv-wiz.rw .w-btn,
+.rw-add .w-btn,
+.sv-modal .w-btn {
+  min-width: 75px;
+  height: 23px;
+  padding: 0 10px !important;
+  border-radius: 0 !important;
+  background: #e1e1e1 !important;
+  border: 1px solid #adadad !important;
+  color: #000 !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+}
+.sv-wiz.rw .w-btn:hover:not(:disabled),
+.rw-add .w-btn:hover:not(:disabled),
+.sv-modal .w-btn:hover:not(:disabled) {
+  background: #e5f1fb !important;
+  border-color: #0078d7 !important;
+}
+.sv-wiz.rw .w-btn.primary,
+.rw-add .w-btn.primary,
+.sv-modal .w-btn.primary {
+  border: 1px solid #0078d7 !important;
+  box-shadow: inset 0 0 0 1px #0078d7 !important;
+}
+.sv-wiz.rw .w-btn:disabled {
+  background: #ccc !important;
+  border-color: #bfbfbf !important;
+  color: #838383 !important;
+  box-shadow: none !important;
+}
+.sv-wiz.rw .sv-wiz-foot .w-btn:nth-child(3) {
+  margin-left: 22px;
+}
+.sv-wiz.rw .sv-text {
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.rw-p p {
+  margin: 0 0 12px;
+}
+.rw-p .rw-tight {
+  margin-bottom: 0;
+}
+.rw-p ul {
+  margin: 0 0 12px;
+  padding-left: 9px;
+  list-style: none;
+}
+.rw-p ul li::before {
+  content: '•';
+  margin: 0 8px 0 -9px;
+}
+.rw-link {
+  color: #1979ca !important;
+}
+.rw-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px !important;
+}
+.rw-bottom {
+  margin-top: auto;
+  padding-bottom: 2px;
+}
+.sv-wiz.rw .sv-text.rw-p {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.rw-radio {
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+.rw-radio b {
+  font-weight: 600;
+}
+.rw-under {
+  margin: 0 0 12px 18px !important;
+}
+.rw-h {
+  display: block;
+  font-weight: 600;
+  font-size: 12px;
+  margin: 12px 0 4px;
+}
+.rw-pool {
+  border: 1px solid #a0a0a0;
+  background: #fff;
+}
+.rw-filter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  background: #e8e8e8;
+  border-bottom: 1px solid #c8c8c8;
+}
+.rw-filter input {
+  flex: 1;
+  height: 20px;
+  border: 1px solid #a0a0a0;
+  font-size: 16px;
+}
+.rw-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.rw-tbl th {
+  text-align: left;
+  font-weight: 400;
+  color: #1979ca;
+  padding: 6px 6px 8px;
+  border-right: 1px solid #e3e3e3;
+}
+.rw-tbl td {
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+.rw-tbl tr.sel td {
+  background: #0072bc;
+  color: #fff;
+}
+.rw-pool .rw-tbl tbody::after {
+  content: '';
+  display: block;
+  height: 64px;
+}
+.rw-small {
+  margin: 4px 0 6px !important;
+  font-size: 12px;
+}
+.rw-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 20px;
+}
+.rw-col {
+  flex: 1.95;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rw-col p {
+  margin: 0 0 6px;
+}
+.rw-col .rw-h {
+  margin-top: 8px;
+}
+.rw-box {
+  flex: 1;
+  min-height: 120px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #a0a0a0;
+  padding: 2px 0;
+}
+.rw-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  white-space: nowrap;
+  font-size: 12px;
+  cursor: default;
+  user-select: none;
+}
+.rw-exp {
+  flex: none;
+  width: 12px;
+  font-size: 9px;
+  color: #444;
+  text-align: center;
+  cursor: pointer;
+}
+.rw-cb {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 1px solid #333;
+  background: #fff;
+  margin-right: 4px;
+  position: relative;
+  cursor: pointer;
+}
+.rw-cb.on::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 0.5px;
+  width: 3.5px;
+  height: 7px;
+  border: solid #000;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(40deg);
+}
+.rw-cb.part::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: #333;
+}
+.rw-cb.dis {
+  border-color: #bcbcbc;
+  background: #f4f4f4;
+  cursor: default;
+}
+.rw-cb.dis.on::after {
+  border-color: #8a8a8a;
+}
+.rw-cb:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: 1px;
+}
+.rw-lbl {
+  padding: 0 2px;
+}
+.rw-row.sel .rw-lbl {
+  background: #0078d7;
+  color: #fff;
+}
+.rw-desc {
+  flex: 1;
+  min-width: 0;
+}
+.rw-desc .rw-h {
+  margin-top: 30px;
+}
+.rw-desc p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rw-sum {
+  flex: 1;
+  min-height: 90px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #a0a0a0;
+  padding: 8px 6px;
+  margin-top: 4px;
+}
+.rw-none {
+  margin: 0;
+  color: #6e6e6e;
+}
+.rw-tree {
+  font-size: 12px;
+}
+.rw-tree .rw-tn {
+  display: flex;
+  align-items: center;
+  min-height: 18px;
+  white-space: nowrap;
+}
+.rw-tree.b .rw-tn {
+  font-weight: 600;
+  min-height: 19px;
+}
+.rw-tw {
+  width: 14px;
+  flex: none;
+  font-size: 8px;
+  color: #444;
+}
+.rw-prog {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 2px 0 14px 8px;
+}
+.rw-prog > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rw-bar {
+  width: 392px;
+  max-width: 100%;
+  height: 7px;
+  border: 1px solid #bcbcbc;
+  background: #e6e6e6;
+  border-radius: 0;
+}
+.rw-bar i {
+  background: #00708c !important;
+  border-radius: 0 !important;
+}
+.rw-post {
+  padding: 8px 0 0 24px;
+}
+.rw-ask {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.rw-ask p {
+  margin: 0;
+}
+/* "Czy dodać funkcje…" popup */
+.rw-add {
+  width: min(414px, 96%);
+  background: #fff;
+  border: 1px solid #1883d7;
+  border-radius: 0;
+  font-size: 12px;
+}
+.rw-add .w-msg-title {
+  background: #fff;
+}
+.rw-add-t {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.rw-add-b {
+  padding: 8px 16px 4px 20px;
+}
+.rw-add-b h3 {
+  margin: 4px 0 18px;
+  font-size: 17px;
+  font-weight: 300;
+  color: #1a6a96;
+  line-height: 1.3;
+}
+.rw-add-b p {
+  margin: 0 0 8px;
+}
+.rw-add-b .rw-tree {
+  height: 200px;
+  overflow: auto;
+  border: 1px solid #a0a0a0;
+  padding: 4px 4px;
+  margin-bottom: 8px;
+}
+.rw-add .w-msg-btns {
+  background: #fff;
+  border: 0;
+  padding: 6px 16px 14px;
+}
+.rw-add .w-btn {
+  min-width: 82px;
+  height: 30px;
+}
+/* phone */
+.compact .sv-wiz.rw {
+  height: auto;
+  min-height: 0;
+  flex: 1;
+}
+.compact .sv-wiz.rw .sv-wiz-head {
+  padding: 12px;
+}
+.compact .sv-wiz.rw .sv-wiz-head h2 {
+  font-size: 19px;
+}
+.compact .sv-wiz.rw .sv-wiz-main {
+  padding: 0 0 10px;
+}
+.compact .sv-wiz.rw .sv-wiz-page {
+  padding: 0 12px;
+}
+.compact .rw-split {
+  flex-direction: column;
+}
+.compact .rw-row {
+  height: 34px;
+}
+.compact .rw-cb {
+  width: 20px;
+  height: 20px;
+}
+.compact .rw-cb.on::after {
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+}
+.compact .rw-desc .rw-h {
+  margin-top: 6px;
+}
+.compact .sv-wiz.rw .w-btn {
+  min-height: 44px;
+}
+.compact .sv-wiz.rw .sv-wiz-foot .w-btn:nth-child(3) {
+  margin-left: 0;
+}
+.compact .rw-pool {
+  overflow-x: auto;
+}
