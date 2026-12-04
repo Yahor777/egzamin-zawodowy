@@ -16,7 +16,7 @@ const KNOWN = new Set(
   indexignore indexoptions keepalive keepalivetimeout listen loadmodule logformat loglevel maxkeepaliverequests mutex options order pidfile redirect redirectmatch require
   rewritecond rewriteengine rewriterule satisfy serveradmin serveralias servername serversignature servertokens setenvif sethandler sslcertificatefile sslcertificatekeyfile
   sslengine sslprotocol timeout traceenable user group userdir usecanonicalname addlanguage languagepriority forcelanguagepriority addcharset indexheadinsert readmename headername
-  startservers minspareservers maxspareservers maxrequestworkers maxconnectionsperchild serverlimit threadsperchild threadlimit minsparethreads maxsparethreads limitrequestbody`
+  define scriptalias startservers minspareservers maxspareservers maxrequestworkers maxconnectionsperchild serverlimit threadsperchild threadlimit minsparethreads maxsparethreads limitrequestbody`
     .split(/\s+/)
     .filter(Boolean),
 )
@@ -111,7 +111,17 @@ export function apacheDefaultLinks(st: LinuxState) {
     link(`${ROOT}/mods-enabled/${m}.load`, `../mods-available/${m}.load`)
     if (conf) link(`${ROOT}/mods-enabled/${m}.conf`, `../mods-available/${m}.conf`)
   }
+  const conf = (n: string, c: string) => {
+    const p = `${ROOT}/conf-available/${n}.conf`
+    if (!st.fs[p]) st.fs[p] = { t: 'f', mode: 0o644, uid: 0, gid: 0, c, mtime: now }
+    link(`${ROOT}/conf-enabled/${n}.conf`, `../conf-available/${n}.conf`)
+  }
+  if (!st.fs[`${ROOT}/conf-available`]) st.fs[`${ROOT}/conf-available`] = { t: 'd', mode: 0o755, uid: 0, gid: 0, mtime: now }
+  conf('charset', '# Read the documentation before enabling AddDefaultCharset.\n# In general, it is only a good idea if you know that all your files\n# have this encoding. It will override any encoding given in the files\n# in meta http-equiv or xml encoding tags.\n\n#AddDefaultCharset UTF-8\n')
+  conf('localized-error-pages', '# Customizable error responses come in three flavors:\n# 1) plain text\n# 2) local redirects\n# 3) external redirects\n#\n#ErrorDocument 500 "The server made a boo boo."\n#ErrorDocument 404 /missing.html\n')
+  conf('other-vhosts-access-log', '# Define an access log for VirtualHosts that don\'t define their own logfile\nCustomLog ${APACHE_LOG_DIR}/other_vhosts_access.log vhost_combined\n')
   link(`${ROOT}/conf-enabled/security.conf`, '../conf-available/security.conf')
+  conf('serve-cgi-bin', '<IfModule mod_alias.c>\n\t<IfModule mod_cgi.c>\n\t\tDefine ENABLE_USR_LIB_CGI_BIN\n\t</IfModule>\n\n\t<IfModule mod_cgid.c>\n\t\tDefine ENABLE_USR_LIB_CGI_BIN\n\t</IfModule>\n\n\t<IfDefine ENABLE_USR_LIB_CGI_BIN>\n\t\tScriptAlias /cgi-bin/ /usr/lib/cgi-bin/\n\t\t<Directory "/usr/lib/cgi-bin">\n\t\t\tAllowOverride None\n\t\t\tOptions +ExecCGI -MultiViews +SymLinksIfOwnerMatch\n\t\t\tRequire all granted\n\t\t</Directory>\n\t</IfDefine>\n</IfModule>\n')
 }
 
 export function loadApache(st: LinuxState): ApacheLoad {

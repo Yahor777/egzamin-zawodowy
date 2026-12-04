@@ -555,13 +555,13 @@ console.log('Fidelity U3: Ubuntu 24.04 output formats')
   o = await r.run('ssh administrator@localhost', 'yes', 'zaq1@WSX')
   check('ssh warns about added host key', o.includes("Warning: Permanently added 'localhost' (ED25519)"), o)
   check('ssh welcome', o.includes('Welcome to Ubuntu 24.04.1 LTS'), o)
-  // MOTD: ESM + updates section
-  const motd = r.state && (r as unknown as { state: { fs: Record<string, unknown> } }).state
-  void motd
-  o = await r.run('exit')
+  // MOTD (printed by the ssh login): ESM + updates section
   check('MOTD has ESM block', o.includes('Expanded Security Maintenance for Applications is not enabled.'), o)
   check('MOTD has updates line', o.includes('0 updates can be applied immediately.'), o)
   check('MOTD has pro hint', o.includes('See https://ubuntu.com/esm or run: sudo pro status'), o)
+  check('ssh opens a login shell of the target user', (await r.run('whoami; pwd')) === 'administrator\n/home/administrator\n')
+  o = await r.run('exit')
+  check('exit from ssh: logout + Connection closed', o === 'logout\nConnection to localhost closed.\n', JSON.stringify(o))
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED')

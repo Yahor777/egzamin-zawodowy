@@ -153,6 +153,37 @@ export interface PkgDef {
   desc: string
 }
 
+/** versions / architecture of dependency packages in noble (24.04) — 'all' = architecture-independent */
+export const DEP_PKGS: Record<string, { version: string; arch?: 'all'; sizeKB?: number }> = {
+  'isc-dhcp-common': { version: '4.4.3-P1-4ubuntu2', sizeKB: 45 },
+  'apache2-bin': { version: '2.4.58-1ubuntu8.5', sizeKB: 1328 },
+  'apache2-data': { version: '2.4.58-1ubuntu8.5', arch: 'all', sizeKB: 163 },
+  'apache2-utils': { version: '2.4.58-1ubuntu8.5', sizeKB: 97 },
+  libapr1t64: { version: '1.7.2-3.1ubuntu0.1', sizeKB: 107 },
+  'libaprutil1-dbd-sqlite3': { version: '1.6.3-1.1ubuntu7', sizeKB: 11 },
+  'libaprutil1-ldap': { version: '1.6.3-1.1ubuntu7', sizeKB: 9 },
+  libaprutil1t64: { version: '1.6.3-1.1ubuntu7', sizeKB: 91 },
+  'liblua5.4-0': { version: '5.4.6-3build2', sizeKB: 166 },
+  'ssl-cert': { version: '1.1.2ubuntu1', arch: 'all', sizeKB: 17 },
+  'samba-common': { version: '2:4.19.5+dfsg-4ubuntu9', arch: 'all', sizeKB: 59 },
+  'samba-common-bin': { version: '2:4.19.5+dfsg-4ubuntu9', sizeKB: 1349 },
+  'samba-libs': { version: '2:4.19.5+dfsg-4ubuntu9', sizeKB: 6189 },
+  'python3-samba': { version: '2:4.19.5+dfsg-4ubuntu9', sizeKB: 3164 },
+  'samba-ad-provision': { version: '2:4.19.5+dfsg-4ubuntu9', arch: 'all', sizeKB: 433 },
+  'samba-dsdb-modules': { version: '2:4.19.5+dfsg-4ubuntu9', sizeKB: 323 },
+  'tdb-tools': { version: '1.4.10-1build1', sizeKB: 27 },
+  'openssh-sftp-server': { version: '1:9.6p1-3ubuntu13.5', sizeKB: 37 },
+  'mc-data': { version: '3:4.8.30-1ubuntu0.1', arch: 'all', sizeKB: 1259 },
+  'libssh2-1t64': { version: '1.11.0-4.1build2', sizeKB: 120 },
+  'bind9-utils': { version: '1:9.18.30-0ubuntu0.24.04.1', sizeKB: 159 },
+  'bind9-libs': { version: '1:9.18.30-0ubuntu0.24.04.1', sizeKB: 1255 },
+  'dns-root-data': { version: '2024071801~ubuntu0.24.04.1', arch: 'all', sizeKB: 5 },
+  'libnl-3-200': { version: '3.7.0-0.3build1.1', sizeKB: 62 },
+  'libnl-genl-3-200': { version: '3.7.0-0.3build1.1', sizeKB: 12 },
+  'inetutils-telnet': { version: '2:2.5-3ubuntu4', sizeKB: 63 },
+  'nmap-common': { version: '7.94+git20230807.3be01efb1+dfsg-3build2', arch: 'all', sizeKB: 3943 },
+}
+
 export const PKGS: Record<string, PkgDef> = {
   'isc-dhcp-server': {
     deps: ['isc-dhcp-common', 'libirs-export161', 'libisccfg-export163', 'policycoreutils', 'selinux-utils'],

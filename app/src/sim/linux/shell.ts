@@ -99,6 +99,7 @@ export class Proc {
   line = 0
   umask = 0o022
   xtrace = false
+  ssh?: string
   loopDepth = 0
   funcDepth = 0
 
@@ -459,6 +460,7 @@ export class Shell {
       login: p.login,
       umask: p.umask,
       xtrace: p.xtrace,
+      ...(p.ssh ? { ssh: p.ssh } : {}),
     }))
     return { id: this.sessionId, procs, sudoAuth: [...this.sudoAuth] }
   }
@@ -484,6 +486,7 @@ export class Shell {
       p.login = !!q.login
       p.umask = q.umask ?? 0o022
       p.xtrace = !!q.xtrace
+      if (typeof q.ssh === 'string') p.ssh = q.ssh
       procs.push(p)
     }
     this.sessions = procs
@@ -519,7 +522,7 @@ export class Shell {
       LOGNAME: user,
       SHELL: pw?.shell || '/bin/bash',
       PATH: user === 'root' ? '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin' : '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin',
-      LANG: 'C.UTF-8',
+      LANG: 'en_US.UTF-8',
       TERM: 'xterm-256color',
       HOSTNAME: this.st.hostname,
       PWD: home,
@@ -627,6 +630,7 @@ export class Shell {
   exitSession(code: number) {
     const p = this.cur
     this.io.write(p.login ? 'logout\n' : 'exit\n')
+    if (p.ssh) this.io.write(`Connection to ${p.ssh} closed.\n`)
     if (this.sessions.length > 1) {
       this.sessions.pop()
       this.cur.status = code

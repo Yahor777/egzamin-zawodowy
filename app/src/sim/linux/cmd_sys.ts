@@ -13,6 +13,7 @@ import {
   agoStr,
   journal,
   PKGS,
+  DEP_PKGS,
   installBins,
   removeBins,
   putFile,
@@ -430,12 +431,17 @@ register(['apt', 'apt-get'], async (c) => {
         c.outln('0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.')
         return 0
       }
-      const deps = [...new Set(toInstall.flatMap((p) => PKGS[p].deps))].filter((d) => !installed(d) && !c.st.packages.includes(d))
+      const deps = [...new Set(toInstall.flatMap((p) => PKGS[p].deps))].filter((d) => !installed(d) && !c.st.packages.includes(d)).sort()
       const all = [...deps, ...toInstall].sort()
+      // name as apt/dpkg print it: Multi-Arch libraries carry ":amd64"
+      const ver = (p: string) => PKGS[p]?.version ?? DEP_PKGS[p]?.version ?? '1.0-1build1'
+      const arch = (p: string) => DEP_PKGS[p]?.arch ?? 'amd64'
+      const kb = (p: string) => PKGS[p]?.sizeKB ?? DEP_PKGS[p]?.sizeKB ?? 180
+      const qual = (p: string) => (/^lib/.test(p) && arch(p) !== 'all' ? `${p}:amd64` : p)
       if (deps.length) c.outln(`The following additional packages will be installed:\n  ${deps.join(' ')}`)
       c.outln(`The following NEW packages will be installed:\n  ${all.join(' ')}`)
-      const size = toInstall.reduce((s, p) => s + PKGS[p].sizeKB, 0) + deps.length * 180
-      c.outln(`0 upgraded, ${all.length} newly installed, 0 to remove and 0 not upgraded.\nNeed to get ${(size / 1.0).toLocaleString('en-US')} kB of archives.\nAfter this operation, ${(size * 3.9).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} kB of additional disk space will be used.`)
+      const size = all.reduce((s, p) => s + kb(p), 0)
+      c.outln(`0 upgraded, ${all.length} newly installed, 0 to remove and 0 not upgraded.\nNeed to get ${size.toLocaleString('en-US')} kB of archives.\nAfter this operation, ${(size * 3.9).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} kB of additional disk space will be used.`)
       if (deps.length && !yes) {
         const ans = await c.ask('Do you want to continue? [Y/n] ')
         if (ans !== null && ans !== '' && !/^[yYtT]/.test(ans)) {
@@ -445,21 +451,23 @@ register(['apt', 'apt-get'], async (c) => {
       }
       let i = 1
       for (const p of all) {
-        const v = PKGS[p]?.version ?? '1.0-1build1'
-        c.outln(`Get:${i++} http://archive.ubuntu.com/ubuntu noble/main amd64 ${p} amd64 ${v} [${PKGS[p]?.sizeKB ?? 180} kB]`)
+        // packages with an Ubuntu update (ubuntuN.M / ~24.04) come from noble-updates
+        const pocket = /ubuntu\d+\.\d+$|ubuntu0\.24\.04|build\d+\.\d+$/.test(ver(p)) ? 'noble-updates' : 'noble'
+        c.outln(`Get:${i++} http://archive.ubuntu.com/ubuntu ${pocket}/main amd64 ${p} ${arch(p)} ${ver(p)} [${kb(p)} kB]`)
         await delay(c, 120)
       }
       c.outln(`Fetched ${size.toLocaleString('en-US')} kB in 1s (${Math.round(size * 0.9).toLocaleString('en-US')} kB/s)`)
       c.outln('Preconfiguring packages ...')
-      for (const p of all) {
-        const v = PKGS[p]?.version ?? '1.0-1build1'
-        c.outln(`Selecting previously unselected package ${p}.\n(Reading database ... 83${(400 + i * 13) % 1000} files and directories currently installed.)\nPreparing to unpack .../${p}_${v.replace(/^\d+:/, '')}_amd64.deb ...\nUnpacking ${p} (${v}) ...`)
-        await delay(c, 60)
-      }
+      // one dpkg run: "Reading database" once, numbered archives when there are several
+      all.forEach((p, k) => {
+        const deb = `${all.length > 1 ? String(k).padStart(2, '0') + '-' : ''}${p}_${ver(p).replace(':', '%3a')}_${arch(p)}.deb`
+        c.outln(`Selecting previously unselected package ${qual(p)}.${k === 0 ? `\n(Reading database ... ${83465 + c.st.packages.length * 7} files and directories currently installed.)` : ''}\nPreparing to unpack .../${deb} ...\nUnpacking ${qual(p)} (${ver(p)}) ...`)
+      })
+      await delay(c, 60)
       for (const p of all) {
         if (!c.st.packages.includes(p)) c.st.packages.push(p)
         const def = PKGS[p]
-        c.outln(`Setting up ${p} (${def?.version ?? '1.0-1build1'}) ...`)
+        c.outln(`Setting up ${qual(p)} (${ver(p)}) ...`)
         if (def?.files) {
           for (const [path, content] of Object.entries(def.files())) {
             if (!c.st.fs[path]) {
@@ -469,6 +477,13 @@ register(['apt', 'apt-get'], async (c) => {
           }
         }
         if (p === 'apache2') {
+          // apache2.postinst enables the default modules, confs and site
+          c.outln(
+            ['mpm_event', 'authz_core', 'authz_host', 'authn_core', 'auth_basic', 'access_compat', 'authn_file', 'authz_user', 'alias', 'dir', 'autoindex', 'env', 'mime', 'negotiation', 'setenvif', 'filter', 'deflate', 'status', 'reqtimeout']
+              .map((m) => `Enabling module ${m}.`)
+              .concat(['charset', 'localized-error-pages', 'other-vhosts-access-log', 'security', 'serve-cgi-bin'].map((x) => `Enabling conf ${x}.`), ['Enabling site 000-default.'])
+              .join('\n'),
+          )
           apacheDefaultLinks(c.st)
           c.st.fs['/var/www/html'] = c.st.fs['/var/www/html'] || { t: 'd', mode: 0o755, uid: 0, gid: 0, mtime: Date.now() }
         }
@@ -476,6 +491,7 @@ register(['apt', 'apt-get'], async (c) => {
         for (const unit of def?.services || []) {
           const d = findService(c.st, unit)!
           c.outln(`Created symlink /etc/systemd/system/multi-user.target.wants/${unit}.service → /usr/lib/systemd/system/${unit}.service.`)
+          if (unit === 'apache2') c.outln('Created symlink /etc/systemd/system/multi-user.target.wants/apache-htcacheclean.service → /usr/lib/systemd/system/apache-htcacheclean.service.')
           svcState(c.st, unit).enabled = true
           if (!startService(c.st, d)) {
             c.err(`Job for ${unit}.service failed because the control process exited with error code.\nSee "systemctl status ${unit}.service" and "journalctl -xeu ${unit}.service" for details.\n`)

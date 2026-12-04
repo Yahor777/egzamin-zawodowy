@@ -155,6 +155,8 @@ export interface ShellProcSnap {
   login: boolean
   umask: number
   xtrace: boolean
+  /** host name this login came in over `ssh` (exit prints "Connection to <host> closed.") */
+  ssh?: string
 }
 
 export interface ShellSession {

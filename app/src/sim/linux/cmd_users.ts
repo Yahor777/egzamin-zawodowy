@@ -665,22 +665,30 @@ register('gpasswd', (c) => {
 })
 
 // ------------------------------------------------------------------ passwd / chpasswd / chage
-async function askNewPassword(c: Ctx): Promise<string | null> {
-  const p1 = await c.ask('New password: ', true)
-  if (p1 === null) return null
-  const p2 = await c.ask('Retype new password: ', true)
-  if (p2 === null) return null
-  if (!p1) {
-    c.outln('No password has been supplied.')
-    c.err('passwd: Authentication token manipulation error\npasswd: password unchanged\n')
-    return null
+/**
+ * pam_unix (Ubuntu: "pam_unix.so obscure yescrypt"): a mismatch fails at once; an empty, unchanged or
+ * (for non-root) shorter-than-6 password is rejected with a remark and asked again, 3 tries in total.
+ */
+async function askNewPassword(c: Ctx, oldPw?: string): Promise<string | null> {
+  for (let i = 0; i < 3; i++) {
+    const p1 = await c.ask('New password: ', true)
+    if (p1 === null) return null
+    const p2 = await c.ask('Retype new password: ', true)
+    if (p2 === null) return null
+    if (p1 !== p2) {
+      c.outln('Sorry, passwords do not match.')
+      c.err('passwd: Authentication token manipulation error\npasswd: password unchanged\n')
+      return null
+    }
+    let remark = ''
+    if (!p1) remark = 'No password has been supplied.'
+    else if (oldPw !== undefined && p1 === oldPw) remark = 'The password has not been changed.'
+    else if (!c.root && p1.length < 6) remark = 'You must choose a longer password.'
+    if (!remark) return p1
+    c.outln(remark)
   }
-  if (p1 !== p2) {
-    c.outln('Sorry, passwords do not match.')
-    c.err('passwd: Authentication token manipulation error\npasswd: password unchanged\n')
-    return null
-  }
-  return p1
+  c.err('passwd: Have exhausted maximum number of retries for service\npasswd: password unchanged\n')
+  return null
 }
 register('passwd', async (c) => {
   const o = getopt(c, c.args, 'ludSean:x:w:i:', { lock: 'l', unlock: 'u', delete: 'd', status: 'S', expire: 'e', all: 'a', mindays: 'n', maxdays: 'x', warndays: 'w', inactive: 'i' })
@@ -742,23 +750,20 @@ register('passwd', async (c) => {
     c.outln(`passwd: password changed.`)
     return 0
   }
+  let cur: string | undefined
   if (!c.root) {
     c.outln(`Changing password for ${target}.`)
-    const cur = await c.ask('Current password: ', true)
-    if (cur === null) return 1
-    if (!checkPassword(cur, e.hash)) {
+    const v = await c.ask('Current password: ', true)
+    if (v === null) return 1
+    if (!checkPassword(v, e.hash)) {
       await delay(c, 800)
       c.err('passwd: Authentication token manipulation error\npasswd: password unchanged\n')
       return 10
     }
+    cur = v
   }
-  const np = await askNewPassword(c)
+  const np = await askNewPassword(c, cur)
   if (np === null) return 10
-  if (!c.root && checkPassword(np, e.hash)) {
-    c.outln('The password has not been changed.')
-    c.err('passwd: Authentication token manipulation error\npasswd: password unchanged\n')
-    return 10
-  }
   e.hash = hashPassword(np)
   e.lastchg = today()
   writeShadow(c.st, sh)

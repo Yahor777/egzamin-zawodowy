@@ -70,7 +70,9 @@ register('ssh', async (c) => {
   const home = target.home
   const clientHome = c.p.vars.HOME || `/home/${c.p.user}`
   const known = `${clientHome}/.ssh/known_hosts`
-  if (!tryLookup(c.st, known)) {
+  const knownText = tryLookup(c.st, known)?.c ?? ''
+  const knownHosts = knownText.split('\n').map((l) => l.split(' ')[0]).filter(Boolean)
+  if (!knownHosts.includes(host)) {
     const hostIp = host === 'localhost' ? '127.0.0.1' : host === c.st.hostname ? '127.0.1.1' : host
     let fp = ''
     let h1 = 5381
@@ -80,7 +82,11 @@ register('ssh', async (c) => {
       h1 = (h1 * 1664525 + 1013904223 + i) >>> 0
       fp += b64[h1 % 64]
     }
-    c.err(`The authenticity of host '${host} (${hostIp})' can't be established.\nED25519 key fingerprint is SHA256:${fp}.\nThis key is not known by any other names.\n`)
+    // the same machine is already known under another name (e.g. localhost vs. its IP)
+    const others = knownHosts.length
+      ? `This host key is known by the following other names/addresses:\n${knownHosts.map((h, i) => `    ~/.ssh/known_hosts:${i + 1}: ${h}`).join('\n')}\n`
+      : 'This key is not known by any other names.\n'
+    c.err(`The authenticity of host '${host} (${hostIp})' can't be established.\nED25519 key fingerprint is SHA256:${fp}.\n${others}`)
     const yes = await c.ask('Are you sure you want to continue connecting (yes/no/[fingerprint])? ')
     if (yes === null || !/^(yes|y)$/i.test(yes.trim())) {
       c.err('Host key verification failed.\n')
@@ -88,7 +94,7 @@ register('ssh', async (c) => {
     }
     try {
       if (!tryLookup(c.st, `${clientHome}/.ssh`)) makeDir(c.st, `${clientHome}/.ssh`, c.cred, 0, 0o700)
-      writeFile(c.st, known, `${host} ssh-ed25519 ${fp}\n`, c.cred, { mode: 0o600 })
+      writeFile(c.st, known, `${knownText}${host} ssh-ed25519 ${fp}\n`, c.cred, { mode: 0o600 })
       c.err(`Warning: Permanently added '${host}' (ED25519) to the list of known hosts.\n`)
     } catch {
       c.err('Failed to add the host to the list of known hosts.\n')
@@ -112,7 +118,11 @@ register('ssh', async (c) => {
     return 255
   }
   if (!rest.length) {
-    c.outln(`Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-49-generic x86_64)\n\nLast login: ${new Date().toUTCString()} from localhost`)
+    // interactive login: the full MOTD, then a login shell of that user until `exit`/`logout`
+    c.out(c.sh.motd(login))
+    const np = c.sh.makeLogin(login, true, c.p)
+    np.ssh = host
+    c.sh.sessions.push(np)
     return 0
   }
   const p = new Proc()
