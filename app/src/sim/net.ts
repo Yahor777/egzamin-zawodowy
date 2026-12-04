@@ -493,6 +493,13 @@ export interface IisPool {
   pipeline: 'Zintegrowany' | 'Klasyczny'
   running: boolean
 }
+/** FTP authorization rule; `deny` (Odmów) and `role` (group in the Role column) are optional: old saves have neither */
+export interface IisFtpRule {
+  who: string
+  perm: string
+  deny?: boolean
+  role?: boolean
+}
 export interface IisSite {
   id: number
   name: string
@@ -505,10 +512,10 @@ export interface IisSite {
   dirBrowse: boolean
   auth: { anonymous: boolean; basic: boolean; windows: boolean }
   /** FTP authorization rules */
-  rules?: { who: string; perm: string }[]
+  rules?: IisFtpRule[]
   ssl?: string
   /** FTP published on this web site ("Dodaj publikację FTP…"): the FTP binding is in `bindings`, its settings here */
-  ftp?: { ssl: string; auth: { anonymous: boolean; basic: boolean }; rules: { who: string; perm: string }[] }
+  ftp?: { ssl: string; auth: { anonymous: boolean; basic: boolean }; rules: IisFtpRule[] }
   /** Przekierowanie HTTP */
   redirect?: { url: string; exact: boolean; childOnly: boolean; status: 301 | 302 | 307 }
   /** Autoryzacja adresów URL: rules, first match wins (new rules go on top), no rules = everybody */

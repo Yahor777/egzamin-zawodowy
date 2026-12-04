@@ -54,6 +54,7 @@ import { DnsManager } from './apps-server-dns'
 import { GpEditor, Gpmc } from './apps-server-gpo'
 import { SecPolApp } from './apps-secpol'
 import { IisManager } from './apps-server-iis'
+import { IcIisServer } from './icons-iis'
 import { RrasConsole, RrasGettingStarted } from './apps-server-rras'
 import { AddPrinter, PrintMgmt, PrintQueueWin } from './apps-print'
 import { queueTitle } from './print'
@@ -145,7 +146,7 @@ const APPS: Record<string, AppDef> = {
   gpmc: { title: () => 'Zarządzanie zasadami grupy', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <Gpmc {...p} /> },
   secpol: { title: (a) => (a === 'gpedit' ? 'Edytor lokalnych zasad grupy' : 'Zasady zabezpieczeń lokalnych'), icon: () => <IcShield size={16} />, size: [900, 520], single: 'arg', render: (p) => <SecPolApp {...p} /> },
   gpedit: { title: () => 'Edytor zarządzania zasadami grupy', icon: () => <IcMgmt size={16} />, size: [900, 540], single: 'arg', render: (p) => <GpEditor {...p} /> },
-  inetmgr: { title: () => 'Menedżer internetowych usług informacyjnych (IIS)', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <IisManager {...p} /> },
+  inetmgr: { title: () => 'Menedżer internetowych usług informacyjnych (IIS)', icon: () => <IcIisServer size={16} />, size: [940, 540], single: true, render: (p) => <IisManager {...p} /> },
   rras: { title: () => 'Routing i dostęp zdalny', icon: () => <IcMgmt size={16} />, size: [900, 520], single: true, render: (p) => <RrasConsole {...p} /> },
   printmgmt: { title: () => 'Zarządzanie drukowaniem', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <PrintMgmt {...p} /> },
   printq: { title: (a) => queueTitle(a), icon: () => <IcMgmt size={16} />, size: [760, 380], single: 'arg', render: (p) => <PrintQueueWin {...p} /> },
@@ -181,7 +182,7 @@ const START_APPS: StartApp[] = [
   { key: 'fsrm', os: 'server', role: 'FS-Resource-Manager', label: 'Menedżer zasobów serwera plików', icon: <IcMgmt size={30} />, run: 'fsrm.msc' },
   { key: 'rras', os: 'server', role: 'RAS', label: 'Routing i dostęp zdalny', icon: <IcMgmt size={30} />, run: 'rrasmgmt.msc' },
   { key: 'printmgmt', os: 'server', role: 'PRINT', label: 'Zarządzanie drukowaniem', icon: <IcMgmt size={30} />, run: 'printmanagement.msc' },
-  { key: 'inetmgr', os: 'server', role: 'IIS', label: 'Menedżer internetowych usług informacyjnych (IIS)', icon: <IcMgmt size={30} />, run: 'inetmgr' },
+  { key: 'inetmgr', os: 'server', role: 'IIS', label: 'Menedżer internetowych usług informacyjnych (IIS)', icon: <IcIisServer size={30} />, run: 'inetmgr' },
   { key: 'edge', label: 'Microsoft Edge', icon: <IcEdge size={30} />, run: 'msedge' },
   { key: 'explorer', label: 'Eksplorator plików', icon: <IcFolder size={30} />, run: 'explorer' },
   { key: 'settings', label: 'Ustawienia', icon: <IcSettings size={30} />, run: 'ms-settings:' },

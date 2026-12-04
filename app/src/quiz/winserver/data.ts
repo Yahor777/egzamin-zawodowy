@@ -287,9 +287,9 @@ export const WS_SCENARIOS: WsScenario[] = [
     steps: [
       { pl: 'Dodaj role i funkcje → Serwer sieci Web (IIS) → Serwer FTP → Usługa FTP', ru: 'FTP — отдельный компонент IIS.' },
       { pl: 'inetmgr → Witryny → PPM → Dodaj witrynę FTP… → nazwa, ścieżka C:\\ftp', ru: 'Новый FTP-сайт.' },
-      { pl: 'Powiązanie i protokół SSL: Adres IP, Port 21, Bez protokołu SSL', ru: 'Без сертификата — «Bez SSL».' },
+      { pl: 'Ustawienia powiązań i protokołu SSL: Adres IP, Port 21, Bez protokołu SSL', ru: 'Без сертификата — «Bez SSL».' },
       { pl: 'Uwierzytelnianie: Anonimowe + Podstawowe; Autoryzacja: Użytkownicy anonimowi – Odczyt', ru: 'Первое правило создаётся в мастере.' },
-      { pl: 'Witryna → Reguły autoryzacji FTP → Dodaj regułę zezwalającą → Administrator – Odczyt, Zapis', ru: 'Второе правило — уже после мастера.' },
+      { pl: 'Witryna → Reguły autoryzacji FTP → Dodaj regułę Zezwalaj… → Administrator – Odczyt, Zapis', ru: 'Второе правило — уже после мастера.' },
       { pl: 'Test ze stacji: ftp://adres_serwera w Eksploratorze', ru: 'Проверка входа.' },
     ],
     questions: [
