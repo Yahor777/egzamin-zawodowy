@@ -38,7 +38,10 @@ import { clock, longDate, trayState, type PcNetwork } from './model'
 import { SettingsApp } from './settings'
 import { deskLook, FolderOptions, MouseCpl, OptionalFeatures, wallpaperStyle } from './apps-prefs'
 import { zonedNow } from './prefs'
-import { Devmgmt, Dxdiag, Msinfo32, Taskmgr } from './apps-hw'
+import { Dxdiag, Msinfo32, Taskmgr } from './apps-hw'
+import { DevmgmtApp } from './apps-devmgr'
+import { EventViewerApp } from './apps-eventvwr'
+import { MiCompMgmt, MiDevMgr, MiDirBook, MiEventVwr, MiGears, MiDisk, MiGpmc } from './icons-mmc'
 import { Notepad } from './apps-notepad'
 import { DiskMgmt } from './apps-disk'
 import { ServicesApp } from './apps-svc'
@@ -122,7 +125,7 @@ const APPS: Record<string, AppDef> = {
   sysdm: { title: () => 'Właściwości systemu', icon: () => <IcSystem size={16} />, size: [430, 500], dialog: true, single: true, render: (p) => <Sysdm {...p} /> },
   sysname: { title: () => 'Zmiany nazwy/domeny komputera', icon: () => <IcSystem size={16} />, size: [380, 470], dialog: true, single: true, render: (p) => <SysName {...p} /> },
   lusrmgr: { title: () => 'lusrmgr — [Użytkownicy i grupy lokalne (Lokalny)]', icon: () => <IcUsers size={16} />, size: [860, 480], single: true, render: (p) => <LocalUsers {...p} /> },
-  compmgmt: { title: () => 'Zarządzanie komputerem', icon: () => <IcMgmt size={16} />, size: [940, 520], single: true, render: (p) => <LocalUsers {...p} full /> },
+  compmgmt: { title: () => 'Zarządzanie komputerem', icon: () => <MiCompMgmt />, size: [940, 520], single: true, render: (p) => <LocalUsers {...p} full /> },
   newuser: { title: () => 'Nowy użytkownik', icon: () => <IcUser size={16} />, size: [420, 500], dialog: true, single: true, render: (p) => <NewUser {...p} /> },
   userprops: { title: (a) => `Właściwości: ${a}`, icon: () => <IcUser size={16} />, size: [430, 500], dialog: true, single: 'arg', render: (p) => <UserProps {...p} /> },
   groupprops: { title: (a) => `Właściwości: ${a}`, icon: () => <IcUsers size={16} />, size: [430, 470], dialog: true, single: 'arg', render: (p) => <GroupProps {...p} /> },
@@ -131,23 +134,24 @@ const APPS: Record<string, AppDef> = {
   explorer: { title: (a) => EXPLORER_TITLES[a ?? 'thispc'] ?? (a && isPathArg(a) ? folderTitle(a) : 'Eksplorator plików'), icon: (a) => (a === 'recycle' ? <IcBin size={16} /> : a === 'tools' ? <IcTools size={16} /> : <IcFolder size={16} />), size: [780, 480], render: (p) => <Explorer {...p} /> },
   msinfo32: { title: () => 'Informacje o systemie', icon: () => <IcSystem size={16} />, size: [860, 520], single: true, render: () => <Msinfo32 /> },
   dxdiag: { title: () => 'Narzędzie diagnostyczne DirectX', icon: () => <IcTools size={16} />, size: [640, 540], dialog: true, single: true, render: (p) => <Dxdiag {...p} /> },
-  diskmgmt: { title: () => 'Zarządzanie dyskami', icon: () => <IcMgmt size={16} />, size: [900, 560], single: true, render: (p) => <DiskMgmt {...p} /> },
-  services: { title: () => 'Usługi', icon: () => <IcMgmt size={16} />, size: [940, 560], single: true, render: (p) => <ServicesApp {...p} /> },
-  devmgmt: { title: () => 'Menedżer urządzeń', icon: () => <IcMgmt size={16} />, size: [560, 520], single: true, render: () => <Devmgmt /> },
+  diskmgmt: { title: () => 'Zarządzanie dyskami', icon: () => <MiDisk />, size: [900, 560], single: true, render: (p) => <DiskMgmt {...p} /> },
+  services: { title: () => 'Usługi', icon: () => <MiGears />, size: [940, 560], single: true, render: (p) => <ServicesApp {...p} /> },
+  devmgmt: { title: () => 'Menedżer urządzeń', icon: () => <MiDevMgr />, size: [560, 520], single: true, render: (p) => <DevmgmtApp {...p} /> },
+  eventvwr: { title: () => 'Podgląd zdarzeń', icon: () => <MiEventVwr />, size: [980, 580], single: true, render: (p) => <EventViewerApp {...p} /> },
   taskmgr: { title: () => 'Menedżer zadań', icon: () => <IcSystem size={16} />, size: [820, 540], single: true, render: () => <Taskmgr /> },
   notepad: { title: (a) => `${a ? (a.split('\\').pop() ?? a) : 'Bez tytułu'} — Notatnik`, icon: () => <IcTools size={16} />, size: [640, 460], render: (p) => <Notepad {...p} /> },
   srvmgr: { title: () => 'Menedżer serwera', icon: () => <IcSrvMgr size={16} />, size: [1000, 600], single: true, maxOpen: true, render: (p) => <ServerManager {...p} /> },
   srvroles: { title: () => 'Kreator dodawania ról i funkcji', icon: () => <IcSrvMgr size={16} />, size: [800, 560], dialog: true, single: true, render: (p) => <AddRoles {...p} /> },
   srvpromote: { title: () => 'Kreator konfiguracji usług domenowych Active Directory', icon: () => <IcSrvMgr size={16} />, size: [800, 560], dialog: true, single: true, render: (p) => <Promote {...p} /> },
   srvdhcpcfg: { title: () => 'Kreator konfiguracji po instalacji usługi DHCP', icon: () => <IcMgmt size={16} />, size: [680, 460], dialog: true, single: true, render: (p) => <DhcpPostInstall {...p} /> },
-  aduc: { title: () => 'Użytkownicy i komputery usługi Active Directory', icon: () => <IcUsers size={16} />, size: [900, 520], single: true, render: (p) => <Aduc {...p} /> },
+  aduc: { title: () => 'Użytkownicy i komputery usługi Active Directory', icon: () => <MiDirBook />, size: [900, 520], single: true, render: (p) => <Aduc {...p} /> },
   dhcpmgmt: { title: () => 'DHCP', icon: () => <IcMgmt size={16} />, size: [900, 520], single: true, render: (p) => <DhcpConsole {...p} /> },
   dnsmgmt: { title: () => 'Menedżer DNS', icon: () => <IcMgmt size={16} />, size: [900, 520], single: true, render: (p) => <DnsManager {...p} /> },
   fsprops: { title: (a) => `Właściwości: ${folderTitle(a ?? '')}`, icon: () => <IcFolder size={16} />, size: [445, 590], dialog: true, single: 'arg', render: (p) => <FsProps {...p} /> },
   fsrm: { title: () => 'Menedżer zasobów serwera plików', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <Fsrm {...p} /> },
-  gpmc: { title: () => 'Zarządzanie zasadami grupy', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <Gpmc {...p} /> },
+  gpmc: { title: () => 'Zarządzanie zasadami grupy', icon: () => <MiGpmc />, size: [940, 540], single: true, render: (p) => <Gpmc {...p} /> },
   secpol: { title: (a) => (a === 'gpedit' ? 'Edytor lokalnych zasad grupy' : 'Zasady zabezpieczeń lokalnych'), icon: () => <IcShield size={16} />, size: [900, 520], single: 'arg', render: (p) => <SecPolApp {...p} /> },
-  gpedit: { title: () => 'Edytor zarządzania zasadami grupy', icon: () => <IcMgmt size={16} />, size: [900, 540], single: 'arg', render: (p) => <GpEditor {...p} /> },
+  gpedit: { title: () => 'Edytor zarządzania zasadami grupy', icon: () => <MiGpmc />, size: [900, 540], single: 'arg', render: (p) => <GpEditor {...p} /> },
   inetmgr: { title: () => 'Menedżer internetowych usług informacyjnych (IIS)', icon: () => <IcIisServer size={16} />, size: [940, 540], single: true, render: (p) => <IisManager {...p} /> },
   rras: { title: () => 'Routing i dostęp zdalny', icon: () => <IcMgmt size={16} />, size: [900, 520], single: true, render: (p) => <RrasConsole {...p} /> },
   printmgmt: { title: () => 'Zarządzanie drukowaniem', icon: () => <IcMgmt size={16} />, size: [940, 540], single: true, render: (p) => <PrintMgmt {...p} /> },
@@ -447,6 +451,7 @@ export function PcSim({ state, onChange, network, browser, powered = true, booti
         msinfo32: ['msinfo32'],
         dxdiag: ['dxdiag'],
         devmgmt: ['devmgmt'],
+        eventvwr: ['eventvwr'],
         diskmgmt: ['diskmgmt'],
         services: ['services'],
         taskmgr: ['taskmgr'],

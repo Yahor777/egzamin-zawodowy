@@ -10,7 +10,6 @@ import {
   IcChevron,
   IcCmd,
   IcControl,
-  IcDrive,
   IcFirewall,
   IcFolder,
   IcGroup,
@@ -23,13 +22,14 @@ import {
   IcSystem,
   IcTools,
   IcUser,
-  IcUsers,
 } from './icons'
 import { pwPolicyOf, pwProblem, PW_POLICY_MSG } from './secpol'
 import { addToGroup, addUser, deleteUser, ECHO_RULE, echoRuleOn, findGroup, findUser, fwProfiles, groupsOf, protoLabel, removeFromGroup, userGroups, validUserName, withFw, withGroups } from './model'
 import { hostnameError } from './settings'
 import { prefsOf, setPrefs } from './prefs'
-import { Devmgmt } from './apps-hw'
+import { DevTree } from './apps-devmgr'
+import { EV_TREE, fmtTime, useEventViewer } from './apps-eventvwr'
+import { MiBackup, MiClock, MiCompMgmt, MiDevMgr, MiDisk, MiFolder, MiGears, MiGroup, MiLocalUsers, MiPerf, MiServer, MiSharedFolder, MiStorage, MiSvcApps, MiSysTools, MiUser, MiWmi } from './icons-mmc'
 import { FsBrowser, isPathArg, normPath, ThisPcDrives, thisPcCount } from './apps-files'
 import { Ex10, useExHistory } from './ex10'
 import { IcNet16, IcQuickStar, IcThisPc16 } from './icons-ex10'
@@ -40,103 +40,9 @@ import { useServices } from './apps-svc'
 import { useSharedFolders } from './apps-shared'
 import { Buttons, Group, Tabs, useLongPress, useMsg, usePc, type MenuItem, type WinProps } from './ui'
 
-// ---------------- MMC shell ----------------
-interface Node {
-  id: string
-  label: string
-  icon?: ReactNode
-  depth: number
-}
-
-function TreeNode({ n, cur, onNode, menu }: { n: Node; cur: string; onNode: (id: string) => void; menu?: MenuItem[] }) {
-  const api = usePc()
-  const lp = useLongPress((x, y) => {
-    onNode(n.id)
-    if (menu?.length) api.menuAt(x, y, menu)
-  })
-  return (
-    <button role="treeitem" aria-selected={cur === n.id} className={`mmc-node ${cur === n.id ? 'on' : ''}`} style={{ paddingLeft: 6 + n.depth * 14, ['--d' as string]: n.depth }} onClick={() => onNode(n.id)} {...(menu?.length ? lp : {})}>
-      {n.icon}
-      <span>{n.label}</span>
-    </button>
-  )
-}
-
-/** `nodeMenu`: right-click (long press on touch) menu of a node in the console tree */
-export function Mmc({ nodes, cur, onNode, children, actions, title, nodeMenu }: { nodes: Node[]; cur: string; onNode: (id: string) => void; children: ReactNode; actions: ReactNode; title: string; nodeMenu?: (id: string) => MenuItem[] }) {
-  const api = usePc()
-  return (
-    <div className={`mmc ${api.compact ? 'compact' : ''}`}>
-      <div className="mmc-menu">
-        {(['Plik', 'Akcja', 'Widok', 'Pomoc'] as const).map((m) => (
-          <button
-            key={m}
-            className="mmc-menu-btn"
-            onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect()
-              const items: MenuItem[] =
-                m === 'Plik'
-                  ? [{ label: 'Zamknij', onClick: () => {} }]
-                  : m === 'Akcja'
-                    ? [{ label: 'Odśwież', onClick: () => {} }, { label: 'Pomoc', disabled: true }]
-                    : m === 'Widok'
-                      ? [{ label: 'Dostosuj', disabled: true }, { label: 'Odśwież', onClick: () => {} }]
-                      : [{ label: `Pomoc — ${title}`, onClick: () => {} }, { sep: true }, { label: 'Informacje', onClick: () => {} }]
-              api.menuAt(r.left, r.bottom, items)
-            }}
-          >
-            {m}
-          </button>
-        ))}
-      </div>
-      <div className="mmc-tool">
-        <span className="mmc-tb">
-          <IcChevron dir="left" size={12} />
-        </span>
-        <span className="mmc-tb">
-          <IcChevron dir="right" size={12} />
-        </span>
-        <span className="mmc-tb-sep" />
-        <span className="mmc-tb">▦</span>
-        <span className="mmc-tb">?</span>
-      </div>
-      {api.compact ? (
-        <div className="mmc-chips" role="tablist" aria-label={title}>
-          {nodes
-            .filter((n) => n.depth > 0)
-            .map((n) => (
-              <button key={n.id} role="tab" aria-selected={cur === n.id} className={cur === n.id ? 'on' : ''} onClick={() => onNode(n.id)}>
-                {n.label}
-              </button>
-            ))}
-        </div>
-      ) : null}
-      <div className="mmc-body">
-        {!api.compact && (
-          <div className="mmc-tree" role="tree">
-            {nodes.map((n) => (
-              <TreeNode key={n.id} n={n} cur={cur} onNode={onNode} menu={nodeMenu?.(n.id)} />
-            ))}
-          </div>
-        )}
-        <div className="mmc-center">{children}</div>
-        {!api.compact && (
-          <div className="mmc-actions">
-            <div className="mmc-act-h">Akcje</div>
-            {actions}
-          </div>
-        )}
-      </div>
-      {api.compact && <div className="mmc-actbar">{actions}</div>}
-    </div>
-  )
-}
-
-export const Act = ({ children, onClick, disabled }: { children: ReactNode; onClick?: () => void; disabled?: boolean }) => (
-  <button className="mmc-act" onClick={onClick} disabled={disabled}>
-    {children}
-  </button>
-)
+// ---------------- MMC shell (mmc-frame.tsx) ----------------
+import { Act, ListView, Mmc, type Node } from './mmc-frame'
+export { Act, ListView, Mmc }
 
 // ---------------- firewall ----------------
 interface Rule {
@@ -957,6 +863,19 @@ const HIDDEN: [string, string, string][] = [
   ['WDAGUtilityAccount', '', 'Konto użytkownika zarządzane i używane przez system dla scenariuszy funkcji Application Guard w usłudze Windows Defender.'],
 ]
 
+const LUSR_DESC: Record<string, string> = {
+  Administratorzy: 'Administratorzy mają pełny i nieograniczony dostęp do komputera/domeny',
+  Użytkownicy: 'Użytkownicy nie mogą przypadkowo lub celowo wprowadzać zmian w całym systemie i mogą uruchamiać większość aplikacji',
+  Goście: 'Goście mają domyślnie te same prawa dostępu co członkowie grupy Użytkownicy, z wyjątkiem konta Gość, które ma dodatkowe ograniczenia',
+}
+const TASKS: [string, string, string, string, string][] = [
+  ['CreateExplorerShellUnelevatedTask', 'Gotowe', 'Gdy zadanie zostanie utworzone lub zmodyfikowane', '', '30.11.1999 00:00:00'],
+  ['GoogleUpdateTaskMachineCore', 'Wyłączone', 'Wiele wyzwalaczy zdefiniowanych', '', ''],
+  ['MicrosoftEdgeUpdateTaskMachineCore', 'Gotowe', 'Wiele wyzwalaczy zdefiniowanych', 'jutro 10:21:00', 'dzisiaj 08:01:11'],
+  ['MicrosoftEdgeUpdateTaskMachineUA', 'Gotowe', 'O 10:51 każdego dnia - Po wyzwoleniu powtarzaj co 1 godz. przez 1 dzień.', 'dzisiaj 10:51:00', 'dzisiaj 09:51:01'],
+  ['npcapwatchdog', 'Gotowe', 'Przy uruchamianiu systemu', '', 'dzisiaj 08:00:05'],
+]
+
 export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
   const api = usePc()
   const st = api.state
@@ -967,27 +886,45 @@ export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
   const sh = useSharedFolders(shNode)
   const dm = useDiskMgmt()
   const sv = useServices()
+  const ev = useEventViewer(node)
+  const server = isServer(st)
+  const dc = server && !!srv(st).domain
+  const rras = server && srv(st).roles.includes('RemoteAccess')
   const nodes: Node[] = full
     ? [
-        { id: 'root', label: 'Zarządzanie komputerem (lokalne)', icon: <IcMgmt size={16} />, depth: 0 },
-        { id: 'tools', label: 'Narzędzia systemowe', icon: <IcSystem size={14} />, depth: 1 },
-        { id: 'shared', label: 'Foldery udostępnione', icon: <IcFolder size={14} />, depth: 2 },
-        { id: 'sh:shares', label: 'Udziały', icon: <IcFolder size={14} />, depth: 3 },
-        { id: 'sh:sessions', label: 'Sesje', icon: <IcFolder size={14} />, depth: 3 },
-        { id: 'sh:files', label: 'Otwarte pliki', icon: <IcFolder size={14} />, depth: 3 },
-        { id: 'lusr', label: 'Użytkownicy i grupy lokalne', icon: <IcUsers size={14} />, depth: 2 },
-        { id: 'users', label: 'Użytkownicy', icon: <IcFolder size={14} />, depth: 3 },
-        { id: 'groups', label: 'Grupy', icon: <IcFolder size={14} />, depth: 3 },
-        { id: 'devmgmt', label: 'Menedżer urządzeń', icon: <IcSystem size={14} />, depth: 2 },
-        { id: 'storage', label: 'Magazyn', icon: <IcDrive size={14} />, depth: 1 },
-        { id: 'disk', label: 'Zarządzanie dyskami', icon: <IcDrive size={14} />, depth: 2 },
-        { id: 'svcapps', label: 'Usługi i aplikacje', icon: <IcControl size={14} />, depth: 1 },
-        { id: 'svc', label: 'Usługi', icon: <IcControl size={14} />, depth: 2 },
+        { id: 'root', label: 'Zarządzanie komputerem (lokalne)', icon: <MiCompMgmt />, depth: 0 },
+        { id: 'tools', label: 'Narzędzia systemowe', icon: <MiSysTools />, depth: 1 },
+        { id: 'tasks', label: 'Harmonogram zadań', icon: <MiClock />, depth: 2, closed: true },
+        { id: 'tasklib', label: 'Biblioteka Harmonogramu zadań', icon: <MiFolder />, depth: 3, kids: true },
+        ...EV_TREE(2, false).map((n) => (n.id === 'ev' ? { ...n, closed: true } : n)),
+        { id: 'shared', label: 'Foldery udostępnione', icon: <MiSharedFolder />, depth: 2, closed: true },
+        { id: 'sh:shares', label: 'Udziały', icon: <MiSharedFolder />, depth: 3 },
+        { id: 'sh:sessions', label: 'Sesje', icon: <MiFolder />, depth: 3 },
+        { id: 'sh:files', label: 'Otwarte pliki', icon: <MiFolder />, depth: 3 },
+        { id: 'lusr', label: 'Użytkownicy i grupy lokalne', icon: <MiLocalUsers />, depth: 2, closed: !dc ? undefined : true, kids: dc ? false : undefined },
+        ...(dc
+          ? []
+          : [
+              { id: 'users', label: 'Użytkownicy', icon: <MiFolder />, depth: 3 },
+              { id: 'groups', label: 'Grupy', icon: <MiFolder />, depth: 3 },
+            ]),
+        { id: 'perf', label: 'Wydajność', icon: <MiPerf />, depth: 2, closed: true },
+        { id: 'perf:mon', label: 'Narzędzia do monitorowania', icon: <MiFolder />, depth: 3 },
+        { id: 'perf:dcs', label: 'Zestawy modułów zbierających dane', icon: <MiFolder />, depth: 3, kids: true },
+        { id: 'perf:rep', label: 'Raporty', icon: <MiFolder />, depth: 3, kids: true },
+        { id: 'devmgmt', label: 'Menedżer urządzeń', icon: <MiDevMgr />, depth: 2 },
+        { id: 'storage', label: 'Magazyn', icon: <MiStorage />, depth: 1 },
+        ...(server ? [{ id: 'backup', label: 'Kopia zapasowa systemu Windows Server', icon: <MiBackup />, depth: 2 }] : []),
+        { id: 'disk', label: 'Zarządzanie dyskami', icon: <MiDisk />, depth: 2 },
+        { id: 'svcapps', label: 'Usługi i aplikacje', icon: <MiSvcApps />, depth: 1 },
+        ...(rras ? [{ id: 'rras', label: 'Routing i dostęp zdalny', icon: <MiServer />, depth: 2 }] : []),
+        { id: 'svc', label: 'Usługi', icon: <MiGears />, depth: 2 },
+        { id: 'wmi', label: 'Kontrolka WMI', icon: <MiWmi />, depth: 2 },
       ]
     : [
-        { id: 'lusr', label: 'Użytkownicy i grupy lokalne (Lokalny)', icon: <IcUsers size={16} />, depth: 0 },
-        { id: 'users', label: 'Użytkownicy', icon: <IcFolder size={14} />, depth: 1 },
-        { id: 'groups', label: 'Grupy', icon: <IcFolder size={14} />, depth: 1 },
+        { id: 'lusr', label: 'Użytkownicy i grupy lokalne (Lokalny)', icon: <MiLocalUsers />, depth: 0 },
+        { id: 'users', label: 'Użytkownicy', icon: <MiFolder />, depth: 1 },
+        { id: 'groups', label: 'Grupy', icon: <MiFolder />, depth: 1 },
       ]
   const del = async (name: string) => {
     if (name === 'Administrator') return void show('Użytkownicy i grupy lokalne', 'Nie można usunąć wbudowanego konta Administrator.', 'error')
@@ -1002,18 +939,28 @@ export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
   const userMenu = (name: string): MenuItem[] => [
     { label: 'Ustaw hasło...', onClick: () => api.open('setpass', name) },
     { sep: true },
+    { label: 'Wszystkie zadania', sub: [{ label: 'Ustaw hasło...', onClick: () => api.open('setpass', name) }] },
+    { sep: true },
     { label: 'Usuń', onClick: () => void del(name) },
     { label: 'Zmień nazwę', disabled: true },
     { sep: true },
     { label: 'Właściwości', bold: true, onClick: () => api.open('userprops', name) },
+    { sep: true },
+    { label: 'Pomoc', onClick: () => {} },
   ]
   const groupMenu = (name: string): MenuItem[] => [
     { label: 'Dodaj do grupy...', onClick: () => api.open('groupprops', name) },
     { sep: true },
+    { label: 'Wszystkie zadania', sub: [{ label: 'Dodaj do grupy...', onClick: () => api.open('groupprops', name) }] },
+    { sep: true },
     { label: 'Usuń', disabled: !!groupsOf(st).find((g) => g.name === name && /administrat|użytkownicy$|goście/i.test(g.name)), onClick: () => api.update((s) => withGroups(s, groupsOf(s).filter((g) => g.name !== name))) },
+    { label: 'Zmień nazwę', disabled: true },
     { sep: true },
     { label: 'Właściwości', bold: true, onClick: () => api.open('groupprops', name) },
+    { sep: true },
+    { label: 'Pomoc', onClick: () => {} },
   ]
+  const label = nodes.find((n) => n.id === node)?.label ?? ''
   const actions = (
     <>
       {node === 'users' && (
@@ -1031,6 +978,8 @@ export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
       {(node.startsWith('sh:') || node === 'shared') && sh.actions}
       {node === 'disk' && dm.actions}
       {node === 'svc' && sv.actions}
+      {(node === 'ev' || node.startsWith('ev:')) && ev.actions}
+      {!['users', 'groups', 'disk', 'svc', 'shared'].includes(node) && !node.startsWith('sh:') && !node.startsWith('ev') && <div className="mmc-act-g">{label}</div>}
       {sel && node === 'users' && findUser(st, sel) && (
         <>
           <div className="mmc-act-g sel">{sel}</div>
@@ -1049,121 +998,172 @@ export function LocalUsers({ arg, full }: WinProps & { full?: boolean }) {
     </>
   )
   const go = (n: string) => {
-    setNode(n === 'lusr' ? 'users' : n)
+    setNode(n === 'lusr' && !dc ? 'users' : n)
     setSel(null)
   }
+  const kidsOf = (id: string) => {
+    const i = nodes.findIndex((n) => n.id === id)
+    const out: Node[] = []
+    for (let k = i + 1; k < nodes.length && nodes[k].depth > nodes[i].depth; k++) if (nodes[k].depth === nodes[i].depth + 1) out.push(nodes[k])
+    return out
+  }
+  const folder = (id: string, desc: (n: Node) => string = () => '') => (
+    <ListView cols={['Nazwa', 'Opis']} widths={[260, 360]} rows={kidsOf(id).map((n) => ({ key: n.id, icon: n.icon, cells: [n.label, desc(n)], menu: [] }))} sel={sel} onSel={setSel} onOpen={go} onBlankMenu={[]} />
+  )
+  const DESCS: Record<string, string> = {
+    tools: 'Narzędzia systemowe',
+    storage: 'Zarządzanie magazynem',
+    svcapps: 'Usługi i aplikacje',
+    tasks: 'Harmonogram zadań — planowanie zadań wykonywanych automatycznie',
+    ev: 'Wyświetla komunikaty monitorowania i rozwiązywania problemów',
+    shared: 'Wyświetla foldery udostępnione, sesje i otwarte pliki',
+    lusr: 'Zarządzanie użytkownikami i grupami lokalnymi',
+    perf: 'Monitor wydajności i zestawy modułów zbierających dane',
+    devmgmt: 'Menedżer urządzeń',
+    backup: 'Kopia zapasowa systemu Windows Server',
+    disk: 'Zarządzanie dyskami',
+    svc: 'Uruchamia, zatrzymuje i konfiguruje usługi systemu Windows.',
+    wmi: 'Konfiguruje i kontroluje usługę Instrumentacja zarządzania Windows (WMI).',
+    rras: 'Routing i dostęp zdalny',
+  }
   return (
-    <Mmc title="Użytkownicy i grupy lokalne" nodes={nodes} cur={node} onNode={go} actions={actions}>
+    <Mmc
+      title={full ? 'Zarządzanie komputerem' : 'Użytkownicy i grupy lokalne'}
+      nodes={nodes}
+      cur={node}
+      onNode={go}
+      actions={actions}
+      nodeMenu={(id) => [
+        ...(id === 'users' ? [{ label: 'Nowy użytkownik...', onClick: () => api.open('newuser') }, { sep: true }] : id === 'groups' ? [{ label: 'Nowa grupa...', onClick: () => api.open('newgroup') }, { sep: true }] : id === 'root' ? [{ label: 'Połącz z innym komputerem...', onClick: () => {} }, { sep: true }, { label: 'Wszystkie zadania', sub: [{ label: 'Połącz z innym komputerem...', onClick: () => {} }] }, { sep: true }] : []),
+        { label: 'Widok', sub: [{ label: 'Dostosuj...', onClick: () => {} }] },
+        { sep: true },
+        { label: 'Odśwież', onClick: () => {} },
+        { label: 'Eksportuj listę...', onClick: () => {} },
+        { sep: true },
+        ...(id === 'root' ? [{ label: 'Właściwości', onClick: () => api.open('sysdm') }, { sep: true }] : []),
+        { label: 'Pomoc', onClick: () => {} },
+      ]} onProps={sel && (node === 'users' || node === 'groups') ? () => api.open(node === 'users' ? 'userprops' : 'groupprops', sel) : undefined}>
       {node === 'users' && (
         <ListView
           cols={['Nazwa', 'Pełna nazwa', 'Opis']}
+          widths={[150, 170, 380]}
           rows={[
-            ...st.users.map((u) => ({ key: u.name, icon: <IcUser size={16} />, cells: [u.name, u.fullName ?? '', u.description ?? (u.name === 'Administrator' ? 'Wbudowane konto do administrowania komputerem/domeną' : '')], off: u.disabled, menu: userMenu(u.name) })),
-            ...HIDDEN.map(([n, f, d]) => ({ key: n, icon: <IcUser size={16} />, cells: [n, f, d], off: true, menu: [] as MenuItem[] })),
+            ...st.users.map((u) => ({ key: u.name, icon: <MiUser />, cells: [u.name, u.fullName ?? '', u.description ?? (u.name === 'Administrator' ? 'Wbudowane konto do administrowania komputerem/domeną' : '')], off: u.disabled, menu: userMenu(u.name) })),
+            ...HIDDEN.map(([n, f, d]) => ({ key: n, icon: <MiUser />, cells: [n, f, d], off: true, menu: [] as MenuItem[] })),
           ].sort((a, b) => a.key.localeCompare(b.key, 'pl'))}
           sel={sel}
           onSel={setSel}
           onOpen={(k) => findUser(st, k) && api.open('userprops', k)}
-          onBlankMenu={[{ label: 'Nowy użytkownik...', onClick: () => api.open('newuser') }]}
+          onBlankMenu={[{ label: 'Nowy użytkownik...', onClick: () => api.open('newuser') }, { sep: true }, { label: 'Odśwież', onClick: () => {} }, { label: 'Eksportuj listę...', onClick: () => {} }, { sep: true }, { label: 'Widok', sub: [{ label: 'Szczegóły', onClick: () => {} }] }, { sep: true }, { label: 'Pomoc', onClick: () => {} }]}
         />
       )}
       {node === 'groups' && (
         <ListView
           cols={['Nazwa', 'Opis']}
+          widths={[230, 470]}
           rows={groupsOf(st)
-            .map((g) => ({ key: g.name, icon: <IcGroup size={16} />, cells: [g.name, g.description], menu: groupMenu(g.name) }))
+            .map((g) => ({ key: g.name, icon: <MiGroup />, cells: [g.name, g.description || LUSR_DESC[g.name] || ''], menu: groupMenu(g.name) }))
             .sort((a, b) => a.key.localeCompare(b.key, 'pl'))}
           sel={sel}
           onSel={setSel}
           onOpen={(k) => api.open('groupprops', k)}
-          onBlankMenu={[{ label: 'Nowa grupa...', onClick: () => api.open('newgroup') }]}
+          onBlankMenu={[{ label: 'Nowa grupa...', onClick: () => api.open('newgroup') }, { sep: true }, { label: 'Odśwież', onClick: () => {} }, { label: 'Eksportuj listę...', onClick: () => {} }, { sep: true }, { label: 'Pomoc', onClick: () => {} }]}
         />
       )}
-      {(node === 'root' || node === 'tools') && <p className="mmc-empty">Wybierz element w drzewie konsoli: Narzędzia systemowe › Użytkownicy i grupy lokalne.</p>}
+      {node === 'lusr' && dc && <p className="mmc-empty">Tej przystawki nie można używać na kontrolerze domeny. Konta domeny są zarządzane za pomocą przystawki Użytkownicy i komputery usługi Active Directory.</p>}
+      {(node === 'root' || node === 'tools' || node === 'storage' || node === 'svcapps' || node === 'perf:dcs' || node === 'perf:rep') && folder(node, (n) => DESCS[n.id] ?? '')}
+      {node === 'tasks' && (
+        <div className="mm-pane ts-over">
+          <div className="ev-h">
+            <b>Podsumowanie Harmonogramu zadań (Ostatnie odświeżenie: {fmtTime(Date.now()).slice(0, 16)})</b>
+          </div>
+          <div className="ev-sec">Przegląd Harmonogramu zadań</div>
+          <p>Za pomocą Harmonogramu zadań można tworzyć typowe zadania wykonywane automatycznie przez komputer o określonych godzinach i zarządzać nimi. Aby rozpocząć, kliknij polecenie w menu Akcja.</p>
+          <p>Zadania są przechowywane w folderach w Bibliotece Harmonogramu zadań. Aby wyświetlić lub wykonać operację na pojedynczym zadaniu, zaznacz zadanie w Bibliotece Harmonogramu zadań i kliknij polecenie w menu Akcja.</p>
+          <div className="ev-sec">Stan zadania</div>
+          <p>Stan zadań, które rozpoczęły się w następującym okresie: Ostatnie 24 godziny — Podsumowanie: 3 łącznie — 0 uruchomionych, 3 zakończonych pomyślnie, 0 zatrzymanych, 0 zakończonych niepowodzeniem</p>
+        </div>
+      )}
+      {node === 'tasklib' && (
+        <ListView cols={['Nazwa', 'Stan', 'Wyzwalacze', 'Następny czas uruchomienia', 'Ostatni czas uruchomienia']} widths={[240, 80, 300, 170, 170]} rows={TASKS.map((t) => ({ key: t[0], icon: <MiClock />, cells: t, menu: [{ label: 'Uruchom', onClick: () => {} }, { label: 'Zakończ', disabled: true }, { label: 'Wyłącz', onClick: () => {} }, { label: 'Eksportuj...', onClick: () => {} }, { label: 'Właściwości', bold: true, onClick: () => {} }, { label: 'Usuń', onClick: () => {} }] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={[]} />
+      )}
+      {(node === 'ev' || node.startsWith('ev:')) && ev.center}
+      {node === 'perf' && (
+        <div className="mm-pane ts-over">
+          <div className="ev-sec">Przegląd monitora wydajności</div>
+          <p>Za pomocą Monitora wydajności można sprawdzać wydajność systemu Windows w czasie rzeczywistym oraz w oparciu o pliki dziennika. Monitor wydajności przedstawia liczniki wydajności w postaci wykresów, a zestawy modułów zbierających dane rejestrują je w raportach.</p>
+          <div className="ev-sec">Podsumowanie systemu</div>
+          <table className="fw-table ev-sum">
+            <tbody>
+              {[
+                ['Pamięć', '% zajętych bajtów zadeklarowanych', '24,512'],
+                ['Pamięć', 'Dostępne MB', '2 941'],
+                ['Interfejs sieciowy', 'Bajty razem/s', '0,000'],
+                ['Dysk fizyczny', '% czasu bezczynności', '99,872'],
+                ['Informacje o procesorze', '% czasu procesora', '1,563'],
+              ].map((r) => (
+                <tr key={r[1]}>
+                  {r.map((c, k) => (
+                    <td key={k}>{c}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {node === 'perf:mon' && (
+        <div className="pm">
+          <div className="pm-graph" aria-label="Monitor wydajności">
+            <svg viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true">
+              {[20, 40, 60, 80, 100, 120].map((y) => (
+                <line key={y} x1="0" x2="400" y1={y} y2={y} stroke="#d9d9d9" strokeWidth="1" />
+              ))}
+              <polyline fill="none" stroke="#d13438" strokeWidth="1.5" points="0,130 20,126 40,131 60,118 80,129 100,124 120,132 140,100 160,127 180,125 200,130 220,121 240,128 260,129 280,110 300,128 320,131 340,126 360,129 380,123 400,128" />
+            </svg>
+          </div>
+          <table className="fw-table pm-legend">
+            <thead>
+              <tr>
+                <th>Pokaż</th>
+                <th>Kolor</th>
+                <th>Skala</th>
+                <th>Licznik</th>
+                <th>Wystąpienie</th>
+                <th>Nadrzędny</th>
+                <th>Obiekt</th>
+                <th>Komputer</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>✓</td>
+                <td>
+                  <i className="pm-sw" />
+                </td>
+                <td>1,0</td>
+                <td>% czasu procesora</td>
+                <td>_Total</td>
+                <td>---</td>
+                <td>Procesor</td>
+                <td>\\{st.hostname}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
       {(node.startsWith('sh:') || node === 'shared') && sh.center}
-      {node === 'devmgmt' && <Devmgmt />}
+      {node === 'devmgmt' && <DevTree />}
       {node === 'disk' && dm.center}
       {node === 'disk' && dm.dialogs}
       {node === 'svc' && sv.center}
       {node === 'svc' && sv.dialogs}
-      {(node === 'storage' || node === 'svcapps') && <p className="mmc-empty">{node === 'storage' ? 'Wybierz w drzewie konsoli: Magazyn › Zarządzanie dyskami.' : 'Wybierz w drzewie konsoli: Usługi i aplikacje › Usługi.'}</p>}
+      {node === 'backup' && <p className="mmc-empty">Kopia zapasowa systemu Windows Server nie jest zainstalowana na tym komputerze. Aby wykonać kopię zapasową tego komputera, zainstaluj funkcję Kopia zapasowa systemu Windows Server za pomocą Kreatora dodawania ról i funkcji w Menedżerze serwera.</p>}
+      {node === 'wmi' && <p className="mmc-empty">Kontrolka WMI — konfiguruje i kontroluje usługę Instrumentacja zarządzania Windows (WMI). Aby zmienić ustawienia, kliknij prawym przyciskiem myszy element Kontrolka WMI i wybierz polecenie Właściwości.</p>}
+      {node === 'rras' && <p className="mmc-empty">Routing i dostęp zdalny — użyj konsoli Routing i dostęp zdalny (rrasmgmt.msc), aby skonfigurować usługę.</p>}
       {msg}
       {sh.dialogs}
     </Mmc>
-  )
-}
-
-export function ListView({
-  cols,
-  rows,
-  sel,
-  onSel,
-  onOpen,
-  onBlankMenu,
-}: {
-  cols: string[]
-  rows: { key: string; icon: ReactNode; cells: string[]; off?: boolean; menu: MenuItem[] }[]
-  sel: string | null
-  onSel: (k: string) => void
-  onOpen: (k: string) => void
-  onBlankMenu: MenuItem[]
-}) {
-  const api = usePc()
-  const blank = useLongPress((x, y) => api.menuAt(x, y, onBlankMenu))
-  return (
-    <div className="lv" {...blank}>
-      <table className="fw-table">
-        <thead>
-          <tr>
-            {cols.map((c) => (
-              <th key={c}>{c}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <LvRow key={r.key} r={r} sel={sel === r.key} onSel={() => onSel(r.key)} onOpen={() => onOpen(r.key)} />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function LvRow({ r, sel, onSel, onOpen }: { r: { key: string; icon: ReactNode; cells: string[]; off?: boolean; menu: MenuItem[] }; sel: boolean; onSel: () => void; onOpen: () => void }) {
-  const api = usePc()
-  const lp = useLongPress((x, y) => {
-    onSel()
-    if (r.menu.length) api.menuAt(x, y, r.menu)
-  })
-  const [tap, setTap] = useState(0)
-  return (
-    <tr
-      className={`${sel ? 'sel' : ''} ${r.off ? 'off' : ''}`}
-      data-row={r.key}
-      onClick={() => {
-        onSel()
-        const now = Date.now()
-        if (api.compact && now - tap < 450) onOpen()
-        setTap(now)
-      }}
-      onDoubleClick={() => !api.compact && onOpen()}
-      {...lp}
-    >
-      {r.cells.map((c, i) => (
-        <td key={i}>
-          {i === 0 ? (
-            <span className="fw-name">
-              {r.icon}
-              {r.off && <span className="lv-down">↓</span>}
-              {c}
-            </span>
-          ) : (
-            c
-          )}
-        </td>
-      ))}
-    </tr>
   )
 }
 

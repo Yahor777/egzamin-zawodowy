@@ -1,0 +1,116 @@
+/* Podgląd zdarzeń, Harmonogram zadań, Wydajność */
+.ev {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.ev-h {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  background: linear-gradient(#f4f7fb, #dfe7f1);
+  border-bottom: 1px solid #b9c9dc;
+  white-space: nowrap;
+}
+.ev-h span {
+  margin-left: 10px;
+}
+.ev-list {
+  flex: 1 1 55%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ev-prev {
+  flex: 1 1 45%;
+  min-height: 0;
+  border-top: 4px solid #f0f0f0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.ev-prev-h {
+  flex: none;
+  padding: 2px 6px;
+  background: linear-gradient(#f4f7fb, #dfe7f1);
+  border-bottom: 1px solid #b9c9dc;
+  min-height: 20px;
+}
+.ev-body {
+  padding: 4px 6px;
+}
+.ev-page {
+  border: 1px solid #d9d9d9;
+  padding: 6px;
+  background: #fff;
+}
+.ev-msg {
+  width: 100%;
+  height: 64px !important;
+  white-space: pre-wrap;
+  background: #fff !important;
+}
+.ev-grid {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 120px minmax(0, 1fr);
+  gap: 3px 8px;
+  margin-top: 8px;
+}
+.ev-xml {
+  margin: 0;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.ev-over,
+.ts-over {
+  overflow: auto;
+  height: 100%;
+}
+.ev-sec {
+  font-weight: 700;
+  padding: 3px 6px;
+  margin: 8px 0 4px;
+  background: #e8eef6;
+  border-bottom: 1px solid #c5d3e3;
+}
+.ev-over p,
+.ts-over p {
+  margin: 4px 8px 8px;
+}
+.ev-sum {
+  margin: 0 6px;
+  width: calc(100% - 12px);
+}
+.pm {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.pm-graph {
+  flex: 1;
+  min-height: 120px;
+  margin: 6px;
+  border: 1px solid #a0a0a0;
+  background: #fff;
+}
+.pm-graph svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pm-legend {
+  flex: none;
+}
+.pm-sw {
+  display: inline-block;
+  width: 24px;
+  height: 3px;
+  background: #d13438;
+  vertical-align: middle;
+}
+.compact .ev-grid {
+  grid-template-columns: 110px minmax(0, 1fr);
+}

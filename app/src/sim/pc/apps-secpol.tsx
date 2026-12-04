@@ -4,7 +4,8 @@ import { useState } from 'react'
 import type { GpoVal, PcState } from '../net'
 import { Act, ListView, Mmc } from './apps-sys'
 import { polOf, type PolDef } from './gpo'
-import { IcFolder, IcMgmt, IcShield } from './icons'
+import { IcShield } from './icons'
+import { MiComputer, MiFolder, MiPolicyDoc as MiPolicyIc, MiSecPolicy, MiShieldDoc, MiUser } from './icons-mmc'
 import { BUILTIN_GROUPS, groupsOf } from './model'
 import { auditVal, boolVal, numVal, rightsOf, rightsVal, secValueText, textVal, unitText, unitWord } from './secdefs'
 import { effSec, fromDomain, localSec, secPolicies, setLocalSec } from './secpol'
@@ -328,7 +329,8 @@ export function SecTable({ node, scope, sel, onSel, onOpen }: { node: string; sc
   return (
     <ListView
       cols={[node === 'c.audit' || node === 'c.rights' || node === 'c.secopt' || node === 'c.pw' || node === 'c.lock' ? 'Zasada' : 'Nazwa', scope.mode === 'gpo' ? 'Ustawienie zasad' : 'Ustawienie zabezpieczeń']}
-      rows={pols.map((p) => ({ key: p.id, icon: <IcMgmt size={16} />, cells: [p.name, secCell(p, scope)], menu: [{ label: 'Właściwości', bold: true, onClick: () => onOpen(p.id) }, { sep: true }, { label: 'Pomoc', onClick: () => onOpen(p.id) }] }))}
+      widths={[360, 220]}
+      rows={pols.map((p) => ({ key: p.id, icon: <MiSecPolicy />, cells: [p.name, secCell(p, scope)], menu: [{ label: 'Właściwości', bold: true, onClick: () => onOpen(p.id) }, { sep: true }, { label: 'Pomoc', onClick: () => onOpen(p.id) }] }))}
       sel={sel}
       onSel={onSel}
       onOpen={onOpen}
@@ -391,7 +393,7 @@ export function SecPolApp({ arg }: WinProps) {
     locked: (id) => fromDomain(st, id),
     accounts: accountsOf(st),
   }
-  const nodes: Node[] = tree.map((t) => ({ id: t.id, label: t.label, icon: t.depth === 0 ? <IcShield size={16} /> : <IcFolder size={14} />, depth: t.depth }))
+  const nodes: Node[] = tree.map((t) => ({ id: t.id, label: t.label, icon: t.id === 'c.sec' ? <MiShieldDoc /> : t.id === 'root' ? <MiPolicyIc /> : t.id === 'c' ? <MiComputer /> : t.id === 'u' ? <MiUser /> : <MiFolder />, depth: t.depth }))
   const cur = tree.find((t) => t.id === node)
   const kids = (() => {
     const i = tree.findIndex((t) => t.id === node)
@@ -404,6 +406,8 @@ export function SecPolApp({ arg }: WinProps) {
   return (
     <Mmc
       title={gpedit ? 'Edytor lokalnych zasad grupy' : 'Zasady zabezpieczeń lokalnych'}
+      actionsPane={false}
+      onProps={selPol ? () => setDlg(selPol.id) : undefined}
       nodes={nodes}
       cur={node}
       onNode={(n) => {
@@ -430,7 +434,7 @@ export function SecPolApp({ arg }: WinProps) {
           </div>
         </div>
       ) : kids.length ? (
-        <ListView cols={['Nazwa']} rows={kids.map((k) => ({ key: k.id, icon: <IcFolder size={16} />, cells: [k.label], menu }))} sel={sel} onSel={setSel} onOpen={(k) => (setNode(k), setSel(null))} onBlankMenu={[]} />
+        <ListView cols={['Nazwa']} widths={[420]} rows={kids.map((k) => ({ key: k.id, icon: k.id === 'c.sec' ? <MiShieldDoc /> : <MiFolder />, cells: [k.label], menu }))} sel={sel} onSel={setSel} onOpen={(k) => (setNode(k), setSel(null))} onBlankMenu={[]} />
       ) : (
         <p className="mmc-empty">Nie ma żadnych elementów do pokazania w tym widoku.</p>
       )}

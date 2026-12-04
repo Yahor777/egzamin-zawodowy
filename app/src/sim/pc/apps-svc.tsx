@@ -4,9 +4,9 @@
 import { useState } from 'react'
 import type { PcState } from '../net'
 import { LOGON_LABEL, START_LABEL, START_ORDER, allSvcStates, dependents, findSvc, pauseSvc, setStartType, startSvc, stateLabel, stateText, stopSvc, svcState, type SvcOp, type SvcStart } from './services'
+import { MiGears } from './icons-mmc'
 import { Act, Mmc } from './apps-sys'
 import { SvModal } from './apps-server'
-import { IcControl } from './icons'
 import { Tabs, useLongPress, useMsg, usePc, type MenuItem, type WinProps } from './ui'
 
 const TITLE = 'Usługi'
@@ -94,6 +94,11 @@ export function useServices() {
 
   const center = (
     <div className={`svc ${tab}`}>
+      {!api.compact && (
+        <div className="ev-h svc-h">
+          <MiGears /> <b>Usługi (lokalne)</b>
+        </div>
+      )}
       {tab === 'ext' && !api.compact && (
         <div className="svc-ext">
           {cur ? (
@@ -190,7 +195,7 @@ function SvcRow({ name, on, onSel, onOpen, menu, cells }: { name: string; on: bo
     >
       {cells.map((c, k) => (
         <td key={k} className={`c${k}`}>
-          {k === 0 && <IcControl size={14} />} {c}
+          {k === 0 && <MiGears />} {c}
         </td>
       ))}
     </tr>
@@ -370,7 +375,7 @@ function Rec({ label, def }: { label: string; def: number }) {
 export function ServicesApp(_p: WinProps) {
   const sv = useServices()
   return (
-    <Mmc title={TITLE} nodes={[{ id: 'svc', label: 'Usługi (lokalne)', icon: <IcControl size={14} />, depth: 0 }]} cur="svc" onNode={() => {}} actions={sv.actions}>
+    <Mmc title={TITLE} nodes={[{ id: 'svc', label: 'Usługi (lokalne)', icon: <MiGears />, depth: 0 }]} cur="svc" onNode={() => {}} actions={sv.actions} actionsPane={false}>
       {sv.center}
       {sv.dialogs}
     </Mmc>

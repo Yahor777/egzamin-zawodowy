@@ -12,6 +12,8 @@ export interface MenuItem {
   bold?: boolean
   sep?: boolean
   icon?: ReactNode
+  /** submenu (Nowy ▸, Wszystkie zadania ▸) */
+  sub?: MenuItem[]
 }
 
 export interface PcApi {
@@ -267,6 +269,7 @@ export function useMsg(): [ReactNode, (title: string, text: string, icon?: MsgIc
 export function ContextMenu({ x, y, items, onClose, className = '' }: { x: number; y: number; items: MenuItem[]; onClose: () => void; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x, y })
+  const [sub, setSub] = useState<{ i: number; x: number; y: number } | null>(null)
   useEffect(() => {
     const el = ref.current
     const host = el?.parentElement
@@ -301,20 +304,77 @@ export function ContextMenu({ x, y, items, onClose, className = '' }: { x: numbe
             <button
               key={i}
               role="menuitem"
-              className={it.bold ? 'bold' : ''}
+              aria-haspopup={it.sub ? 'menu' : undefined}
+              aria-expanded={it.sub ? sub?.i === i : undefined}
+              className={`${it.bold ? 'bold' : ''} ${sub?.i === i ? 'open' : ''}`}
               disabled={it.disabled}
-              onClick={() => {
+              onPointerEnter={(e) => {
+                if (it.sub) {
+                  const b = e.currentTarget
+                  setSub({ i, x: pos.x + b.offsetLeft + b.offsetWidth - 2, y: pos.y + b.offsetTop - 3 })
+                } else setSub(null)
+              }}
+              onClick={(e) => {
+                if (it.sub) {
+                  const b = e.currentTarget
+                  setSub({ i, x: pos.x + b.offsetLeft + b.offsetWidth - 2, y: pos.y + b.offsetTop - 3 })
+                  return
+                }
                 onClose()
                 it.onClick?.()
               }}
             >
               <span className="w-menu-ic">{it.icon}</span>
               {it.label}
+              {it.sub && (
+                <span className="w-sub-ar" aria-hidden="true">
+                  <svg width="8" height="8" viewBox="0 0 8 8">
+                    <path d="M2 0v8l4-4z" fill="currentColor" />
+                  </svg>
+                </span>
+              )}
             </button>
           ),
         )}
       </div>
+      {sub && items[sub.i]?.sub && <SubMenu x={sub.x} y={sub.y} items={items[sub.i].sub!} onClose={onClose} />}
     </>
+  )
+}
+
+function SubMenu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState({ x, y })
+  useEffect(() => {
+    const el = ref.current
+    const host = el?.parentElement
+    if (!el || !host) return
+    const W = host.offsetWidth
+    const H = host.offsetHeight
+    setPos({ x: x + el.offsetWidth > W - 4 ? Math.max(4, x - el.offsetWidth - 180) : x, y: Math.max(4, Math.min(y, H - el.offsetHeight - 4)) })
+  }, [x, y])
+  return (
+    <div ref={ref} className="w-menu w-submenu" style={{ left: pos.x, top: pos.y }} role="menu">
+      {items.map((it, i) =>
+        it.sep ? (
+          <div key={i} className="w-menu-sep" />
+        ) : (
+          <button
+            key={i}
+            role="menuitem"
+            className={it.bold ? 'bold' : ''}
+            disabled={it.disabled}
+            onClick={() => {
+              onClose()
+              it.onClick?.()
+            }}
+          >
+            <span className="w-menu-ic">{it.icon}</span>
+            {it.label}
+          </button>
+        ),
+      )}
+    </div>
   )
 }
 
