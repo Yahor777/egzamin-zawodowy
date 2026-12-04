@@ -16,7 +16,7 @@ import { cDrive } from './hwcmd'
 import { localDrives, usedLetters } from './disk'
 import { plNum } from '../hw'
 import { IcChevron, IcDrive, IcFolder, IcGroup, IcPc, IcSearch, IcUser } from './icons'
-import { Act, ListView, Mmc } from './apps-sys'
+import { ListView, Mmc } from './apps-sys'
 import { useNoteSmb } from './apps-shared'
 import { isServer, srv } from './server'
 import { Btn, Chk, OkCancel, Radio, Sel, SvModal, TabbedBody, type Node } from './sv-common'
@@ -1120,6 +1120,10 @@ const QUOTA_HARD = 'Przydział sztywny: nie zezwalaj użytkownikom na przekracza
 const QUOTA_SOFT = 'Przydział elastyczny: zezwalaj użytkownikom na przekraczanie limitu (używane do monitorowania)'
 const qType = (hard: boolean) => (hard ? 'Sztywny' : 'Elastyczny')
 
+// FSRM console: real tree/lists/menus (icons and dialog shell shared with the other Windows Server consoles)
+import { WsClassify, WsFileGroup, WsFsrmRoot, WsQuota, WsQuotaMgmt, WsReports, WsScreen, WsScreenMgmt, WsTasks, WsTemplate } from './icons-ws'
+import { MMC_TAIL, subMenuItem, SvDlg, WsActionList } from './ws-ui'
+
 export function Fsrm(_p: WinProps) {
   const api = usePc()
   const st = api.state
@@ -1128,99 +1132,126 @@ export function Fsrm(_p: WinProps) {
   const [sel, setSel] = useState<string | null>(null)
   const [dlg, setDlg] = useState<FDlg | null>(null)
   const [msg, show] = useMsg()
+  const ic = (C: (p: { size?: number }) => ReactNode) => <C size={16} />
   const nodes: Node[] = [
-    { id: 'root', label: 'Menedżer zasobów serwera plików (Lokalny)', icon: <IcFolder size={16} />, depth: 0 },
-    { id: 'quota', label: 'Zarządzanie przydziałami', icon: <IcFolder size={14} />, depth: 1 },
-    { id: 'q', label: 'Przydziały', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'qt', label: 'Szablony przydziałów', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'screen', label: 'Zarządzanie osłonami plików', icon: <IcFolder size={14} />, depth: 1 },
-    { id: 's', label: 'Osłony plików', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'se', label: 'Wyjątki osłon plików', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'st', label: 'Szablony osłon plików', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'sg', label: 'Grupy plików', icon: <IcFolder size={14} />, depth: 2 },
-    { id: 'rep', label: 'Zarządzanie raportami magazynowania', icon: <IcFolder size={14} />, depth: 1 },
-    { id: 'cls', label: 'Zarządzanie klasyfikacją', icon: <IcFolder size={14} />, depth: 1 },
-    { id: 'tasks', label: 'Zadania zarządzania plikami', icon: <IcFolder size={14} />, depth: 1 },
+    { id: 'root', label: 'Menedżer zasobów serwera plików (Lokalny)', icon: ic(WsFsrmRoot), depth: 0 },
+    { id: 'quota', label: 'Zarządzanie przydziałami', icon: ic(WsQuotaMgmt), depth: 1 },
+    { id: 'q', label: 'Przydziały', icon: ic(WsQuota), depth: 2 },
+    { id: 'qt', label: 'Szablony przydziałów', icon: ic(WsTemplate), depth: 2 },
+    { id: 'screen', label: 'Zarządzanie osłonami plików', icon: ic(WsScreenMgmt), depth: 1 },
+    { id: 's', label: 'Osłony plików', icon: ic(WsScreen), depth: 2 },
+    { id: 'se', label: 'Wyjątki osłon plików', icon: ic(WsScreen), depth: 2 },
+    { id: 'st', label: 'Szablony osłon plików', icon: ic(WsTemplate), depth: 2 },
+    { id: 'sg', label: 'Grupy plików', icon: ic(WsFileGroup), depth: 2 },
+    { id: 'rep', label: 'Zarządzanie raportami magazynowania', icon: ic(WsReports), depth: 1 },
+    { id: 'cls', label: 'Zarządzanie klasyfikacją', icon: ic(WsClassify), depth: 1 },
+    { id: 'clsp', label: 'Właściwości klasyfikacji', icon: ic(WsClassify), depth: 2 },
+    { id: 'clsr', label: 'Reguły klasyfikacji', icon: ic(WsClassify), depth: 2 },
+    { id: 'tasks', label: 'Zadania zarządzania plikami', icon: ic(WsTasks), depth: 1 },
   ]
   const go = (n: string) => (setNode(n), setSel(null))
   const quotas = quotaInstances(st)
+  const FT = 'Menedżer zasobów serwera plików'
   const delQuota = async (path: string) => {
-    if ((await show('Menedżer zasobów serwera plików', `Czy na pewno chcesz usunąć przydział dla ścieżki „${path}”?`, 'warn', ['Tak', 'Nie'])) === 'Tak') api.update((s) => setFsrm(s, (x) => ({ ...x, quotas: x.quotas.filter((q) => low(q.path) !== low(path)), auto: x.auto.filter((q) => low(q.path) !== low(path)) })))
+    if ((await show(FT, `Czy na pewno chcesz usunąć przydział dla ścieżki „${path}”?`, 'warn', ['Tak', 'Nie'])) === 'Tak') api.update((s) => setFsrm(s, (x) => ({ ...x, quotas: x.quotas.filter((q) => low(q.path) !== low(path)), auto: x.auto.filter((q) => low(q.path) !== low(path)) })))
   }
   const delScreen = async (path: string) => {
-    if ((await show('Menedżer zasobów serwera plików', `Czy na pewno chcesz usunąć osłonę plików dla ścieżki „${path}”?`, 'warn', ['Tak', 'Nie'])) === 'Tak') api.update((s) => setFsrm(s, (x) => ({ ...x, screens: x.screens.filter((q) => low(q.path) !== low(path)) })))
+    if ((await show(FT, `Czy na pewno chcesz usunąć osłonę plików dla ścieżki „${path}”?`, 'warn', ['Tak', 'Nie'])) === 'Tak') api.update((s) => setFsrm(s, (x) => ({ ...x, screens: x.screens.filter((q) => low(q.path) !== low(path)) })))
   }
-  const qNode: MenuItem[] = [{ label: 'Utwórz przydział...', onClick: () => setDlg({ k: 'quota' }) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }]
-  const tNode: MenuItem[] = [{ label: 'Utwórz szablon przydziału...', onClick: () => setDlg({ k: 'tpl' }) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }]
-  const sNode: MenuItem[] = [{ label: 'Utwórz osłonę plików...', onClick: () => setDlg({ k: 'screen' }) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }]
+  const view = subMenuItem('Widok')
+  const tail: MenuItem[] = [{ sep: true }, view, { sep: true }, { label: 'Odśwież', onClick: () => {} }, { label: 'Eksportuj listę...', onClick: () => {} }, ...MMC_TAIL]
+  const qNode: MenuItem[] = [{ label: 'Utwórz przydział...', onClick: () => setDlg({ k: 'quota' }) }, ...tail]
+  const tNode: MenuItem[] = [{ label: 'Utwórz szablon przydziału...', onClick: () => setDlg({ k: 'tpl' }) }, ...tail]
+  const sNode: MenuItem[] = [{ label: 'Utwórz osłonę plików...', onClick: () => setDlg({ k: 'screen' }) }, ...tail]
+  const rootMenu: MenuItem[] = [{ label: 'Połącz z innym komputerem...', disabled: true }, { label: 'Konfiguruj opcje...', disabled: true }, ...tail]
   const nodeMenu = (id: string): MenuItem[] =>
-    id === 'q' || id === 'quota' ? qNode : id === 'qt' ? tNode : id === 's' || id === 'screen' ? sNode : id === 'se' ? [{ label: 'Utwórz wyjątek osłony plików...', disabled: true }] : id === 'st' ? [{ label: 'Utwórz szablon osłony plików...', disabled: true }] : id === 'sg' ? [{ label: 'Utwórz grupę plików...', disabled: true }] : []
+    id === 'q' || id === 'quota'
+      ? qNode
+      : id === 'qt'
+        ? tNode
+        : id === 's' || id === 'screen'
+          ? sNode
+          : id === 'root'
+            ? rootMenu
+            : id === 'se'
+              ? [{ label: 'Utwórz wyjątek osłony plików...', disabled: true }, ...tail]
+              : id === 'st'
+                ? [{ label: 'Utwórz szablon osłony plików...', disabled: true }, ...tail]
+                : id === 'sg'
+                  ? [{ label: 'Utwórz grupę plików...', disabled: true }, ...tail]
+                  : id === 'rep'
+                    ? [{ label: 'Zaplanuj nowe zadanie raportu...', disabled: true }, { label: 'Generuj raporty teraz...', disabled: true }, ...tail]
+                    : id === 'tasks'
+                      ? [{ label: 'Utwórz zadanie zarządzania plikami...', disabled: true }, ...tail]
+                      : tail
+  const qMenu = (path: string): MenuItem[] => [
+    { label: 'Edytuj właściwości przydziału...', onClick: () => setDlg({ k: 'quota', edit: path }) },
+    { label: 'Wyłącz przydział', disabled: true },
+    { label: 'Utwórz szablon z przydziału...', disabled: true },
+    { sep: true },
+    { label: 'Usuń', onClick: () => void delQuota(path) },
+    { sep: true },
+    { label: 'Odśwież', onClick: () => {} },
+    ...MMC_TAIL,
+  ]
+  const sMenu = (path: string): MenuItem[] => [{ label: 'Edytuj właściwości osłony plików...', disabled: true }, { label: 'Utwórz szablon z osłony plików...', disabled: true }, { sep: true }, { label: 'Usuń', onClick: () => void delScreen(path) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }, ...MMC_TAIL]
+  const selMenu: [string, MenuItem[]] | null = sel?.startsWith('q:') ? [sel.slice(2), qMenu(sel.slice(2))] : sel?.startsWith('s:') ? [sel.slice(2), sMenu(sel.slice(2))] : null
   const actions = (
     <>
-      {(node === 'q' || node === 'quota') && (
-        <>
-          <div className="mmc-act-g">Przydziały</div>
-          <Act onClick={() => setDlg({ k: 'quota' })}>Utwórz przydział...</Act>
-          <Act disabled>Odśwież</Act>
-          {sel?.startsWith('q:') && (
-            <>
-              <div className="mmc-act-g sel">{sel.slice(2)}</div>
-              <Act onClick={() => setDlg({ k: 'quota', edit: sel.slice(2) })}>Edytuj właściwości przydziału...</Act>
-              <Act onClick={() => void delQuota(sel.slice(2))}>Usuń</Act>
-            </>
-          )}
-        </>
-      )}
-      {node === 'qt' && (
-        <>
-          <div className="mmc-act-g">Szablony przydziałów</div>
-          <Act onClick={() => setDlg({ k: 'tpl' })}>Utwórz szablon przydziału...</Act>
-        </>
-      )}
-      {(node === 's' || node === 'screen') && (
-        <>
-          <div className="mmc-act-g">Osłony plików</div>
-          <Act onClick={() => setDlg({ k: 'screen' })}>Utwórz osłonę plików...</Act>
-          {sel?.startsWith('s:') && <Act onClick={() => void delScreen(sel.slice(2))}>Usuń</Act>}
-        </>
-      )}
+      <WsActionList title={nodes.find((n) => n.id === node)?.label ?? FT} items={nodeMenu(node)} />
+      {selMenu && <WsActionList sel title={selMenu[0]} items={selMenu[1]} />}
     </>
   )
-  const qMenu = (path: string): MenuItem[] => [{ label: 'Edytuj właściwości przydziału...', bold: true, onClick: () => setDlg({ k: 'quota', edit: path }) }, { label: 'Usuń', onClick: () => void delQuota(path) }]
+  const lv = (cols: string[], rows: Parameters<typeof ListView>[0]['rows'], blank: MenuItem[], onOpen: (k: string) => void = () => {}) => <ListView cols={cols} rows={rows} sel={sel} onSel={setSel} onOpen={onOpen} onBlankMenu={blank} />
+  const sub = (ids: string[]) => lv(['Nazwa', 'Opis'], nodes.filter((n) => ids.includes(n.id)).map((n) => ({ key: n.id, icon: n.icon, cells: [n.label, FSRM_DESC[n.id] ?? ''], menu: nodeMenu(n.id) })), nodeMenu(node), go)
   return (
-    <Mmc title="Menedżer zasobów serwera plików" nodes={nodes} cur={node} onNode={go} actions={actions} nodeMenu={nodeMenu}>
-      {(node === 'q' || node === 'quota') && (
-        <ListView
-          cols={['Ścieżka przydziału', '% użycia', 'Limit', 'Typ przydziału', 'Szablon źródłowy', 'Dopasuj szablon', 'Opis']}
-          rows={quotas.map((q) => ({ key: `q:${q.path}`, icon: <IcFolder size={16} />, cells: [q.path, `${Math.min(100, Math.round((100 * usedUnder(st, q.path)) / q.limit))}%`, fmtSize(q.limit), qType(q.hard), q.template ?? '', q.template ? 'Tak' : 'Nie', ''], menu: qMenu(q.path) }))}
-          sel={sel}
-          onSel={setSel}
-          onOpen={(k) => setDlg({ k: 'quota', edit: k.slice(2) })}
-          onBlankMenu={qNode}
-        />
+    <Mmc title={FT} nodes={nodes} cur={node} onNode={go} actions={actions} nodeMenu={nodeMenu}>
+      {node === 'root' && sub(['quota', 'screen', 'rep', 'cls', 'tasks'])}
+      {node === 'quota' && sub(['q', 'qt'])}
+      {node === 'screen' && sub(['s', 'se', 'st', 'sg'])}
+      {node === 'cls' && sub(['clsp', 'clsr'])}
+      {(node === 'q' || node === 's') && (
+        <div className="fsq-filter">
+          <span className="fsq-flink">Filtr:</span> Pokaż wszystko: elementów: {node === 'q' ? quotas.length : f.screens.length}
+        </div>
       )}
-      {node === 'qt' && (
-        <ListView cols={['Szablon przydziału', 'Limit', 'Typ przydziału', 'Opis']} rows={f.templates.map((t) => ({ key: `t:${t.name}`, icon: <IcFolder size={16} />, cells: [t.name, fmtSize(t.limit), qType(t.hard), ''], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={tNode} />
-      )}
-      {(node === 's' || node === 'screen') && (
-        <ListView
-          cols={['Ścieżka osłony plików', 'Typ osłaniania', 'Grupy plików', 'Szablon źródłowy']}
-          rows={f.screens.map((s) => ({ key: `s:${s.path}`, icon: <IcFolder size={16} />, cells: [s.path, s.active ? 'Aktywne' : 'Pasywne', s.groups.join(', '), s.template ?? ''], menu: [{ label: 'Usuń', onClick: () => void delScreen(s.path) }] }))}
-          sel={sel}
-          onSel={setSel}
-          onOpen={() => {}}
-          onBlankMenu={sNode}
-        />
-      )}
-      {node === 'st' && <ListView cols={['Szablon osłony plików', 'Typ osłaniania', 'Grupy plików']} rows={SCREEN_TEMPLATES.map((t) => ({ key: `st:${t.name}`, icon: <IcFolder size={16} />, cells: [t.name, t.active ? 'Aktywne' : 'Pasywne', t.groups.join(', ')], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={nodeMenu('st')} />}
-      {node === 'sg' && <ListView cols={['Grupa plików', 'Pliki do uwzględnienia', 'Pliki do wykluczenia']} rows={FILE_GROUPS.map((g) => ({ key: `g:${g.name}`, icon: <IcFolder size={16} />, cells: [g.name, g.ext.map((e) => `*.${e}`).join(', '), ''], menu: [] }))} sel={sel} onSel={setSel} onOpen={() => {}} onBlankMenu={nodeMenu('sg')} />}
-      {(node === 'root' || node === 'rep' || node === 'cls' || node === 'tasks' || node === 'se') && <p className="mmc-empty">{node === 'root' ? 'Wybierz węzeł w drzewie konsoli: Zarządzanie przydziałami lub Zarządzanie osłonami plików.' : 'Brak elementów do wyświetlenia w tym widoku.'}</p>}
+      {node === 'q' &&
+        lv(
+          ['Ścieżka przydziału', '% użycia', 'Limit', 'Typ przydziału', 'Szablon źródłowy', 'Dopasuj szablon', 'Opis'],
+          quotas.map((q) => ({ key: `q:${q.path}`, icon: ic(WsQuota), cells: [q.path, `${Math.min(100, Math.round((100 * usedUnder(st, q.path)) / q.limit))}%`, fmtSize(q.limit), qType(q.hard), q.template ?? '', q.template ? 'Tak' : 'Nie', ''], menu: qMenu(q.path) })),
+          qNode,
+          (k) => setDlg({ k: 'quota', edit: k.slice(2) }),
+        )}
+      {node === 'qt' && lv(['Szablon przydziału', 'Limit', 'Typ przydziału', 'Opis'], f.templates.map((t) => ({ key: `t:${t.name}`, icon: ic(WsTemplate), cells: [t.name, fmtSize(t.limit), qType(t.hard), ''], menu: [{ label: 'Edytuj właściwości szablonu...', disabled: true }, { label: 'Utwórz przydział z szablonu...', onClick: () => setDlg({ k: 'quota' }) }, ...MMC_TAIL] })), tNode)}
+      {node === 's' && lv(['Ścieżka osłony plików', 'Typ osłaniania plików', 'Grupy plików', 'Szablon źródłowy', 'Dopasuj szablon', 'Opis'], f.screens.map((s) => ({ key: `s:${s.path}`, icon: ic(WsScreen), cells: [s.path, s.active ? 'Aktywne' : 'Pasywne', s.groups.join(', '), s.template ?? '', s.template ? 'Tak' : 'Nie', ''], menu: sMenu(s.path) })), sNode)}
+      {node === 'se' && lv(['Ścieżka wyjątku', 'Dozwolone grupy plików', 'Opis'], [], nodeMenu('se'))}
+      {node === 'st' && lv(['Szablon osłony plików', 'Typ osłaniania plików', 'Grupy plików', 'Opis'], SCREEN_TEMPLATES.map((t) => ({ key: `st:${t.name}`, icon: ic(WsTemplate), cells: [t.name, t.active ? 'Aktywne' : 'Pasywne', t.groups.join(', '), ''], menu: [] })), nodeMenu('st'))}
+      {node === 'sg' && lv(['Grupa plików', 'Pliki do uwzględnienia', 'Pliki do wykluczenia'], FILE_GROUPS.map((g) => ({ key: `g:${g.name}`, icon: ic(WsFileGroup), cells: [g.name, g.ext.map((e) => `*.${e}`).join(', '), ''], menu: [] })), nodeMenu('sg'))}
+      {node === 'rep' && lv(['Zadanie raportu', 'Woluminy i foldery', 'Raporty', 'Harmonogram', 'Ostatnie uruchomienie', 'Stan ostatniego uruchomienia', 'Następne uruchomienie'], [], nodeMenu('rep'))}
+      {node === 'clsp' && lv(['Nazwa', 'Zakres', 'Użycie', 'Typ', 'Wartości możliwe'], [], nodeMenu('clsp'))}
+      {node === 'clsr' && lv(['Nazwa reguły', 'Zakres', 'Właściwość', 'Wartość', 'Klasyfikator', 'Opis'], [], nodeMenu('clsr'))}
+      {node === 'tasks' && lv(['Zadanie', 'Typ', 'Zakres', 'Harmonogram', 'Ostatnie uruchomienie', 'Stan ostatniego uruchomienia', 'Następne uruchomienie'], [], nodeMenu('tasks'))}
       {dlg?.k === 'quota' && <QuotaDlg edit={dlg.edit} onClose={() => setDlg(null)} />}
       {dlg?.k === 'screen' && <ScreenDlg onClose={() => setDlg(null)} />}
       {dlg?.k === 'tpl' && <TplDlg onClose={() => setDlg(null)} />}
       {msg}
     </Mmc>
   )
+}
+const FSRM_DESC: Record<string, string> = {
+  quota: 'Tworzenie przydziałów i szablonów przydziałów oraz zarządzanie nimi',
+  screen: 'Tworzenie osłon plików, szablonów osłon plików i grup plików oraz zarządzanie nimi',
+  rep: 'Planowanie raportów magazynowania i generowanie ich na żądanie',
+  cls: 'Definiowanie właściwości klasyfikacji i reguł klasyfikacji',
+  tasks: 'Tworzenie zadań zarządzania plikami i zarządzanie nimi',
+  q: 'Przydziały skonfigurowane na tym serwerze',
+  qt: 'Szablony, na podstawie których są tworzone przydziały',
+  s: 'Osłony plików skonfigurowane na tym serwerze',
+  se: 'Wyjątki od osłon plików',
+  st: 'Szablony, na podstawie których są tworzone osłony plików',
+  sg: 'Grupy plików używane przez osłony plików',
+  clsp: 'Właściwości używane do klasyfikowania plików',
+  clsr: 'Reguły automatycznego klasyfikowania plików',
 }
 
 function SizeInput({ n, unit, onN, onUnit }: { n: string; unit: string; onN: (v: string) => void; onUnit: (u: string) => void }) {
@@ -1283,7 +1314,7 @@ function QuotaCustom({ path, n, unit, hard, onClose, onOk }: { path: string; n: 
     setH(t.hard)
   }
   return (
-    <SvModal wide title={`Właściwości przydziału dla ${path || '…'}`} buttons={<OkCancel onOk={() => (onOk(vn, vu, vh), onClose())} onCancel={onClose} />}>
+    <SvDlg onClose={onClose} wide title={`Właściwości przydziału dla ${path || '…'}`} buttons={<OkCancel onOk={() => (onOk(vn, vu, vh), onClose())} onCancel={onClose} />}>
       <p>Kopiuj właściwości z szablonu przydziału (opcjonalnie):</p>
       <div className="sv-fillrow">
         <Sel value={copy} onChange={setCopy} options={tpls.map((x) => x.name)} />
@@ -1316,7 +1347,7 @@ function QuotaCustom({ path, n, unit, hard, onClose, onOk }: { path: string; n: 
       <Chk on={false} onChange={() => {}}>
         Wyłącz przydział
       </Chk>
-    </SvModal>
+    </SvDlg>
   )
 }
 
@@ -1333,7 +1364,7 @@ function SaveAsTpl({ onClose, onOk }: { onClose: () => void; onOk: (name: string
     onClose()
   }
   return (
-    <SvModal title="Zapisywanie właściwości niestandardowych jako szablonu" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
+    <SvDlg onClose={onClose} title="Zapisywanie właściwości niestandardowych jako szablonu" buttons={<OkCancel onOk={ok} onCancel={onClose} />}>
       <p>Jeśli planujesz tworzyć inne przydziały z właściwościami niestandardowymi tego przydziału, zaleca się zapisanie tych właściwości jako szablonu przydziału.</p>
       <p>Czy chcesz zapisać szablon przydziału?</p>
       <Radio name="sat" on={save} onChange={() => setSave(true)}>
@@ -1348,7 +1379,7 @@ function SaveAsTpl({ onClose, onOk }: { onClose: () => void; onOk: (name: string
         Zapisz nowy przydział niestandardowy bez tworzenia szablonu
       </Radio>
       {err && <p className="sv-err">{err}</p>}
-    </SvModal>
+    </SvDlg>
   )
 }
 
@@ -1401,9 +1432,9 @@ function QuotaDlg({ edit, onClose }: { edit?: string; onClose: () => void }) {
   const notes = useTpl ? (FSRM_TPL_NOTES[tpl] ?? []) : []
   return (
     <>
-      <SvModal wide title={edit ? `Właściwości przydziału dla ${edit}` : 'Tworzenie przydziału'} buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel={edit ? 'OK' : 'Utwórz'} />}>
-        <label className="w-field row sv-f">
-          Ścieżka przydziału:
+      <SvDlg onClose={onClose} width={500} title={edit ? `Właściwości przydziału dla ${edit}` : 'Tworzenie przydziału'} buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel={edit ? 'OK' : 'Utwórz'} />}>
+        <label className="w-field row sv-f fsq-path">
+          <span className="fsq-lbl">Ścieżka przydziału:</span>
           <span className="sv-fillrow">
             <input className="w-input" id="q-path" list="q-dirs" disabled={!!edit} value={path} onChange={(e) => setPath(e.target.value)} autoCapitalize="off" spellCheck={false} />
             <Btn disabled>Przeglądaj...</Btn>
@@ -1452,7 +1483,7 @@ function QuotaDlg({ edit, onClose }: { edit?: string; onClose: () => void }) {
           ))}
         </div>
         {err && <p className="sv-err">{err}</p>}
-      </SvModal>
+      </SvDlg>
       {custom && (
         <QuotaCustom
           path={path.trim() ? abs : ''}
@@ -1476,7 +1507,7 @@ function ScreenCustom({ path, active, groups, onClose, onOk }: { path: string; a
   const [a, setA] = useState(active)
   const [g, setG] = useState(groups)
   return (
-    <SvModal wide title={`Właściwości osłony plików dla ${path || '…'}`} buttons={<OkCancel onOk={() => (onOk(a, g), onClose())} onCancel={onClose} />}>
+    <SvDlg onClose={onClose} wide title={`Właściwości osłony plików dla ${path || '…'}`} buttons={<OkCancel onOk={() => (onOk(a, g), onClose())} onCancel={onClose} />}>
       <TabbedBody tabs={['Ustawienia', 'Wiadomość e-mail', 'Dziennik zdarzeń', 'Polecenie', 'Raport']}>
         {(ti) =>
           ti === 0 ? (
@@ -1509,7 +1540,7 @@ function ScreenCustom({ path, active, groups, onClose, onOk }: { path: string; a
           )
         }
       </TabbedBody>
-    </SvModal>
+    </SvDlg>
   )
 }
 
@@ -1534,9 +1565,9 @@ function ScreenDlg({ onClose }: { onClose: () => void }) {
   }
   return (
     <>
-      <SvModal wide title="Tworzenie osłony plików" buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel="Utwórz" />}>
-        <label className="w-field row sv-f">
-          Ścieżka osłony plików:
+      <SvDlg onClose={onClose} width={500} title="Tworzenie osłony plików" buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel="Utwórz" />}>
+        <label className="w-field row sv-f fsq-path">
+          <span className="fsq-lbl">Ścieżka osłony plików:</span>
           <span className="sv-fillrow">
             <input className="w-input" id="s-path" list="s-dirs" value={path} onChange={(e) => setPath(e.target.value)} autoCapitalize="off" spellCheck={false} />
             <Btn disabled>Przeglądaj...</Btn>
@@ -1568,7 +1599,7 @@ function ScreenDlg({ onClose }: { onClose: () => void }) {
           <p className="sv-ind">Grupy plików: {(useTpl ? t.groups : groups).join(', ') || 'brak'}</p>
         </div>
         {err && <p className="sv-err">{err}</p>}
-      </SvModal>
+      </SvDlg>
       {custom && (
         <ScreenCustom
           path={path.trim() ? abs : ''}
@@ -1601,7 +1632,7 @@ function TplDlg({ onClose }: { onClose: () => void }) {
     onClose()
   }
   return (
-    <SvModal wide title="Utwórz szablon przydziału" buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel="OK" />}>
+    <SvDlg onClose={onClose} wide title="Utwórz szablon przydziału" buttons={<OkCancel onOk={submit} onCancel={onClose} okLabel="OK" />}>
       <p>Kopiuj właściwości z szablonu przydziału (opcjonalnie):</p>
       <div className="sv-fillrow">
         <Sel value={fsrmOf(api.state).templates[0]?.name ?? ''} onChange={() => {}} options={fsrmOf(api.state).templates.map((x) => x.name)} />
@@ -1632,7 +1663,7 @@ function TplDlg({ onClose }: { onClose: () => void }) {
       </fieldset>
       <NotifTable />
       {err && <p className="sv-err">{err}</p>}
-    </SvModal>
+    </SvDlg>
   )
 }
 

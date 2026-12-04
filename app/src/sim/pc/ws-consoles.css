@@ -191,6 +191,16 @@
 .dnsw-wide { width: 100%; max-width: 380px; margin-bottom: 6px; }
 .dnsw-warn { display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 0 36px !important; }
 
+/* ---------- FSRM ---------- */
+.wsd .fsq-path { display: flex !important; flex-direction: column; align-items: stretch; gap: 3px; }
+.wsd .fsq-path { text-align: left; justify-content: flex-start; width: 100%; }
+.wsd .fsq-path .sv-fillrow { display: flex; gap: 8px; width: 100%; }
+.wsd .fsq-path .w-input { flex: 1; }
+.wsd .fsq-lbl { align-self: flex-start; }
+
+.fsq-filter { flex: none; padding: 3px 8px; border-bottom: 1px solid #e5e5e5; font-size: 12px; background: #fff; }
+.fsq-flink { color: #0066cc; text-decoration: underline; margin-right: 4px; }
+
 /* ---------- Routing i dostęp zdalny ---------- */
 .rrw-if { height: 74px; margin-bottom: 8px; }
 .rrw-if.dis { color: #8a8a8a; background: #f4f4f4; }

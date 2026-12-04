@@ -290,6 +290,22 @@ export function WsMoreActions({ title, items, sel }: { title: string; items: Men
   )
 }
 
+/** the Akcje pane of consoles that list the actions themselves (FSRM): header + every menu item */
+export function WsActionList({ title, items, sel }: { title: string; items: MenuItem[]; sel?: boolean }) {
+  return (
+    <>
+      <div className={`mmc-act-g ${sel ? 'sel' : ''}`}>{title}</div>
+      {items
+        .filter((m) => !m.sep && m.label && !(m.disabled && !m.label.endsWith('›')))
+        .map((m) => (
+          <button key={m.label} className="mmc-act" disabled={m.disabled && !m.label!.endsWith('›')} onClick={m.onClick}>
+            {m.label}
+          </button>
+        ))}
+    </>
+  )
+}
+
 /** the information result pane of an empty MMC node (big blue (i), bold title, text) */
 export function WsInfoPane({ title, children }: { title: string; children: ReactNode }) {
   return (
