@@ -1,20 +1,26 @@
 // Windows Server 2022: konsola DHCP (dhcpmgmt.msc) — serwer, zakresy, pula adresów, dzierżawy, zastrzeżenia, opcje.
 // Every dialog changes ServerState.dhcp; the network (labs/ctx.ts windowsDhcpServers) reads only that state.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ipToInt, intToIp, networkOf, pcAddress, prefixToMask, sameSubnet, type DhcpScope, type DhcpServe } from '../net'
 import { leasesOf } from '../domain'
-import { Act, ListView, Mmc } from './apps-sys'
-import { NewScope } from './apps-server-mmc'
-import { IcFolder, IcMgmt, IcUser } from './icons'
-import { dhcpOf, fmtLease, scopeError, scopeId, srv, withSrv } from './server'
-import { Btn, Chk, Field, ListBox, OkCancel, Radio, SvModal, TabbedBody, type Node } from './sv-common'
-import { IpInput, useMsg, usePc, type MenuItem, type WinProps } from './ui'
+import { ListView, Mmc } from './apps-sys'
+import { DhcpScopeWizard } from './apps-server-dhcp-wiz'
+import {
+  WsDhcpRoot, WsExclRange, WsFilterAllow, WsFilterDeny, WsFilterFolder, WsFolder, WsFolderDown, WsLease, WsLeaseFolder, WsOptFolder, WsOption, WsPolicyFolder, WsPoolFolder, WsPoolRange, WsReservation, WsResFolder, WsServer, WsServerDown, WsServerOk,
+} from './icons-ws'
+import { dhcpOf, fmtLease, hasRole, scopeError, scopeId, srv, withSrv } from './server'
+import { Radio, type Node } from './sv-common'
+import { IpInput, Tabs, useMsg, usePc, type MenuItem, type WinProps } from './ui'
+import { MMC_TAIL, subMenuItem, WsDlg, WsInfoPane, WsListBox, WsMoreActions, WsRow, WsSpin } from './ws-ui'
 
 const srvIps = (st: { adapters: Parameters<typeof pcAddress>[0][] }) => st.adapters.map((a) => pcAddress(a)?.addr.ip).filter((x): x is string => !!x)
 type Res = DhcpScope['reservations'][number]
 type DDlg = { k: 'scope' } | { k: 'res'; id: string; edit?: string } | { k: 'excl'; id: string } | { k: 'opts'; id: string } | { k: 'props'; id: string } | { k: 'stats'; id: string } | { k: 'reconcile'; id: string }
 
-export const SERVE_LABEL: Record<DhcpServe, string> = { both: 'Oba', dhcp: 'Tylko DHCP', bootp: 'Tylko BOOTP' }
+/** "Obsługiwane typy" of a reservation (Nowe zastrzeżenie) */
+export const SERVE_LABEL: Record<DhcpServe, string> = { both: 'Oba', dhcp: 'DHCP', bootp: 'BOOTP' }
+/** "Przypisz adresy IP dynamicznie do klientów" (Właściwości zakresu → Zaawansowane) */
+const SCOPE_SERVE: Record<DhcpServe, string> = { dhcp: 'Tylko DHCP', bootp: 'Tylko BOOTP', both: 'Oba' }
 /** option codes the console shows, in the real naming of the Polish Windows Server */
 export const OPTS: { code: string; name: string; desc: string; kind: 'ip' | 'str' | 'none' }[] = [
   { code: '002', name: 'Przesunięcie czasu', desc: 'Przesunięcie UTC w sekundach', kind: 'none' },
@@ -29,6 +35,7 @@ export const OPTS: { code: string; name: string; desc: string; kind: 'ip' | 'str
   { code: '046', name: 'Typ węzła WINS/NBT', desc: '0x1 = węzeł B, 0x2 = węzeł P, 0x4 = węzeł M, 0x8 = węzeł H', kind: 'none' },
 ]
 const list = (s: string) => s.split(/[,;\s]+/).filter(Boolean)
+const macId = (m: string) => m.replace(/[-:]/g, '').toLowerCase()
 /** the number of addresses the scope hands out: the range minus exclusions */
 export function scopeSize(s: DhcpScope): number {
   const a = ipToInt(s.start) ?? 0
@@ -37,6 +44,17 @@ export function scopeSize(s: DhcpScope): number {
   for (let x = a; x <= b; x++) if (s.excl.some((e) => x >= (ipToInt(e.start) ?? 1) && x <= (ipToInt(e.end) ?? 0))) n--
   return n
 }
+const SUBS: [string, string, (p: { size?: number }) => ReactNode][] = [
+  ['pool', 'Pula adresów', WsPoolFolder],
+  ['lease', 'Dzierżawy adresów', WsLeaseFolder],
+  ['res', 'Zastrzeżenia', WsResFolder],
+  ['opt', 'Opcje zakresu', WsOptFolder],
+  ['pol', 'Zasady', WsPolicyFolder],
+]
+const ic = (C: (p: { size?: number }) => ReactNode) => <C size={16} />
+const fmtDate = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()} ${d.toLocaleTimeString('pl-PL')}`
+const POL_COLS = ['Nazwa zasady', 'Kolejność przetwarzania', 'Poziom', 'Stan', 'Opis']
+const OPT_COLS = ['Nazwa opcji', 'Dostawca', 'Wartość', 'Nazwa zasady']
 
 export function DhcpConsole(_p: WinProps) {
   const api = usePc()
@@ -50,250 +68,305 @@ export function DhcpConsole(_p: WinProps) {
   const [dlg, setDlg] = useState<DDlg | null>(null)
   const [msg, show] = useMsg()
   const setD = (f: (d: typeof dhcp) => typeof dhcp) => api.update((s) => withSrv(s, (x) => ({ ...x, dhcp: f(x.dhcp ?? { authorized: false, scopes: [] }) })))
+  const auth = dhcp.authorized
+  const Proto = auth ? WsServerOk : WsServerDown
   const nodes: Node[] = [
-    { id: 'root', label: 'DHCP', icon: <IcMgmt size={16} />, depth: 0 },
-    { id: 'srv', label: `${fqdn} ${dhcp.authorized ? '' : '[nie autoryzowany]'}`.trim(), icon: <IcMgmt size={14} />, depth: 1 },
-    { id: 'ipv4', label: 'IPv4', icon: <IcFolder size={14} />, depth: 2 },
+    { id: 'root', label: 'DHCP', icon: ic(WsDhcpRoot), depth: 0 },
+    { id: 'srv', label: fqdn, icon: ic(WsServer), depth: 1 },
+    { id: 'ipv4', label: 'IPv4', icon: ic(Proto), depth: 2 },
     ...dhcp.scopes.flatMap((s): Node[] => {
       const id = scopeId(s)
       return [
-        { id: `sc:${id}`, label: `Zakres [${id}] ${s.name}${s.active ? '' : ' (nieaktywny)'}`, icon: <IcFolder size={14} />, depth: 3 },
-        { id: `sc:${id}:pool`, label: 'Pula adresów', icon: <IcFolder size={14} />, depth: 4 },
-        { id: `sc:${id}:lease`, label: 'Dzierżawy adresów', icon: <IcFolder size={14} />, depth: 4 },
-        { id: `sc:${id}:res`, label: 'Zastrzeżenia', icon: <IcFolder size={14} />, depth: 4 },
-        { id: `sc:${id}:opt`, label: 'Opcje zakresu', icon: <IcFolder size={14} />, depth: 4 },
-        { id: `sc:${id}:pol`, label: 'Zasady', icon: <IcFolder size={14} />, depth: 4 },
+        { id: `sc:${id}`, label: `Zakres [${id}] ${s.name}`, icon: ic(s.active ? WsFolder : WsFolderDown), depth: 3 },
+        ...SUBS.flatMap(([k, l, I]): Node[] => [
+          { id: `sc:${id}:${k}`, label: l, icon: ic(I), depth: 4 },
+          ...(k === 'res' ? s.reservations.map((r) => ({ id: `sc:${id}:res:${r.ip}`, label: `[${r.ip}] ${r.name}`, icon: ic(WsReservation), depth: 5 })) : []),
+        ]),
       ]
     }),
-    { id: 'sopt', label: 'Opcje serwera', icon: <IcFolder size={14} />, depth: 3 },
-    { id: 'spol', label: 'Zasady', icon: <IcFolder size={14} />, depth: 3 },
-    { id: 'filt', label: 'Filtry', icon: <IcFolder size={14} />, depth: 3 },
-    { id: 'ipv6', label: 'IPv6', icon: <IcFolder size={14} />, depth: 2 },
+    { id: 'sopt', label: 'Opcje serwera', icon: ic(WsOptFolder), depth: 3 },
+    { id: 'spol', label: 'Zasady', icon: ic(WsPolicyFolder), depth: 3 },
+    { id: 'filt', label: 'Filtry', icon: ic(WsFilterFolder), depth: 3 },
+    { id: 'filt:allow', label: 'Zezwalaj', icon: ic(WsFilterAllow), depth: 4 },
+    { id: 'filt:deny', label: 'Odmów', icon: ic(WsFilterDeny), depth: 4 },
+    { id: 'ipv6', label: 'IPv6', icon: ic(Proto), depth: 2 },
+    { id: 'ipv6:sopt', label: 'Opcje serwera', icon: ic(WsOptFolder), depth: 3 },
   ]
-  const [, sid, sub] = node.startsWith('sc:') ? node.split(':') : [0, '', '']
+  const [, sid, sub, resIp] = node.startsWith('sc:') ? node.split(':') : [0, '', '', '']
   const scope = dhcp.scopes.find((s) => scopeId(s) === sid)
   // leases handed out to the clients on the bench (the console reads them from the network)
   const leases = api.network.bench ? srvIps(st).flatMap((ip) => leasesOf(api.network.bench!.model, ip)) : []
   const leasesIn = (s: DhcpScope) => leases.filter((l) => sameSubnet(l.ip, s.start, s.prefix))
   const patchScope = (id: string, f: (s: DhcpScope) => DhcpScope) => setD((d) => ({ ...d, scopes: d.scopes.map((s) => (scopeId(s) === id ? f(s) : s)) }))
+  const go = (n: string) => {
+    setNode(n)
+    setSel(null)
+  }
   const del = async (s: DhcpScope) => {
     if ((await show('DHCP', `Usunięcie zakresu spowoduje usunięcie wszystkich informacji o dzierżawach i zastrzeżeniach dla tego zakresu.\n\nCzy na pewno chcesz usunąć zakres [${scopeId(s)}] ${s.name}?`, 'warn', ['Tak', 'Nie'])) === 'Tak') {
       setD((d) => ({ ...d, scopes: d.scopes.filter((x) => scopeId(x) !== scopeId(s)) }))
-      setNode('ipv4')
+      go('ipv4')
     }
   }
   const toggle = async (s: DhcpScope) => {
     if (s.active && (await show('DHCP', `Dezaktywowanie zakresu spowoduje, że serwer DHCP przestanie wydzierżawiać adresy z tego zakresu. Czy na pewno chcesz dezaktywować zakres [${scopeId(s)}] ${s.name}?`, 'warn', ['Tak', 'Nie'])) !== 'Tak') return
     patchScope(scopeId(s), (x) => ({ ...x, active: !x.active }))
   }
-  const delRes = (id: string, ip: string) => patchScope(id, (x) => ({ ...x, reservations: x.reservations.filter((q) => q.ip !== ip) }))
+  const delRes = async (id: string, ip: string) => {
+    if ((await show('DHCP', `Czy na pewno chcesz usunąć zastrzeżenie ${ip}?`, 'warn', ['Tak', 'Nie'])) !== 'Tak') return
+    patchScope(id, (x) => ({ ...x, reservations: x.reservations.filter((q) => q.ip !== ip) }))
+    if (node.endsWith(`:res:${ip}`)) go(`sc:${id}:res`)
+  }
+  const delExcl = (id: string, i: number) => patchScope(id, (x) => ({ ...x, excl: x.excl.filter((_, k) => k !== i) }))
+  const refresh: MenuItem = { label: 'Odśwież', onClick: () => {} }
+  const exportList: MenuItem = { label: 'Eksportuj listę...', onClick: () => {} }
+  const view = subMenuItem('Widok')
   const scopeMenu = (s: DhcpScope): MenuItem[] => {
     const id = scopeId(s)
     return [
-      { label: 'Wyświetl statystyki...', onClick: () => setDlg({ k: 'stats', id }) },
-      { label: 'Zaawansowane...', disabled: true },
+      { label: 'Wyświetl statystykę...', onClick: () => setDlg({ k: 'stats', id }) },
+      { sep: true },
+      { label: 'Konfiguruj tryb failover...', disabled: true },
+      { label: 'Replikuj zakres trybu failover...', disabled: true },
+      { sep: true },
       { label: 'Uzgodnij...', onClick: () => setDlg({ k: 'reconcile', id }) },
       { label: s.active ? 'Dezaktywuj' : 'Aktywuj', onClick: () => void toggle(s) },
       { sep: true },
-      { label: 'Konfiguruj przełączanie awaryjne...', disabled: true },
-      { label: 'Replikuj zakresy przełączania awaryjnego...', disabled: true },
+      subMenuItem('Wszystkie zadania'),
+      { sep: true },
+      view,
       { sep: true },
       { label: 'Usuń', onClick: () => void del(s) },
-      { label: 'Odśwież', onClick: () => {} },
-      { label: 'Eksportuj listę...', disabled: true },
+      refresh,
+      exportList,
       { sep: true },
-      { label: 'Właściwości', bold: true, onClick: () => setDlg({ k: 'props', id }) },
+      { label: 'Właściwości', onClick: () => setDlg({ k: 'props', id }) },
+      ...MMC_TAIL,
     ]
   }
   const subMenu = (id: string, k: string): MenuItem[] =>
     k === 'pool'
-      ? [{ label: 'Nowy zakres wykluczeń...', onClick: () => setDlg({ k: 'excl', id }) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }]
+      ? [{ label: 'Nowy zakres wykluczeń...', onClick: () => setDlg({ k: 'excl', id }) }, { sep: true }, view, { sep: true }, refresh, exportList, ...MMC_TAIL]
       : k === 'res'
-        ? [{ label: 'Nowe zastrzeżenie...', onClick: () => setDlg({ k: 'res', id }) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }]
+        ? [{ label: 'Nowe zastrzeżenie...', onClick: () => setDlg({ k: 'res', id }) }, { sep: true }, view, { sep: true }, refresh, exportList, ...MMC_TAIL]
         : k === 'opt'
-          ? [{ label: 'Konfiguruj opcje...', onClick: () => setDlg({ k: 'opts', id }) }, { sep: true }, { label: 'Odśwież', onClick: () => {} }]
+          ? [{ label: 'Konfiguruj opcje...', onClick: () => setDlg({ k: 'opts', id }) }, { sep: true }, view, { sep: true }, refresh, exportList, ...MMC_TAIL]
           : k === 'lease'
-            ? [{ label: 'Odśwież', onClick: () => {} }]
-            : [{ label: 'Nowe zasady...', disabled: true }]
+            ? [view, { sep: true }, refresh, exportList, ...MMC_TAIL]
+            : [{ label: 'Nowe zasady...', disabled: true }, { sep: true }, view, { sep: true }, refresh, exportList, ...MMC_TAIL]
+  const toggleAuth = async () => {
+    if (auth && (await show('DHCP', `Czy na pewno chcesz usunąć autoryzację serwera ${fqdn} w usłudze Active Directory?\n\nNieautoryzowany serwer DHCP nie wydzierżawia adresów klientom.`, 'warn', ['Tak', 'Nie'])) !== 'Tak') return
+    setD((d) => ({ ...d, authorized: !d.authorized }))
+  }
   const srvMenu: MenuItem[] = [
-    { label: 'Dodaj/usuń powiązania...', disabled: true },
-    { label: 'Utwórz kopię zapasową...', disabled: true },
-    { label: 'Przywróć...', disabled: true },
-    { label: dhcp.authorized ? 'Dezautoryzuj' : 'Autoryzuj', onClick: () => setD((d) => ({ ...d, authorized: !d.authorized })) },
+    { label: 'Dodaj/Usuń powiązania...', disabled: true },
+    { label: auth ? 'Dezautoryzuj' : 'Autoryzuj', onClick: () => void toggleAuth() },
     { sep: true },
-    { label: 'Odśwież', onClick: () => {} },
-    { label: 'Właściwości', bold: true, disabled: true },
+    { label: 'Kopia zapasowa...', disabled: true },
+    { label: 'Przywróć...', disabled: true },
+    { sep: true },
+    subMenuItem('Wszystkie zadania'),
+    { sep: true },
+    view,
+    { sep: true },
+    { label: 'Usuń', disabled: true },
+    refresh,
+    exportList,
+    { sep: true },
+    { label: 'Właściwości', disabled: true },
+    ...MMC_TAIL,
+  ]
+  const ipv4Menu: MenuItem[] = [
+    { label: 'Wyświetl statystykę...', disabled: !dhcp.scopes.length, onClick: () => dhcp.scopes[0] && setDlg({ k: 'stats', id: scopeId(dhcp.scopes[0]) }) },
+    { label: 'Nowy zakres...', onClick: () => setDlg({ k: 'scope' }) },
+    ...(dhcp.scopes.length ? [{ label: 'Nowy superzakres...', disabled: true }] : []),
+    { label: 'Nowy zakres multiemisji...', disabled: true },
+    { sep: true },
+    { label: 'Konfiguruj tryb failover...', disabled: true },
+    { label: 'Replikuj zakresy trybu failover...', disabled: true },
+    { sep: true },
+    { label: 'Definiuj klasy użytkowników...', disabled: true },
+    { label: 'Definiuj klasy dostawców...', disabled: true },
+    { sep: true },
+    { label: 'Uzgodnij wszystkie zakresy...', disabled: !dhcp.scopes.length, onClick: () => dhcp.scopes[0] && setDlg({ k: 'reconcile', id: scopeId(dhcp.scopes[0]) }) },
+    { sep: true },
+    { label: 'Ustaw uprzednio zdefiniowane opcje...', disabled: true },
+    { sep: true },
+    refresh,
+    { sep: true },
+    { label: 'Właściwości', disabled: true },
+    ...MMC_TAIL,
+  ]
+  const resMenu = (id: string, r: Res): MenuItem[] => [
+    { label: 'Konfiguruj opcje...', disabled: true },
+    { sep: true },
+    view,
+    { sep: true },
+    { label: 'Usuń', onClick: () => void delRes(id, r.ip) },
+    refresh,
+    { sep: true },
+    { label: 'Właściwości', onClick: () => setDlg({ k: 'res', id, edit: r.ip }) },
+    ...MMC_TAIL,
   ]
   const nodeMenu = (id: string): MenuItem[] => {
     if (id === 'srv') return srvMenu
-    if (id === 'ipv4') return [{ label: 'Wyświetl statystyki...', disabled: true }, { label: 'Nowy zakres...', onClick: () => setDlg({ k: 'scope' }) }, { label: 'Nowy superzakres...', disabled: true }, { label: 'Nowy zakres multiemisji...', disabled: true }, { sep: true }, { label: 'Uzgodnij wszystkie zakresy...', disabled: !dhcp.scopes.length, onClick: () => dhcp.scopes[0] && setDlg({ k: 'reconcile', id: scopeId(dhcp.scopes[0]) }) }, { label: 'Odśwież', onClick: () => {} }]
-    const [, s, k] = id.startsWith('sc:') ? id.split(':') : []
+    if (id === 'ipv4') return ipv4Menu
+    if (id === 'root') return [{ label: 'Dodaj serwer...', disabled: true }, { sep: true }, view, { sep: true }, refresh, exportList, ...MMC_TAIL]
+    if (id === 'sopt' || id === 'ipv6:sopt') return [{ label: 'Konfiguruj opcje...', disabled: true }, { sep: true }, view, { sep: true }, refresh, exportList, ...MMC_TAIL]
+    if (id === 'spol' || id.startsWith('filt')) return [{ label: id === 'spol' ? 'Nowe zasady...' : 'Nowy filtr...', disabled: true }, { sep: true }, view, { sep: true }, refresh, exportList, ...MMC_TAIL]
+    if (id === 'ipv6') return [{ label: 'Nowy zakres...', disabled: true }, { sep: true }, refresh, { sep: true }, { label: 'Właściwości', disabled: true }, ...MMC_TAIL]
+    const [, s, k, ip] = id.startsWith('sc:') ? id.split(':') : []
     const sc = s ? dhcp.scopes.find((x) => scopeId(x) === s) : undefined
     if (!sc) return []
+    if (k === 'res' && ip) {
+      const r = sc.reservations.find((x) => x.ip === ip)
+      return r ? resMenu(s, r) : []
+    }
     return k ? subMenu(s, k) : scopeMenu(sc)
   }
+  const nodeLabel = (id: string) => nodes.find((n) => n.id === id)?.label ?? 'DHCP'
+  // Akcje: the node + the selected item, each with "Więcej akcji ›" (the same menu as the right click)
+  const selMenu = (): [string, MenuItem[]] | null => {
+    if (!sel) return null
+    if (node === 'srv' || node === 'ipv4' || node === 'filt' || (scope && !sub)) {
+      const n = scope && !sub ? `sc:${sid}:${sel}` : sel
+      return [nodeLabel(n), nodeMenu(n)]
+    }
+    if (scope && sub === 'res') {
+      const r = scope.reservations.find((x) => x.ip === sel)
+      return r ? [`[${r.ip}] ${r.name}`, resMenu(sid, r)] : null
+    }
+    if (scope && sub === 'pool' && sel.startsWith('e')) return [scope.excl[Number(sel.slice(1))]?.start ?? '', [{ label: 'Usuń', onClick: () => delExcl(sid, Number(sel.slice(1))) }, { sep: true }, refresh, ...MMC_TAIL]]
+    if (scope && sub === 'opt') return [sel, [{ label: 'Właściwości', onClick: () => setDlg({ k: 'opts', id: sid }) }, { label: 'Usuń', onClick: () => delOpt(sid, sel) }, ...MMC_TAIL]]
+    return null
+  }
+  const sm = selMenu()
   const actions = (
     <>
-      {node === 'srv' && (
-        <>
-          <div className="mmc-act-g">{fqdn}</div>
-          <Act onClick={() => setD((d) => ({ ...d, authorized: !d.authorized }))}>{dhcp.authorized ? 'Dezautoryzuj' : 'Autoryzuj'}</Act>
-        </>
-      )}
-      {(node === 'ipv4' || node === 'srv') && (
-        <>
-          <div className="mmc-act-g">IPv4</div>
-          <Act onClick={() => setDlg({ k: 'scope' })}>Nowy zakres...</Act>
-        </>
-      )}
-      {scope && sub === undefined && (
-        <>
-          <div className="mmc-act-g">{`Zakres [${sid}] ${scope.name}`}</div>
-          <Act onClick={() => setDlg({ k: 'stats', id: sid })}>Wyświetl statystyki...</Act>
-          <Act onClick={() => setDlg({ k: 'reconcile', id: sid })}>Uzgodnij...</Act>
-          <Act onClick={() => void toggle(scope)}>{scope.active ? 'Dezaktywuj' : 'Aktywuj'}</Act>
-          <Act onClick={() => void del(scope)}>Usuń</Act>
-          <Act onClick={() => setDlg({ k: 'props', id: sid })}>Właściwości</Act>
-        </>
-      )}
-      {scope && sub && sub !== 'lease' && sub !== 'pol' && (
-        <>
-          <div className="mmc-act-g">{{ pool: 'Pula adresów', res: 'Zastrzeżenia', opt: 'Opcje zakresu' }[sub]}</div>
-          {subMenu(sid, sub)
-            .filter((m) => m.label && m.label !== 'Odśwież')
-            .map((m) => (
-              <Act key={m.label} onClick={m.onClick}>
-                {m.label}
-              </Act>
-            ))}
-        </>
-      )}
-      {scope && sub === 'res' && sel && (
-        <>
-          <div className="mmc-act-g sel">{sel}</div>
-          <Act onClick={() => setDlg({ k: 'res', id: sid, edit: sel })}>Właściwości</Act>
-          <Act onClick={() => delRes(sid, sel)}>Usuń</Act>
-        </>
-      )}
-      {scope && sub === 'pool' && sel?.startsWith('e') && (
-        <>
-          <div className="mmc-act-g sel">Wykluczenie</div>
-          <Act onClick={() => patchScope(sid, (x) => ({ ...x, excl: x.excl.filter((_, i) => `e${i}` !== sel) }))}>Usuń</Act>
-        </>
-      )}
+      <WsMoreActions title={nodeLabel(node)} items={nodeMenu(node)} />
+      {sm && <WsMoreActions sel title={sm[0]} items={sm[1]} />}
     </>
   )
-  const optRows = (s: DhcpScope) => [
-    ...(s.router ? [{ key: '003', icon: <IcFolder size={16} />, cells: ['003 Router', 'Standardowy', list(s.router).join(', '), 'Brak'], menu: [] as MenuItem[] }] : []),
-    ...(s.dns ? [{ key: '006', icon: <IcFolder size={16} />, cells: ['006 Serwery DNS', 'Standardowy', list(s.dns).join(', '), 'Brak'], menu: [] as MenuItem[] }] : []),
-    ...(s.dnsDomain ? [{ key: '015', icon: <IcFolder size={16} />, cells: ['015 Nazwa domeny DNS', 'Standardowy', s.dnsDomain, 'Brak'], menu: [] as MenuItem[] }] : []),
-  ].map((r) => ({ ...r, menu: [{ label: 'Właściwości', bold: true, onClick: () => setDlg({ k: 'opts', id: scopeId(s) }) }, { label: 'Usuń', onClick: () => patchScope(scopeId(s), (x) => ({ ...x, ...(r.key === '003' ? { router: '' } : r.key === '006' ? { dns: '' } : { dnsDomain: '' }) })) }] }))
+  const delOpt = (id: string, code: string) => patchScope(id, (x) => ({ ...x, ...(code === '003' ? { router: '' } : code === '006' ? { dns: '' } : { dnsDomain: '' }) }))
+  const optRows = (s: DhcpScope) =>
+    [
+      ...(s.router ? [{ key: '003', icon: ic(WsOption), cells: ['003 Router', 'Standardowy', list(s.router).join(', '), 'Brak'] }] : []),
+      ...(s.dns ? [{ key: '006', icon: ic(WsOption), cells: ['006 Serwery DNS', 'Standardowy', list(s.dns).join(', '), 'Brak'] }] : []),
+      ...(s.dnsDomain ? [{ key: '015', icon: ic(WsOption), cells: ['015 Nazwa domeny DNS', 'Standardowy', s.dnsDomain, 'Brak'] }] : []),
+    ].map((r) => ({ ...r, menu: [{ label: 'Właściwości', bold: true, onClick: () => setDlg({ k: 'opts', id: scopeId(s) }) }, { label: 'Usuń', onClick: () => delOpt(scopeId(s), r.key) }, ...MMC_TAIL] as MenuItem[] }))
   const dScope = dlg && 'id' in dlg ? dhcp.scopes.find((s) => scopeId(s) === dlg.id) : undefined
-  return (
-    <Mmc
-      title="DHCP"
-      nodes={nodes}
-      cur={node}
-      onNode={(n) => {
-        setNode(n)
-        setSel(null)
-      }}
-      actions={actions}
-      nodeMenu={nodeMenu}
-    >
-      {node === 'root' && <ListView cols={['Nazwa', 'Stan']} rows={[{ key: 'srv', icon: <IcMgmt size={16} />, cells: [fqdn, dhcp.authorized ? 'Autoryzowany' : 'Nie autoryzowany'], menu: srvMenu }]} sel={sel} onSel={setSel} onOpen={() => setNode('srv')} onBlankMenu={[]} />}
-      {node === 'srv' && (
-        <ListView
-          cols={['Zawartość serwera DHCP', 'Stan']}
-          rows={[
-            { key: 'ipv4', icon: <IcFolder size={16} />, cells: ['IPv4', dhcp.authorized ? '** Działa **' : '** Nie autoryzowany **'], menu: nodeMenu('ipv4') },
-            { key: 'ipv6', icon: <IcFolder size={16} />, cells: ['IPv6', '** Działa **'], menu: [] },
-          ]}
-          sel={sel}
-          onSel={setSel}
-          onOpen={(k) => setNode(k)}
-          onBlankMenu={srvMenu}
-        />
-      )}
-      {node === 'ipv4' && (
-        <ListView
-          cols={['Zawartość serwera DHCP', 'Stan', 'Opis', 'Stan przełączania awaryjnego']}
-          rows={[
-            ...dhcp.scopes.map((s) => ({ key: `sc:${scopeId(s)}`, icon: <IcFolder size={16} />, cells: [`Zakres [${scopeId(s)}] ${s.name}`, s.active ? '** Aktywny **' : '** Nieaktywny **', s.desc, 'Niedostępne'], off: !s.active, menu: scopeMenu(s) })),
-            { key: 'sopt', icon: <IcFolder size={16} />, cells: ['Opcje serwera', '', '', ''], menu: [] },
-            { key: 'spol', icon: <IcFolder size={16} />, cells: ['Zasady', '', '', ''], menu: [] },
-            { key: 'filt', icon: <IcFolder size={16} />, cells: ['Filtry', '', '', ''], menu: [] },
-          ]}
-          sel={sel}
-          onSel={setSel}
-          onOpen={(k) => setNode(k)}
-          onBlankMenu={nodeMenu('ipv4')}
-        />
-      )}
-      {scope && !sub && (
-        <ListView
-          cols={['Zawartość zakresu']}
-          rows={[
-            ['pool', 'Pula adresów'],
-            ['lease', 'Dzierżawy adresów'],
-            ['res', 'Zastrzeżenia'],
-            ['opt', 'Opcje zakresu'],
-            ['pol', 'Zasady'],
-          ].map(([k, l]) => ({ key: k, icon: <IcFolder size={16} />, cells: [l], menu: subMenu(sid, k) }))}
-          sel={sel}
-          onSel={setSel}
-          onOpen={(k) => setNode(`sc:${sid}:${k}`)}
-          onBlankMenu={scopeMenu(scope)}
-        />
-      )}
-      {scope && sub === 'pool' && (
-        <ListView
-          cols={['Początkowy adres IP', 'Końcowy adres IP', 'Opis']}
-          rows={[
-            { key: 'r', icon: <IcFolder size={16} />, cells: [scope.start, scope.end, 'Zakres adresów dla dystrybucji'], menu: subMenu(sid, 'pool') },
-            ...scope.excl.map((e, i) => ({ key: `e${i}`, icon: <IcFolder size={16} />, cells: [e.start, e.end, 'Zakres adresów wykluczonych z dystrybucji'], menu: [{ label: 'Usuń', onClick: () => patchScope(sid, (x) => ({ ...x, excl: x.excl.filter((_, k) => k !== i) })) }] })),
-          ]}
-          sel={sel}
-          onSel={setSel}
-          onOpen={() => {}}
-          onBlankMenu={subMenu(sid, 'pool')}
-        />
-      )}
-      {scope && sub === 'lease' && (
-        <ListView
-          cols={['Adres IP klienta', 'Nazwa', 'Wygaśnięcie dzierżawy', 'Typ', 'Unikatowy identyfikator']}
-          rows={leasesIn(scope).map((l) => {
-            const r = scope.reservations.find((x) => x.mac.replace(/[-:]/g, '').toUpperCase() === l.mac.replace(/[-:]/g, '').toUpperCase())
-            return { key: l.ip, icon: <IcUser size={16} />, cells: [l.ip, l.name, r ? 'Zastrzeżenie (aktywne)' : scope.unlimited ? 'Nieograniczony' : new Date(Date.now() + scope.leaseMin * 60000).toLocaleString('pl-PL'), r ? SERVE_LABEL[r.type ?? 'both'] : 'DHCP', l.mac.replace(/[-:]/g, '').toLowerCase()], menu: [] }
-          })}
-          sel={sel}
-          onSel={setSel}
-          onOpen={() => {}}
-          onBlankMenu={subMenu(sid, 'lease')}
-        />
-      )}
-      {scope && sub === 'res' && (
-        <ListView
-          cols={['Zastrzeżenia', 'Identyfikator klienta', 'Opis']}
-          rows={scope.reservations.map((r) => ({ key: r.ip, icon: <IcUser size={16} />, cells: [`Zastrzeżenie [${r.ip}] ${r.name}`, r.mac.toLowerCase(), r.desc], menu: [{ label: 'Usuń', onClick: () => delRes(sid, r.ip) }, { sep: true }, { label: 'Właściwości', bold: true, onClick: () => setDlg({ k: 'res', id: sid, edit: r.ip }) }] }))}
-          sel={sel}
-          onSel={setSel}
-          onOpen={(k) => setDlg({ k: 'res', id: sid, edit: k })}
-          onBlankMenu={subMenu(sid, 'res')}
-        />
-      )}
-      {scope && sub === 'opt' && <ListView cols={['Nazwa opcji', 'Dostawca', 'Wartość', 'Nazwa zasady']} rows={optRows(scope)} sel={sel} onSel={setSel} onOpen={() => setDlg({ k: 'opts', id: sid })} onBlankMenu={subMenu(sid, 'opt')} />}
-      {scope && sub === 'pol' && <p className="mmc-empty">Brak zasad dla tego zakresu.</p>}
-      {(node === 'sopt' || node === 'ipv6' || node === 'spol' || node === 'filt') && <p className="mmc-empty">{node === 'ipv6' ? 'Brak zakresów IPv6.' : node === 'sopt' ? 'Brak skonfigurowanych opcji serwera.' : node === 'filt' ? 'Filtry: Zezwalaj, Odmów — brak wpisów.' : 'Brak zasad.'}</p>}
+  const lv = (cols: string[], rows: Parameters<typeof ListView>[0]['rows'], onOpen: (k: string) => void, blank: MenuItem[]) => <ListView cols={cols} rows={rows} sel={sel} onSel={setSel} onOpen={onOpen} onBlankMenu={blank} />
+  const myIp = srvIps(st)[0] ?? ''
+  const res = scope && resIp ? scope.reservations.find((r) => r.ip === resIp) : undefined
 
+  const pane = (() => {
+    if (node === 'root') return lv(['Nazwa', 'Stan'], [{ key: 'srv', icon: ic(WsServer), cells: [fqdn, auth ? 'Autoryzowany' : 'Nieautoryzowany'], menu: srvMenu }], () => go('srv'), [])
+    if (node === 'srv')
+      return lv(['Nazwa'], [{ key: 'ipv4', icon: ic(Proto), cells: ['IPv4'], menu: ipv4Menu }, { key: 'ipv6', icon: ic(Proto), cells: ['IPv6'], menu: nodeMenu('ipv6') }], go, srvMenu)
+    if (node === 'ipv4') {
+      if (!dhcp.scopes.length)
+        return (
+          <WsInfoPane title="Dodawanie zakresu">
+            <p>Zakres to zestaw adresów IP przyporządkowanych do komputerów żądających dynamicznych adresów IP. Zakres trzeba utworzyć i skonfigurować. Aby można było przyporządkowywać dynamiczne adresy IP, musisz utworzyć i aktywować zakres.</p>
+            <p>Aby dodać nowy zakres, wybierz w menu „Akcja” polecenie „Nowy zakres”.</p>
+            <p>Więcej informacji o konfigurowaniu serwera DHCP można znaleźć w Pomocy online.</p>
+          </WsInfoPane>
+        )
+      return lv(
+        ['Zawartość serwera DHCP', 'Stan', 'Opis', 'Stan trybu failover'],
+        [
+          ...dhcp.scopes.map((s) => ({ key: `sc:${scopeId(s)}`, icon: ic(s.active ? WsFolder : WsFolderDown), cells: [`Zakres [${scopeId(s)}] ${s.name}`, s.active ? '** Aktywny **' : '** Nieaktywny **', s.desc, 'Niedostępne'], off: !s.active, menu: scopeMenu(s) })),
+          { key: 'sopt', icon: ic(WsOptFolder), cells: ['Opcje serwera', '', '', ''], menu: nodeMenu('sopt') },
+          { key: 'spol', icon: ic(WsPolicyFolder), cells: ['Zasady', '', '', ''], menu: nodeMenu('spol') },
+          { key: 'filt', icon: ic(WsFilterFolder), cells: ['Filtry', '', '', ''], menu: nodeMenu('filt') },
+        ],
+        go,
+        ipv4Menu,
+      )
+    }
+    if (node === 'filt') return lv(['Nazwa'], [{ key: 'filt:allow', icon: ic(WsFilterAllow), cells: ['Zezwalaj'], menu: nodeMenu('filt:allow') }, { key: 'filt:deny', icon: ic(WsFilterDeny), cells: ['Odmów'], menu: nodeMenu('filt:deny') }], go, nodeMenu('filt'))
+    if (node === 'filt:allow' || node === 'filt:deny') return lv(['Adres MAC', 'Opis'], [], () => {}, nodeMenu(node))
+    if (node === 'sopt' || node === 'ipv6:sopt')
+      return (
+        <WsInfoPane title="Opcje serwera">
+          <p>Opcje serwera to ustawienia konfiguracji (na przykład adresy serwerów DNS), które serwer DHCP przypisuje wszystkim klientom ze wszystkich zakresów. Opcje zakresu i zastrzeżenia mają pierwszeństwo przed opcjami serwera.</p>
+          <p>Aby skonfigurować opcję serwera, w menu „Akcja” kliknij polecenie „Konfiguruj opcje”.</p>
+        </WsInfoPane>
+      )
+    if (node === 'spol') return lv(POL_COLS, [], () => {}, nodeMenu('spol'))
+    if (node === 'ipv6')
+      return (
+        <WsInfoPane title="Dodawanie zakresu">
+          <p>Zakres to zestaw adresów IPv6 przyporządkowanych do komputerów żądających dynamicznych adresów IPv6. Aby dodać nowy zakres, wybierz w menu „Akcja” polecenie „Nowy zakres”.</p>
+        </WsInfoPane>
+      )
+    if (!scope) return null
+    if (!sub) return lv(['Zawartość zakresu'], SUBS.map(([k, l, I]) => ({ key: k, icon: ic(I), cells: [l], menu: subMenu(sid, k) })), (k) => go(`sc:${sid}:${k}`), scopeMenu(scope))
+    if (sub === 'pool')
+      return lv(
+        ['Początkowy adres IP', 'Końcowy adres IP', 'Opis'],
+        [
+          { key: 'r', icon: ic(WsPoolRange), cells: [scope.start, scope.end, 'Zakres adresów do rozpowszechniania'], menu: subMenu(sid, 'pool') },
+          ...scope.excl.map((e, i) => ({ key: `e${i}`, icon: ic(WsExclRange), cells: [e.start, e.end, 'Adresy IP wykluczone z rozpowszechniania'], menu: [{ label: 'Usuń', onClick: () => delExcl(sid, i) }, { sep: true }, refresh, ...MMC_TAIL] as MenuItem[] })),
+        ],
+        () => {},
+        subMenu(sid, 'pool'),
+      )
+    if (sub === 'lease')
+      return lv(
+        ['Adres IP klienta', 'Nazwa', 'Wygaśnięcie dzierżawy', 'Typ', 'Unikatowy identyfikator', 'Opis', 'Ochrona dostępu do sieci', 'Wygaśnięcie okresu próbnego', 'Filtr', 'Zasady'],
+        leasesIn(scope).map((l) => {
+          const r = scope.reservations.find((x) => macId(x.mac) === macId(l.mac))
+          return {
+            key: l.ip,
+            icon: ic(r ? WsReservation : WsLease),
+            cells: [l.ip, l.name, r ? 'Zastrzeżenie (aktywne)' : scope.unlimited ? 'Nieograniczony' : fmtDate(new Date(Date.now() + scope.leaseMin * 60000)), r ? SERVE_LABEL[r.type ?? 'both'] : 'DHCP', macId(l.mac), r?.desc ?? '', 'Pełny dostęp', 'Nie dotyczy', 'Brak', 'Brak'],
+            menu: [{ label: 'Usuń', disabled: true }, refresh, ...MMC_TAIL] as MenuItem[],
+          }
+        }),
+        () => {},
+        subMenu(sid, 'lease'),
+      )
+    if (sub === 'res' && res) return lv(OPT_COLS, [], () => {}, resMenu(sid, res))
+    if (sub === 'res') {
+      if (!scope.reservations.length)
+        return (
+          <WsInfoPane title="Zastrzeżenia">
+            <p>Zastrzeżenie gwarantuje, że klient DHCP ma zawsze przyporządkowany ten sam adres IP.</p>
+            <p>Aby dodać zastrzeżenie, kliknij w menu „Akcja” polecenie „Nowe zastrzeżenie”.</p>
+            <p>Uwaga: Wykluczenie zapobiega udostępnianiu klientowi DHCP adresu z określonego przedziału adresów. Zakres wykluczeń może być definiowany w puli adresów.</p>
+            <p>Więcej informacji o zastrzeżeniach i wykluczeniach można znaleźć w Pomocy online.</p>
+          </WsInfoPane>
+        )
+      return lv(['Zastrzeżenia'], scope.reservations.map((r) => ({ key: r.ip, icon: ic(WsReservation), cells: [`[${r.ip}] ${r.name}`], menu: resMenu(sid, r) })), (k) => go(`sc:${sid}:res:${k}`), subMenu(sid, 'res'))
+    }
+    if (sub === 'opt') {
+      if (!optRows(scope).length)
+        return (
+          <WsInfoPane title="Opcje zakresu">
+            <p>Opcje zakresu to ustawienia konfiguracji (na przykład adresy routerów i serwerów DNS), które serwer DHCP przypisuje klientom tego zakresu. Opcje zakresu mają pierwszeństwo przed opcjami serwera.</p>
+            <p>Aby skonfigurować opcję zakresu, w menu „Akcja” kliknij polecenie „Konfiguruj opcje”.</p>
+          </WsInfoPane>
+        )
+      return lv(OPT_COLS, optRows(scope), () => setDlg({ k: 'opts', id: sid }), subMenu(sid, 'opt'))
+    }
+    return lv(POL_COLS, [], () => {}, subMenu(sid, 'pol'))
+  })()
+
+  return (
+    <Mmc title="DHCP" nodes={nodes} cur={node} onNode={go} actions={actions} nodeMenu={nodeMenu}>
+      {pane}
       {dlg?.k === 'scope' && (
-        <NewScope
+        <DhcpScopeWizard
           hostDomain={dom?.name ?? ''}
+          dnsIps={hasRole(st, 'DNS') && myIp ? [myIp] : []}
+          resolve={(n) => (myIp && [host.toLowerCase(), fqdn].includes(n.toLowerCase().replace(/\.$/, '')) ? myIp : null)}
           existing={dhcp.scopes}
+          show={show}
           onClose={() => setDlg(null)}
           onOk={(s) => {
             setD((d) => ({ ...d, scopes: [...d.scopes, s] }))
-            setNode('ipv4')
+            go('ipv4')
           }}
         />
       )}
@@ -307,6 +380,21 @@ export function DhcpConsole(_p: WinProps) {
     </Mmc>
   )
 }
+
+const Btn = ({ children, onClick, disabled, primary }: { children: ReactNode; onClick?: () => void; disabled?: boolean; primary?: boolean }) => (
+  <button className={`w-btn ${primary ? 'primary' : ''}`} onClick={onClick} disabled={disabled}>
+    {children}
+  </button>
+)
+const OkCancelApply = ({ onOk, onCancel }: { onOk: () => void; onCancel: () => void }) => (
+  <>
+    <Btn primary onClick={onOk}>
+      OK
+    </Btn>
+    <Btn onClick={onCancel}>Anuluj</Btn>
+    <Btn onClick={onOk}>Zastosuj</Btn>
+  </>
+)
 
 // ---------------- Nowe zastrzeżenie / Właściwości zastrzeżenia ----------------
 function ResDlg({ scope, edit, onClose, onOk }: { scope: DhcpScope; edit?: string; onClose: () => void; onOk: (r: Res, old?: string) => void }) {
@@ -336,36 +424,21 @@ function ResDlg({ scope, edit, onClose, onOk }: { scope: DhcpScope; edit?: strin
     setType('both')
     setErr('')
   }
-  return (
-    <SvModal
-      title={ex ? `Właściwości: [${ex.ip}] ${ex.name}` : 'Nowe zastrzeżenie'}
-      buttons={
-        ex ? (
-          <OkCancel onOk={add} onCancel={onClose} />
-        ) : (
-          <>
-            <Btn primary onClick={add}>
-              Dodaj
-            </Btn>
-            <Btn onClick={onClose}>Zamknij</Btn>
-          </>
-        )
-      }
-    >
-      {!ex && <p>Podaj informacje dla zarezerwowanego klienta.</p>}
-      <Field label="Nazwa zastrzeżenia:">
+  const fields = (
+    <>
+      <WsRow label="Nazwa zastrzeżenia:" htmlFor="rs-name" w={118}>
         <input id="rs-name" className="w-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-      </Field>
-      <Field label="Adres IP:">
+      </WsRow>
+      <WsRow label="Adres IP:" w={118}>
         <IpInput id="rs-ip" label="Adres IP zastrzeżenia" value={ip} onChange={setIp} />
-      </Field>
-      <Field label="Adres MAC:">
-        <input id="rs-mac" className="w-input" autoCapitalize="off" value={mac} onChange={(e) => setMac(e.target.value)} placeholder="08-00-27-AA-BB-CC" />
-      </Field>
-      <Field label="Opis:">
+      </WsRow>
+      <WsRow label="Adres MAC:" htmlFor="rs-mac" w={118}>
+        <input id="rs-mac" className="w-input" autoCapitalize="off" spellCheck={false} value={mac} onChange={(e) => setMac(e.target.value)} />
+      </WsRow>
+      <WsRow label="Opis:" htmlFor="rs-desc" w={118}>
         <input id="rs-desc" className="w-input" value={desc} onChange={(e) => setDesc(e.target.value)} />
-      </Field>
-      <fieldset className="w-group">
+      </WsRow>
+      <fieldset className="wsd-group">
         <legend>Obsługiwane typy</legend>
         {(['both', 'dhcp', 'bootp'] as const).map((k) => (
           <Radio key={k} name="rs-type" on={type === k} onChange={() => setType(k)}>
@@ -373,8 +446,32 @@ function ResDlg({ scope, edit, onClose, onOk }: { scope: DhcpScope; edit?: strin
           </Radio>
         ))}
       </fieldset>
-      {err && <p className="sv-err">{err}</p>}
-    </SvModal>
+      {err && <p className="wsd-err">{err}</p>}
+    </>
+  )
+  if (ex)
+    return (
+      <WsDlg title={`Właściwości: [${ex.ip}] ${ex.name}`} width={410} onEnter={add} onClose={onClose} buttons={<OkCancelApply onOk={add} onCancel={onClose} />}>
+        <Tabs tabs={['Ogólne', 'DNS', 'Ochrona dostępu do sieci']} cur={0} onChange={() => {}} />
+        <div className="wsd-tabpage">{fields}</div>
+      </WsDlg>
+    )
+  return (
+    <WsDlg
+      title="Nowe zastrzeżenie"
+      width={330}
+      onEnter={add}
+      onClose={onClose}
+      buttons={
+        <>
+          <Btn onClick={add}>Dodaj</Btn>
+          <Btn onClick={onClose}>Zamknij</Btn>
+        </>
+      }
+    >
+      <p>Podaj informacje o zastrzeżonym kliencie.</p>
+      {fields}
+    </WsDlg>
   )
 }
 
@@ -397,8 +494,11 @@ function ExclDlg({ scope, onClose, onAdd }: { scope: DhcpScope; onClose: () => v
     setErr('')
   }
   return (
-    <SvModal
+    <WsDlg
       title="Dodawanie wykluczenia"
+      width={300}
+      onEnter={add}
+      onClose={onClose}
       buttons={
         <>
           <Btn primary onClick={add}>
@@ -409,20 +509,20 @@ function ExclDlg({ scope, onClose, onAdd }: { scope: DhcpScope; onClose: () => v
       }
     >
       <p>Wpisz zakres adresów IP, który chcesz wykluczyć. Jeśli chcesz wykluczyć pojedynczy adres, wpisz go tylko w polu Początkowy adres IP.</p>
-      <Field label="Początkowy adres IP:">
+      <WsRow label="Początkowy adres IP:" w={118}>
         <IpInput id="ex-start" label="Początkowy adres IP" value={s} onChange={setS} />
-      </Field>
-      <Field label="Końcowy adres IP:">
+      </WsRow>
+      <WsRow label="Końcowy adres IP:" w={118}>
         <IpInput id="ex-end" label="Końcowy adres IP" value={e} onChange={setE} />
-      </Field>
-      {scope.excl.length > 0 && <p className="sv-sub">Wykluczone: {scope.excl.map((x) => (x.start === x.end ? x.start : `${x.start} – ${x.end}`)).join(', ')}</p>}
-      {err && <p className="sv-err">{err}</p>}
-    </SvModal>
+      </WsRow>
+      {err && <p className="wsd-err">{err}</p>}
+    </WsDlg>
   )
 }
 
 // ---------------- Opcje zakresu (Konfiguruj opcje...) ----------------
 function OptsDlg({ scope, onClose, onOk }: { scope: DhcpScope; onClose: () => void; onOk: (p: Pick<DhcpScope, 'router' | 'dns' | 'dnsDomain'>) => void }) {
+  const [tab, setTab] = useState(0)
   const [on, setOn] = useState<Record<string, boolean>>({ '003': !!scope.router, '006': !!scope.dns, '015': !!scope.dnsDomain })
   const [routers, setRouters] = useState(list(scope.router))
   const [dns, setDns] = useState(list(scope.dns))
@@ -457,85 +557,94 @@ function OptsDlg({ scope, onClose, onOk }: { scope: DhcpScope; onClose: () => vo
     onOk({ router: on['003'] ? routers.join(',') : '', dns: on['006'] ? dns.join(',') : '', dnsDomain: on['015'] ? domain.trim() : '' })
     onClose()
   }
-  const page = (adv: boolean) => (
-    <>
-      {adv && (
-        <>
-          <Field label="Klasa dostawcy:">
-            <select className="w-input" aria-label="Klasa dostawcy">
-              <option>Opcje standardowe DHCP</option>
-              <option disabled>Opcje Microsoft Windows 2000</option>
-            </select>
-          </Field>
-          <Field label="Klasa użytkownika:">
-            <select className="w-input" aria-label="Klasa użytkownika">
-              <option>Domyślna klasa użytkownika</option>
-            </select>
-          </Field>
-        </>
-      )}
-      <p>Dostępne opcje:</p>
-      <div className="sv-lb dhcp-opts" role="listbox" aria-label="Dostępne opcje">
-        {OPTS.map((x) => (
-          <div key={x.code} role="option" aria-selected={cur === x.code} className={cur === x.code ? 'on' : ''} onClick={() => (setCur(x.code), setPick(null), setErr(''))}>
-            <input type="checkbox" aria-label={`${x.code} ${x.name}`} disabled={x.kind === 'none'} checked={!!on[x.code]} onChange={(e) => setOn({ ...on, [x.code]: e.target.checked })} /> {x.code} {x.name}
-            <span className="dhcp-opt-desc">{x.desc}</span>
-          </div>
-        ))}
-      </div>
-      <fieldset className="w-group">
-        <legend>Wprowadzanie danych</legend>
-        {o.kind === 'ip' && (
+  return (
+    <WsDlg title="Opcje zakresu" width={420} onClose={onClose} buttons={<OkCancelApply onOk={ok} onCancel={onClose} />}>
+      <Tabs tabs={['Ogólne', 'Zaawansowane']} cur={tab} onChange={setTab} />
+      <div className="wsd-tabpage">
+        {tab === 1 && (
           <>
-            <Field label="Adres IP:">
-              <span className="sv-fillrow">
-                <input id={`opt-${cur}`} className="w-input" inputMode="decimal" value={ipIn} onChange={(e) => setIpIn(e.target.value)} />
-                <Btn onClick={add}>Dodaj</Btn>
-              </span>
-            </Field>
-            {cur === '006' && (
-              <Field label="Nazwa serwera:">
-                <span className="sv-fillrow">
-                  <input className="w-input" disabled aria-label="Nazwa serwera" />
-                  <Btn disabled>Rozpoznaj</Btn>
-                </span>
-              </Field>
-            )}
-            <div className="sv-2col">
-              <ListBox items={arr} sel={pick} onSel={setPick} height={70} />
-              <div className="sv-btncol">
-                <Btn disabled={!pick} onClick={() => (setArr(arr.filter((x) => x !== pick)), setPick(null))}>
-                  Usuń
-                </Btn>
-                <Btn disabled={!pick} onClick={() => move(-1)}>
-                  W górę
-                </Btn>
-                <Btn disabled={!pick} onClick={() => move(1)}>
-                  W dół
-                </Btn>
-              </div>
-            </div>
+            <WsRow label="Klasa dostawcy:" w={110}>
+              <select className="w-input" aria-label="Klasa dostawcy">
+                <option>Opcje standardowe DHCP</option>
+                <option disabled>Opcje Microsoft Windows 2000</option>
+              </select>
+            </WsRow>
+            <WsRow label="Klasa użytkownika:" w={110}>
+              <select className="w-input" aria-label="Klasa użytkownika">
+                <option>Domyślna klasa użytkownika</option>
+              </select>
+            </WsRow>
           </>
         )}
-        {o.kind === 'str' && (
-          <Field label="Wartość ciągu:">
-            <input id="opt-015" className="w-input" autoCapitalize="off" spellCheck={false} value={domain} onChange={(e) => (setDomain(e.target.value), setOn({ ...on, '015': !!e.target.value.trim() }))} />
-          </Field>
-        )}
-        {o.kind === 'none' && <p className="sv-sub">Ta opcja nie jest używana w zadaniach egzaminacyjnych.</p>}
-      </fieldset>
-    </>
-  )
-  return (
-    <SvModal title="Opcje zakresu" wide buttons={<><OkCancel onOk={ok} onCancel={onClose} /><button className="w-btn" onClick={ok}>Zastosuj</button></>}>
-      <TabbedBody tabs={['Ogólne', 'Zaawansowane']}>{(i) => page(i === 1)}</TabbedBody>
-      {err && <p className="sv-err">{err}</p>}
-    </SvModal>
+        <div className="wsd-table wsd-optlist" role="listbox" aria-label="Dostępne opcje">
+          <table>
+            <thead>
+              <tr>
+                <th colSpan={2}>Dostępne opcje</th>
+                <th>Opis</th>
+              </tr>
+            </thead>
+            <tbody>
+              {OPTS.map((x) => (
+                <tr key={x.code} role="option" aria-selected={cur === x.code} className={cur === x.code ? 'sel' : ''} onClick={() => (setCur(x.code), setPick(null), setErr(''))}>
+                  <td>
+                    <input type="checkbox" aria-label={`${x.code} ${x.name}`} disabled={x.kind === 'none'} checked={!!on[x.code]} onChange={(e) => setOn({ ...on, [x.code]: e.target.checked })} />
+                  </td>
+                  <td>
+                    {x.code} {x.name}
+                  </td>
+                  <td>{x.desc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <fieldset className="wsd-group">
+          <legend>Wprowadzanie danych</legend>
+          {o.kind === 'ip' && (
+            <>
+              <WsRow label="Nazwa serwera:" w={90}>
+                <input className="w-input" disabled aria-label="Nazwa serwera" />
+                <Btn disabled>Rozpoznaj</Btn>
+              </WsRow>
+              <WsRow label="Adres IP:" w={90}>
+                <IpInput id={`opt-${cur}`} label="Adres IP" value={ipIn} onChange={setIpIn} />
+                <Btn onClick={add} disabled={!ipIn}>
+                  Dodaj
+                </Btn>
+              </WsRow>
+              <div className="wsd-lbrow">
+                <WsListBox items={arr} sel={pick} onSel={setPick} height={64} label={o.name} />
+                <div className="wsd-btncol">
+                  <Btn disabled={!pick} onClick={() => (setArr(arr.filter((x) => x !== pick)), setPick(null))}>
+                    Usuń
+                  </Btn>
+                  <Btn disabled={!pick} onClick={() => move(-1)}>
+                    W górę
+                  </Btn>
+                  <Btn disabled={!pick} onClick={() => move(1)}>
+                    W dół
+                  </Btn>
+                </div>
+              </div>
+            </>
+          )}
+          {o.kind === 'str' && (
+            <WsRow label="Wartość ciągu:" htmlFor="opt-015" w={90}>
+              <input id="opt-015" className="w-input" autoCapitalize="off" spellCheck={false} value={domain} onChange={(e) => (setDomain(e.target.value), setOn({ ...on, '015': !!e.target.value.trim() }))} />
+            </WsRow>
+          )}
+          {o.kind === 'none' && <p className="wsd-note">Ta opcja nie jest używana w zadaniach egzaminacyjnych.</p>}
+        </fieldset>
+        {err && <p className="wsd-err">{err}</p>}
+      </div>
+    </WsDlg>
   )
 }
 
 // ---------------- Właściwości zakresu ----------------
 function ScopeProps({ scope, others, onClose, onOk }: { scope: DhcpScope; others: DhcpScope[]; onClose: () => void; onOk: (s: DhcpScope) => void }) {
+  const [tab, setTab] = useState(0)
   const [name, setName] = useState(scope.name)
   const [start, setStart] = useState(scope.start)
   const [end, setEnd] = useState(scope.end)
@@ -559,135 +668,190 @@ function ScopeProps({ scope, others, onClose, onOk }: { scope: DhcpScope; others
     onOk(next)
     onClose()
   }
-  const num = (v: string, max: number) => Math.max(0, Math.min(max, Number(v) || 0))
   return (
-    <SvModal title={`Właściwości: Zakres [${scopeId(scope)}] ${scope.name}`} wide buttons={<><OkCancel onOk={ok} onCancel={onClose} /><button className="w-btn" onClick={ok}>Zastosuj</button></>}>
-      <TabbedBody tabs={['Ogólne', 'DNS', 'Zaawansowane']}>
-        {(i) =>
-          i === 0 ? (
-            <>
-              <Field label="Nazwa zakresu:">
+    <WsDlg title={`Właściwości: Zakres [${scopeId(scope)}] ${scope.name}`} width={420} onClose={onClose} buttons={<OkCancelApply onOk={ok} onCancel={onClose} />}>
+      <Tabs tabs={['Ogólne', 'DNS', 'Ochrona dostępu do sieci', 'Zaawansowane']} cur={tab} onChange={setTab} />
+      <div className="wsd-tabpage">
+        {tab === 0 && (
+          <>
+            <fieldset className="wsd-group">
+              <legend>Zakres</legend>
+              <WsRow label="Nazwa zakresu:" htmlFor="sp-name" w={110}>
                 <input id="sp-name" className="w-input" value={name} onChange={(e) => setName(e.target.value)} />
-              </Field>
-              <Field label="Adres początkowy:">
+              </WsRow>
+              <WsRow label="Adres początkowy:" w={110}>
                 <IpInput id="sp-start" label="Adres początkowy" value={start} onChange={setStart} />
-              </Field>
-              <Field label="Adres końcowy:">
+              </WsRow>
+              <WsRow label="Adres końcowy:" w={110}>
                 <IpInput id="sp-end" label="Adres końcowy" value={end} onChange={setEnd} />
-              </Field>
-              <Field label="Długość:">
-                <input className="w-input" disabled value={scope.prefix} aria-label="Długość" />
-              </Field>
-              <Field label="Maska podsieci:">
-                <input className="w-input" disabled value={prefixToMask(scope.prefix)} aria-label="Maska podsieci" />
-              </Field>
-              <fieldset className="w-group">
-                <legend>Czas trwania dzierżawy dla klientów DHCP</legend>
-                <Radio name="sp-l" on={!unl} onChange={() => setUnl(false)}>
-                  Ograniczony do:
-                </Radio>
-                <div className="sv-lease sv-ind">
-                  <label>
-                    Dni: <input id="sp-days" className="w-input" type="number" min={0} max={999} disabled={unl} value={days} onChange={(e) => setDays(num(e.target.value, 999))} />
-                  </label>
-                  <label>
-                    Godziny: <input id="sp-hours" className="w-input" type="number" min={0} max={23} disabled={unl} value={hours} onChange={(e) => setHours(num(e.target.value, 23))} />
-                  </label>
-                  <label>
-                    Minuty: <input className="w-input" type="number" min={0} max={59} disabled={unl} value={mins} onChange={(e) => setMins(num(e.target.value, 59))} />
-                  </label>
-                </div>
-                <Radio name="sp-l" on={unl} onChange={() => setUnl(true)}>
-                  Nieograniczony
-                </Radio>
-              </fieldset>
-              <Field label="Opis:">
-                <input id="sp-desc" className="w-input" value={desc} onChange={(e) => setDesc(e.target.value)} />
-              </Field>
-            </>
-          ) : i === 1 ? (
-            <>
-              <p>Możesz skonfigurować serwer DHCP tak, aby automatycznie aktualizował autorytatywne serwery DNS przy użyciu rekordów hosta (A) i wskaźnika (PTR) klientów DHCP.</p>
-              <Chk on={ddnsOn} onChange={setDdnsOn}>
-                Włącz aktualizacje dynamiczne DNS zgodnie z poniższymi ustawieniami:
-              </Chk>
-              <div className="sv-ind">
-                <Radio name="sp-dns" disabled={!ddnsOn} on={ddns === 'request'} onChange={() => setDdns('request')}>
-                  Dynamicznie aktualizuj rekordy A i PTR systemu DNS tylko na żądanie klientów DHCP
-                </Radio>
-                <Radio name="sp-dns" disabled={!ddnsOn} on={ddns === 'always'} onChange={() => setDdns('always')}>
-                  Zawsze dynamicznie aktualizuj rekordy A i PTR systemu DNS
-                </Radio>
+              </WsRow>
+              <WsRow label="Długość:" w={110}>
+                <WsSpin label="Długość" value={scope.prefix} max={30} disabled onChange={() => {}} />
+              </WsRow>
+              <WsRow label="Maska podsieci:" w={110}>
+                <IpInput id="sp-mask" label="Maska podsieci" mask disabled value={prefixToMask(scope.prefix)} onChange={() => {}} />
+              </WsRow>
+            </fieldset>
+            <fieldset className="wsd-group">
+              <legend>Czas trwania dzierżawy dla klientów DHCP</legend>
+              <Radio name="sp-l" on={!unl} onChange={() => setUnl(false)}>
+                Ograniczony do:
+              </Radio>
+              <div className="wsd-spins wsd-ind">
+                <label>
+                  Dni:
+                  <WsSpin id="sp-days" label="Dni" value={days} max={999} disabled={unl} onChange={setDays} />
+                </label>
+                <label>
+                  Godziny:
+                  <WsSpin id="sp-hours" label="Godziny" value={hours} max={23} disabled={unl} onChange={setHours} />
+                </label>
+                <label>
+                  Minuty:
+                  <WsSpin id="sp-mins" label="Minuty" value={mins} max={59} disabled={unl} onChange={setMins} />
+                </label>
               </div>
-              <Chk on={ddnsOn} onChange={() => {}}>
-                Odrzuć rekordy A i PTR po usunięciu dzierżawy
-              </Chk>
-              <Chk on={false} onChange={() => {}}>
-                Dynamicznie aktualizuj rekordy A i PTR systemu DNS dla klientów DHCP, którzy nie żądają aktualizacji (na przykład klientów z systemem Windows NT 4.0)
-              </Chk>
-            </>
-          ) : (
-            <>
-              <fieldset className="w-group">
-                <legend>Przypisz adresy IP dynamicznie do klientów:</legend>
-                {(['dhcp', 'bootp', 'both'] as const).map((k) => (
-                  <Radio key={k} name="sp-serve" on={serve === k} onChange={() => setServe(k)}>
-                    {SERVE_LABEL[k]}
-                  </Radio>
-                ))}
-              </fieldset>
-              {serve === 'bootp' && <p className="sv-sub">Zakres „Tylko BOOTP” nie przydziela adresów klientom DHCP (np. Windows 11).</p>}
-              <fieldset className="w-group">
-                <legend>Czas trwania dzierżawy dla klientów BOOTP</legend>
-                <Radio name="sp-b" on onChange={() => {}} disabled={serve === 'dhcp'}>
-                  Ograniczony do: 30 dni 0 godzin 0 minut
+              <Radio name="sp-l" on={unl} onChange={() => setUnl(true)}>
+                Nieograniczony
+              </Radio>
+            </fieldset>
+            <WsRow label="Opis:" htmlFor="sp-desc" w={40}>
+              <input id="sp-desc" className="w-input" value={desc} onChange={(e) => setDesc(e.target.value)} />
+            </WsRow>
+          </>
+        )}
+        {tab === 1 && (
+          <>
+            <p>Możesz skonfigurować serwer DHCP tak, aby automatycznie aktualizował autorytatywne serwery DNS przy użyciu rekordów hosta (A) i wskaźnika (PTR) klientów DHCP.</p>
+            <label className="w-check">
+              <input type="checkbox" checked={ddnsOn} onChange={(e) => setDdnsOn(e.target.checked)} />
+              <span>Włącz aktualizacje dynamiczne DNS zgodnie z poniższymi ustawieniami:</span>
+            </label>
+            <div className="wsd-ind">
+              <Radio name="sp-dns" disabled={!ddnsOn} on={ddns === 'request'} onChange={() => setDdns('request')}>
+                Dynamicznie aktualizuj rekordy A i PTR systemu DNS tylko na żądanie klientów DHCP
+              </Radio>
+              <Radio name="sp-dns" disabled={!ddnsOn} on={ddns === 'always'} onChange={() => setDdns('always')}>
+                Zawsze dynamicznie aktualizuj rekordy A i PTR systemu DNS
+              </Radio>
+            </div>
+            <label className="w-check">
+              <input type="checkbox" checked={ddnsOn} disabled={!ddnsOn} readOnly />
+              <span>Odrzuć rekordy A i PTR po usunięciu dzierżawy</span>
+            </label>
+            <label className="w-check">
+              <input type="checkbox" checked={false} readOnly />
+              <span>Dynamicznie aktualizuj rekordy A i PTR systemu DNS dla klientów DHCP, którzy nie żądają aktualizacji (na przykład klientów z systemem Windows NT 4.0)</span>
+            </label>
+            <label className="w-check">
+              <input type="checkbox" checked={false} readOnly />
+              <span>Wyłącz dynamiczne aktualizacje rekordów PTR systemu DNS</span>
+            </label>
+          </>
+        )}
+        {tab === 2 && (
+          <>
+            <p>Ochrona dostępu do sieci (NAP) jest przestarzała w systemie Windows Server 2022.</p>
+            <Radio name="sp-nap" on={false} disabled onChange={() => {}}>
+              Włącz dla tego zakresu
+            </Radio>
+            <Radio name="sp-nap" on disabled onChange={() => {}}>
+              Wyłącz dla tego zakresu
+            </Radio>
+          </>
+        )}
+        {tab === 3 && (
+          <>
+            <fieldset className="wsd-group">
+              <legend>Przypisz adresy IP dynamicznie do klientów:</legend>
+              {(['dhcp', 'bootp', 'both'] as const).map((k) => (
+                <Radio key={k} name="sp-serve" on={serve === k} onChange={() => setServe(k)}>
+                  {SCOPE_SERVE[k]}
                 </Radio>
-                <Radio name="sp-b" on={false} onChange={() => {}} disabled={serve === 'dhcp'}>
-                  Nieograniczony
-                </Radio>
-              </fieldset>
-              <p>Opóźnienie w odpowiedzi na komunikaty klienta: 0 milisekund</p>
-            </>
-          )
-        }
-      </TabbedBody>
-      {err && <p className="sv-err">{err}</p>}
-    </SvModal>
+              ))}
+            </fieldset>
+            {serve === 'bootp' && <p className="wsd-note">Zakres „Tylko BOOTP” nie przydziela adresów klientom DHCP (np. Windows 11).</p>}
+            <fieldset className="wsd-group">
+              <legend>Czas trwania dzierżawy dla klientów BOOTP</legend>
+              <Radio name="sp-b" on onChange={() => {}} disabled={serve === 'dhcp'}>
+                Ograniczony do:
+              </Radio>
+              <div className="wsd-spins wsd-ind">
+                <label>
+                  Dni:
+                  <WsSpin label="Dni BOOTP" value={30} max={999} disabled onChange={() => {}} />
+                </label>
+                <label>
+                  Godziny:
+                  <WsSpin label="Godziny BOOTP" value={0} max={23} disabled onChange={() => {}} />
+                </label>
+                <label>
+                  Minuty:
+                  <WsSpin label="Minuty BOOTP" value={0} max={59} disabled onChange={() => {}} />
+                </label>
+              </div>
+              <Radio name="sp-b" on={false} onChange={() => {}} disabled={serve === 'dhcp'}>
+                Nieograniczony
+              </Radio>
+            </fieldset>
+            <WsRow label="Opóźnienie w odpowiedzi na komunikaty klienta (ms):" w={300}>
+              <WsSpin label="Opóźnienie" value={0} max={1000} onChange={() => {}} />
+            </WsRow>
+          </>
+        )}
+        {err && <p className="wsd-err">{err}</p>}
+      </div>
+    </WsDlg>
   )
 }
 
-// ---------------- Wyświetl statystyki / Uzgodnij ----------------
+// ---------------- Wyświetl statystykę / Uzgodnij ----------------
 function StatsDlg({ scope, inUse, onClose }: { scope: DhcpScope; inUse: number; onClose: () => void }) {
   const total = scopeSize(scope)
   const avail = Math.max(0, total - inUse)
   const pct = (n: number) => (total ? `${Math.round((100 * n) / total)}%` : '0%')
   const rows: [string, string][] = [
     ['Łączna liczba adresów', String(total)],
-    ['W użyciu', `${inUse}`],
-    ['Dostępne', `${avail}`],
-    ['Procent w użyciu', pct(inUse)],
-    ['Procent dostępnych', pct(avail)],
+    ['W użyciu', `${inUse} (${pct(inUse)})`],
+    ['Dostępne', `${avail} (${pct(avail)})`],
   ]
   return (
-    <SvModal title={`Statystyka zakresu [${scopeId(scope)}] ${scope.name}`} buttons={<><Btn primary onClick={onClose}>Zamknij</Btn><Btn onClick={() => {}}>Odśwież</Btn></>}>
-      <table className="fw-table" aria-label="Statystyka zakresu">
-        <thead>
-          <tr>
-            <th>Opis</th>
-            <th>Szczegóły</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([a, b]) => (
-            <tr key={a}>
-              <td>{a}</td>
-              <td>{b}</td>
+    <WsDlg
+      title={`Statystyka zakresu ${scopeId(scope)}`}
+      width={340}
+      onEnter={onClose}
+      onClose={onClose}
+      buttons={
+        <>
+          <Btn primary onClick={onClose}>
+            Zamknij
+          </Btn>
+          <Btn onClick={() => {}}>Odśwież</Btn>
+        </>
+      }
+    >
+      <div className="wsd-table">
+        <table aria-label="Statystyka zakresu">
+          <thead>
+            <tr>
+              <th>Opis</th>
+              <th>Szczegóły</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="sv-sub">Zakres: {scope.start} – {scope.end}, wykluczenia: {scope.excl.length}, zastrzeżenia: {scope.reservations.length}.</p>
-    </SvModal>
+          </thead>
+          <tbody>
+            {rows.map(([a, b]) => (
+              <tr key={a}>
+                <td>{a}</td>
+                <td>{b}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="wsd-note">
+        Zakres: {scope.start} – {scope.end}, wykluczenia: {scope.excl.length}, zastrzeżenia: {scope.reservations.length}.
+      </p>
+    </WsDlg>
   )
 }
 
@@ -697,10 +861,25 @@ function ReconcileDlg({ scope, show, onClose }: { scope: DhcpScope; show: Return
     onClose()
   }
   return (
-    <SvModal title={`Uzgodnij: Zakres [${scopeId(scope)}] ${scope.name}`} buttons={<><Btn primary onClick={() => void verify()}>Weryfikuj</Btn><Btn onClick={onClose}>Anuluj</Btn></>}>
+    <WsDlg
+      title={`Uzgodnij: Zakres [${scopeId(scope)}] ${scope.name}`}
+      width={380}
+      onEnter={() => void verify()}
+      onClose={onClose}
+      buttons={
+        <>
+          <Btn primary onClick={() => void verify()}>
+            Weryfikuj
+          </Btn>
+          <Btn onClick={onClose}>Anuluj</Btn>
+        </>
+      }
+    >
       <p>Uzgadnianie sprawdza spójność informacji o zakresie w bazie danych DHCP z informacjami przechowywanymi w rejestrze.</p>
       <p>Aby sprawdzić spójność bazy danych DHCP, kliknij przycisk Weryfikuj.</p>
-      <p className="sv-sub">Czas trwania dzierżawy: {scope.unlimited ? 'Nieograniczony' : fmtLease(scope.leaseMin)} · adres sieci: {intToIp(ipToInt(networkOf(scope.start, scope.prefix)) ?? 0)}</p>
-    </SvModal>
+      <p className="wsd-note">
+        Czas trwania dzierżawy: {scope.unlimited ? 'Nieograniczony' : fmtLease(scope.leaseMin)} · adres sieci: {intToIp(ipToInt(networkOf(scope.start, scope.prefix)) ?? 0)}
+      </p>
+    </WsDlg>
   )
 }
