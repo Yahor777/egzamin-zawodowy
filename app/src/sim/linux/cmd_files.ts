@@ -2547,7 +2547,7 @@ register('chown', (c) => chownCore(c, false))
 register('chgrp', (c) => chownCore(c, true))
 
 // ------------------------------------------------------------------ editor
-export async function openEditor(c: Ctx, file: string | undefined, note?: string): Promise<number> {
+export async function openEditor(c: Ctx, file: string | undefined, note?: string, editor?: 'vim'): Promise<number> {
   const abs = file ? c.abs(file) : ''
   let content = ''
   let status = ''
@@ -2575,6 +2575,9 @@ export async function openEditor(c: Ctx, file: string | undefined, note?: string
   let curPath = abs
   await c.sh.io.edit({
     path: abs,
+    display: file,
+    editor,
+    isNew: status === '[ New File ]',
     content,
     status,
     note,
@@ -2611,7 +2614,7 @@ register(['nano', 'rnano', 'pico'], async (c) => {
 })
 register(['vi', 'vim', 'vim.basic', 'vim.tiny', 'editor', 'view'], async (c) => {
   const file = c.args.find((a) => !a.startsWith('-') && !a.startsWith('+'))
-  return openEditor(c, file, 'Symulator: vi/vim otwiera prosty edytor (jak nano). Zapisz: Ctrl+O, wyjdź: Ctrl+X.')
+  return openEditor(c, file, undefined, 'vim')
 })
 
 // ------------------------------------------------------------------ archives

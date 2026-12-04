@@ -785,7 +785,10 @@ register(
       case 'try': {
         if (!validate()) return 1
         const res = loadNetplan(st)
-        for (const w of res.warnings) c.err(warnLine('generate', pid, w) + '\n')
+        // GLib warnings start with an empty line; `apply`/`try` run the generator and then parse
+        // the YAML once more in Python (libnetplan), so the warning shows twice
+        for (const w of res.warnings) c.err('\n' + warnLine('generate', pid + 2, w) + '\n')
+        if (sub !== 'generate' && !res.errors.length) for (const w of res.warnings) c.err('\n' + warnLine('process', pid, w) + '\n')
         if (res.errors.length) {
           c.err(res.errors.join('\n') + '\n')
           return 1

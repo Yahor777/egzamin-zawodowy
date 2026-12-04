@@ -123,8 +123,248 @@ interface EditorState {
   askName: boolean
   askOver?: boolean
   name: string
+  /** file name as nano shows it in the title bar (as typed on the command line / at "File Name to Write") */
+  title?: string
   exitAfterSave: boolean
   done: () => void
+}
+
+/**
+ * vim 9.1 (vim.basic on Ubuntu 24.04), basics only: Normal / Insert mode, the ":" command line
+ * (:w :q :wq :x :q! :w name), `"file" 5L, 80B` messages and the E37/E32/E492 errors.
+ */
+function VimEditor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null) => void }) {
+  const taRef = useRef<HTMLTextAreaElement>(null)
+  const cmdRef = useRef<HTMLInputElement>(null)
+  const [mode, setMode] = useState<'normal' | 'insert' | 'cmd'>('normal')
+  const [cmd, setCmd] = useState('')
+  const [err, setErr] = useState(false)
+  const pending = useRef('')
+  const name = ed.title ?? ed.req.display ?? ''
+  const info = (t: string) => {
+    const lines = t ? t.split('\n').length - (t.endsWith('\n') ? 1 : 0) : 0
+    const bytes = new TextEncoder().encode(t && !t.endsWith('\n') ? t + '\n' : t).length
+    return `${lines}L, ${bytes}B`
+  }
+  const [msg, setMsg] = useState(() => (ed.req.status?.startsWith('[ Error') ? ed.req.status : name ? (ed.req.isNew ? `"${name}" [New]` : `"${name}" ${info(ed.req.content)}`) : ''))
+  useEffect(() => {
+    if (mode === 'cmd') cmdRef.current?.focus()
+    else taRef.current?.focus()
+  }, [mode])
+  const close = () => {
+    setEd(null)
+    ed.done()
+  }
+  const say = (m: string, isErr = false) => {
+    setMsg(m)
+    setErr(isErr)
+  }
+  const write = (target?: string): boolean => {
+    const fname = target || name
+    if (!fname) {
+      say('E32: No file name', true)
+      return false
+    }
+    const r = ed.req.save(ed.text, target)
+    if (!r.ok) {
+      say(`"${fname}" E212: Can't open file for writing`, true)
+      return false
+    }
+    const wasNew = ed.req.isNew && !ed.title && ed.saved === ed.req.content && !target
+    setEd({ ...ed, saved: ed.text, path: r.path || ed.path, title: fname })
+    say(`"${fname}" ${wasNew || target ? '[New] ' : ''}${info(ed.text)} written`)
+    return true
+  }
+  const run = (line: string) => {
+    const c = line.trim()
+    setMode('normal')
+    setCmd('')
+    const m = /^(w|write|q|quit|wq|x|xit|exit)(!?)(?:\s+(\S+))?$/.exec(c)
+    if (!c) return
+    if (!m) {
+      say(`E492: Not an editor command: ${c}`, true)
+      return
+    }
+    const [, v, bang, arg] = m
+    const dirty = ed.text !== ed.saved
+    if (v === 'q' || v === 'quit') {
+      if (dirty && !bang) say('E37: No write since last change (add ! to override)', true)
+      else close()
+      return
+    }
+    if (v === 'w' || v === 'write') {
+      write(arg)
+      return
+    }
+    // :wq always writes, :x only when modified
+    if ((v === 'wq' || dirty || arg) && !write(arg)) return
+    close()
+  }
+  const caretLineBounds = (t: string, pos: number) => {
+    const a = t.lastIndexOf('\n', pos - 1) + 1
+    let b = t.indexOf('\n', pos)
+    if (b < 0) b = t.length
+    return [a, b] as const
+  }
+  const setCaret = (p: number) =>
+    requestAnimationFrame(() => {
+      const ta = taRef.current
+      if (ta) ta.selectionStart = ta.selectionEnd = p
+    })
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Escape' || (e.ctrlKey && e.key === '[')) {
+      e.preventDefault()
+      if (mode === 'insert') say('')
+      setMode('normal')
+      return
+    }
+    if (mode !== 'normal') return
+    if (e.ctrlKey || e.metaKey || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) return
+    e.preventDefault()
+    const ta = e.currentTarget
+    const pos = ta.selectionStart
+    const t = ed.text
+    const [ls, le] = caretLineBounds(t, pos)
+    const k = e.key
+    if (pending.current === 'd') {
+      pending.current = ''
+      if (k === 'd') {
+        const end = le < t.length ? le + 1 : le
+        const start = le >= t.length && ls > 0 ? ls - 1 : ls
+        setEd({ ...ed, text: t.slice(0, start) + t.slice(end) })
+        setCaret(Math.min(start, t.length - (end - start)))
+      }
+      return
+    }
+    const insert = (p: number, text = '') => {
+      if (text) setEd({ ...ed, text: t.slice(0, p) + text + t.slice(p) })
+      setMode('insert')
+      say('-- INSERT --')
+      setCaret(p + (text ? text.length : 0))
+    }
+    switch (k) {
+      case 'i':
+        return insert(pos)
+      case 'a':
+        return insert(Math.min(pos + 1, le))
+      case 'I':
+        return insert(ls)
+      case 'A':
+        return insert(le)
+      case 'o':
+        return insert(le, '\n')
+      case 'O': {
+        setEd({ ...ed, text: t.slice(0, ls) + '\n' + t.slice(ls) })
+        setMode('insert')
+        say('-- INSERT --')
+        setCaret(ls)
+        return
+      }
+      case 'x':
+        if (pos < le) {
+          setEd({ ...ed, text: t.slice(0, pos) + t.slice(pos + 1) })
+          setCaret(pos)
+        }
+        return
+      case 'd':
+        pending.current = 'd'
+        return
+      case 'h':
+        return setCaret(Math.max(ls, pos - 1))
+      case 'l':
+        return setCaret(Math.min(le, pos + 1))
+      case 'j': {
+        if (le >= t.length) return
+        const [ns, ne] = caretLineBounds(t, le + 1)
+        return setCaret(Math.min(ns + (pos - ls), ne))
+      }
+      case 'k': {
+        if (ls === 0) return
+        const [ps, pe] = caretLineBounds(t, ls - 1)
+        return setCaret(Math.min(ps + (pos - ls), pe))
+      }
+      case 'G':
+        return setCaret(t.length)
+      case '0':
+        return setCaret(ls)
+      case '$':
+        return setCaret(le)
+      case ':':
+        setMode('cmd')
+        setCmd('')
+        say('')
+        return
+    }
+  }
+  const lines = ed.text.split('\n')
+  const tildes = Math.max(0, 30 - lines.length)
+  return (
+    <div className="lt-editor lt-vim">
+      <div className="lt-vim-body">
+        <textarea
+          ref={taRef}
+          className="lt-ed-text"
+          value={ed.text}
+          readOnly={mode !== 'insert'}
+          onKeyDown={onKey}
+          onChange={(e) => setEd({ ...ed, text: e.target.value })}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          wrap="off"
+          aria-label="Edytor vim"
+        />
+        <div className="lt-vim-tilde" aria-hidden>
+          {'\n'.repeat(Math.max(0, lines.length - (ed.text.endsWith('\n') ? 1 : 0)))}
+          {Array.from({ length: tildes }, () => '~').join('\n')}
+        </div>
+      </div>
+      <div className="lt-vim-status">
+        {mode === 'cmd' ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              run(cmd)
+            }}
+          >
+            :
+            <input
+              ref={cmdRef}
+              value={cmd}
+              onChange={(e) => setCmd(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' || (e.key === 'Backspace' && !cmd)) {
+                  e.preventDefault()
+                  setMode('normal')
+                }
+              }}
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-label="Polecenie vim"
+            />
+          </form>
+        ) : (
+          <span className={err ? 'lt-vim-err' : mode === 'insert' ? 'lt-b' : ''}>{msg}</span>
+        )}
+      </div>
+      <div className="lt-ed-bar">
+        <button type="button" onClick={() => (mode === 'insert' ? (say(''), setMode('normal')) : (setMode('insert'), say('-- INSERT --')))}>
+          {mode === 'insert' ? 'Esc' : 'i'}
+        </button>
+        <button type="button" onClick={() => (setMode('cmd'), setCmd(''))}>
+          :
+        </button>
+        <button type="button" onClick={() => run('wq')}>
+          :wq
+        </button>
+        <button type="button" onClick={() => run('q!')}>
+          :q!
+        </button>
+      </div>
+    </div>
+  )
 }
 
 function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null) => void }) {
@@ -149,6 +389,7 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
     if (r.ok) {
       next.saved = ed.text
       if (r.path) next.path = r.path
+      if (name) next.title = name
     }
     if (r.ok && ed.exitAfterSave) {
       close()
@@ -157,18 +398,9 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
     setEd(next)
     return r.ok
   }
+  // nano 7.2: ^O (and Y after ^X) always asks "File Name to Write:" with the current name filled in
   const save = (exitAfter = false) => {
-    if (!ed.path) {
-      setEd({ ...ed, askName: true, askSave: false, askOver: false, exitAfterSave: exitAfter, status: '' })
-      return
-    }
-    if (exitAfter) {
-      const r = ed.req.save(ed.text)
-      if (r.ok) close()
-      else setEd({ ...ed, status: r.msg, askSave: false })
-      return
-    }
-    doSave()
+    setEd({ ...ed, askName: true, askSave: false, askOver: false, exitAfterSave: exitAfter, name: ed.title ?? ed.req.display ?? ed.path, status: '' })
   }
   const exit = () => {
     if (dirty) setEd({ ...ed, askSave: true, status: '' })
@@ -176,11 +408,15 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
   }
   const writeName = () => {
     const n = ed.name.trim()
-    if (!n) return
+    if (!n) {
+      setEd({ ...ed, askName: false, status: '[ Cancelled ]' })
+      return
+    }
     const r = ed.req.resolve?.(n)
     if (r?.exists && r.path !== ed.path) setEd({ ...ed, askOver: true })
     else doSave(n)
   }
+  const cancelAsk = () => setEd({ ...ed, askName: false, askSave: false, askOver: false, status: '[ Cancelled ]' })
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
     const k = e.key.toLowerCase()
     if (ed.askOver) {
@@ -193,6 +429,13 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
       }
       return
     }
+    if (ed.askName) {
+      if ((e.ctrlKey && k === 'c') || k === 'escape') {
+        e.preventDefault()
+        cancelAsk()
+      }
+      return
+    }
     if (ed.askSave) {
       if (k === 'y' || k === 't') {
         e.preventDefault()
@@ -202,7 +445,7 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
         close()
       } else if ((e.ctrlKey && k === 'c') || k === 'escape') {
         e.preventDefault()
-        setEd({ ...ed, askSave: false, status: '' })
+        cancelAsk()
       }
       return
     }
@@ -227,12 +470,12 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
       })
     }
   }
-  const title = ed.path ? ed.path.replace(/^.*\/(?=[^/]+$)/, (m) => (ed.path.length > 40 ? '' : m)) : 'New Buffer'
+  const title = ed.title ?? ed.req.display ?? ed.path
   return (
     <div className="lt-editor" onKeyDown={onKey}>
       <div className="lt-ed-head">
         <span>GNU nano 7.2</span>
-        <span className="lt-ed-title">{ed.path || title}</span>
+        <span className="lt-ed-title">{title || 'New Buffer'}</span>
         <span>{dirty ? 'Modified' : ''}</span>
       </div>
       {ed.req.note && <div className="lt-ed-note">{ed.req.note}</div>}
@@ -250,9 +493,9 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
       />
       <div className="lt-ed-status">
         {ed.askSave ? (
-          <span className="lt-ed-ask">Save modified buffer? (Answering No will DISCARD changes)</span>
+          <span className="lt-ed-ask">Save modified buffer? </span>
         ) : ed.askOver ? (
-          <span className="lt-ed-ask">File exists, OVERWRITE?</span>
+          <span className="lt-ed-ask">File "{ed.name.trim()}" exists; OVERWRITE? </span>
         ) : ed.askName ? (
           <form
             className="lt-ed-ask"
@@ -283,7 +526,7 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
           <button type="button" onClick={close}>
             <b>N</b> No
           </button>
-          <button type="button" onClick={() => setEd({ ...ed, askSave: false })}>
+          <button type="button" onClick={cancelAsk}>
             <b>^C</b> Cancel
           </button>
         </div>
@@ -297,13 +540,36 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
           </button>
         </div>
       ) : ed.askName ? (
-        <div className="lt-ed-bar">
-          <button type="button" onClick={writeName}>
-            <b>^T</b> To Files
-          </button>
-          <button type="button" onClick={() => setEd({ ...ed, askName: false })}>
-            <b>^C</b> Cancel
-          </button>
+        // nano 7.2 "Write Out" shortcuts; only Cancel (and Enter) do something here
+        <div className="lt-ed-bar lt-ed-hints">
+          <div>
+            <button type="button" title="Pomoc — nie zaimplementowano">
+              <b>^G</b> Help
+            </button>
+            <button type="button" title="Format DOS — nie zaimplementowano">
+              <b>M-D</b> DOS Format
+            </button>
+            <button type="button" title="Dopisz — nie zaimplementowano">
+              <b>M-A</b> Append
+            </button>
+            <button type="button" title="Kopia zapasowa — nie zaimplementowano">
+              <b>M-B</b> Backup File
+            </button>
+          </div>
+          <div>
+            <button type="button" onClick={cancelAsk}>
+              <b>^C</b> Cancel
+            </button>
+            <button type="button" title="Format Mac — nie zaimplementowano">
+              <b>M-M</b> Mac Format
+            </button>
+            <button type="button" title="Wstaw na początku — nie zaimplementowano">
+              <b>M-P</b> Prepend
+            </button>
+            <button type="button" title="Przeglądaj — nie zaimplementowano">
+              <b>^T</b> Browse
+            </button>
+          </div>
         </div>
       ) : (
         <div className="lt-ed-bar lt-ed-hints">
@@ -351,6 +617,24 @@ function Editor({ ed, setEd }: { ed: EditorState; setEd: (e: EditorState | null)
       )}
     </div>
   )
+}
+
+/** readline's match list: equal-width columns (longest + 2), filled top to bottom */
+function completionColumns(list: string[], width: number): string {
+  const w = Math.max(...list.map((x) => x.length)) + 2
+  const cols = Math.max(1, Math.floor(width / w))
+  const rows = Math.ceil(list.length / cols)
+  let out = ''
+  for (let r = 0; r < rows; r++) {
+    let line = ''
+    for (let c = 0; c < cols; c++) {
+      const it = list[c * rows + r]
+      if (it === undefined) break
+      line += list[(c + 1) * rows + r] === undefined ? it : it.padEnd(w)
+    }
+    out += line + '\n'
+  }
+  return out
 }
 
 // ---------------------------------------------------------------- terminal
@@ -653,7 +937,7 @@ export function LinuxTerminal({ state, onChange, network, loginUser, active = tr
     }
     if (r.list) {
       if (lastTab.current === value) {
-        write(value + '\n' + r.list.join('  ') + '\n')
+        write(value + '\n' + completionColumns(r.list, 80))
         write(sh.prompt())
         lastTab.current = ''
       } else lastTab.current = value
@@ -820,7 +1104,7 @@ export function LinuxTerminal({ state, onChange, network, loginUser, active = tr
             />
           </div>
         </div>
-        {editor && <Editor ed={editor} setEd={setEditor} />}
+        {editor && (editor.req.editor === 'vim' ? <VimEditor ed={editor} setEd={setEditor} /> : <Editor ed={editor} setEd={setEditor} />)}
       </div>
       {!editor && (
         <TermHelp

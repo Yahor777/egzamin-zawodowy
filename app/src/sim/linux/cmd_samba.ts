@@ -40,7 +40,7 @@ function readConf(c: Ctx, path: string) {
   return { text: r.node.c || '', abs }
 }
 
-function passdb(c: Ctx): Record<string, string> {
+export function passdb(c: Ctx): Record<string, string> {
   try {
     return JSON.parse(c.st.fs['/var/lib/samba/private/passdb.tdb']?.c || '{}')
   } catch {
@@ -109,23 +109,28 @@ register('smbpasswd', async (c) => {
     c.err('smbpasswd: only root may use -a or -x\n')
     return 1
   }
-  if (!userByName(c.st, user)) {
-    c.err(`smbpasswd: user '${user}' does not exist.\n`)
-    return 1
-  }
   const db = passdb(c)
   if (del) {
+    if (!db[user]) {
+      c.err(`Failed to find entry for user ${user}.\nFailed to delete entry for user ${user}.\n`)
+      return 1
+    }
     delete db[user]
     savePassdb(c, db)
     c.outln(`Deleted user ${user}.`)
     return 0
   }
-  const p1 = await c.ask('New SMB password: ', true)
+  const p1 = await c.ask('New SMB password:', true)
   if (p1 === null) return 1
-  const p2 = await c.ask('Retype new SMB password: ', true)
+  const p2 = await c.ask('Retype new SMB password:', true)
   if (p2 === null) return 1
   if (p1 !== p2) {
-    c.err('smbpasswd: Mismatch - password unchanged.\n')
+    c.err('Mismatch - password unchanged.\nUnable to get new password.\n')
+    return 1
+  }
+  // samba asks for the password first and only then looks the Unix account up
+  if (!userByName(c.st, user)) {
+    c.err(`Failed to add entry for user ${user}.\n`)
     return 1
   }
   db[user] = hashPassword(p1)

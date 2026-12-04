@@ -564,5 +564,116 @@ console.log('Fidelity U3: Ubuntu 24.04 output formats')
   check('exit from ssh: logout + Connection closed', o === 'logout\nConnection to localhost closed.\n', JSON.stringify(o))
 }
 
+// ---------------------------------------------------------------- fidelity U4: byte-level Ubuntu 24.04 formats
+console.log('Fidelity U4: Ubuntu 24.04 byte-level formats')
+{
+  const r = harness(setup(['apache2', 'samba', 'openssh-server']))
+  await r.run('sudo -v', 'zaq1@WSX')
+  // free (procps-ng 4.0.4): label column 9 wide, numbers %11s, -h like scale_size()
+  let o = await r.run('free -h')
+  check('free -h header/values aligned', o.split('\n')[1] === 'Mem:           3.8Gi       402Mi       3.1Gi       1.1Mi       510Mi       3.4Gi', JSON.stringify(o))
+  o = await r.run('free')
+  check('free kB aligned under "total"', o.split('\n')[1].startsWith('Mem:         4005112      412364') && o.split('\n')[0].indexOf('total') + 5 === o.split('\n')[1].indexOf('4005112') + 7, o)
+  // lsblk: MAJ:MIN as %3u:%-3u
+  o = await r.run('lsblk')
+  check('lsblk MAJ:MIN columns', o.includes('sda                         8:0    0   25G  0 disk') && o.includes('  └─ubuntu--vg-ubuntu--lv 252:0    0 11.5G  0 lvm  /') && o.includes('sdb                         8:16   0   10G  0 disk') && o.includes('sr0                        11:0    1 1024M  0 rom'), o)
+  // df: tmpfs has no reserved blocks
+  o = await r.run('df -h')
+  check('df tmpfs Avail = Size - Used', o.includes('tmpfs                              2.0G     0  2.0G   0% /dev/shm') && o.includes('tmpfs                              5.0M     0  5.0M   0% /run/lock'), o)
+  // ss: UDP before TCP, ':' aligned
+  o = await r.run('ss -tuln')
+  const lines = o.trim().split('\n')
+  check('ss lists udp before tcp', lines.findIndex((l) => l.startsWith('tcp')) > lines.map((l) => l.startsWith('udp')).lastIndexOf(true), o)
+  const colon = lines.slice(1).map((l) => l.search(/:[\w*]+ +\S+$/))
+  check('ss address columns aligned on ":"', colon.every((x) => x === colon[0]) && lines[0].indexOf('Address:Port') + 7 === colon[0], o)
+  // systemctl status: 10 journal lines, "Dec 04" day format, ssh socket activation, apache workers
+  o = await r.run('systemctl status ssh')
+  check('ssh status TriggeredBy ssh.socket', o.includes('TriggeredBy: ● ssh.socket') && o.includes('ExecStartPre=/usr/sbin/sshd -t (code=exited, status=0/SUCCESS)'), o)
+  check('ssh status journal lines', /\n\w{3} \d\d \d\d:\d\d:\d\d serwer sshd\[\d+\]: Server listening on 0\.0\.0\.0 port 22\./.test(o), o)
+  o = await r.run('systemctl status apache2')
+  check('apache2 status: Tasks 55, 3 cgroup processes, AH00558 from apachectl', o.includes('Tasks: 55 (limit: 4613)') && (o.match(/[├└]─\d+ \/usr\/sbin\/apache2 -k start/g) || []).length === 3 && /apachectl\[\d+\]: AH00558/.test(o), o)
+  o = await r.run('systemctl status isc-dhcp-server')
+  check('status shows at most 10 journal lines', o.split('\n\n')[1].trim().split('\n').length <= 10, o)
+  // hostnamectl: systemd 255 alignment
+  o = await r.run('hostnamectl')
+  check('hostnamectl labels aligned to "Operating System"', o.startsWith(' Static hostname: serwer\n') && o.includes('\nOperating System: Ubuntu 24.04.1 LTS\n'), o)
+  // uptime / w
+  o = await r.run('w')
+  check('w: same uptime format as uptime, USER truncated to 8', /^ \d\d:\d\d:\d\d up /.test(o) && o.includes('\nadminist pts/0'), o)
+  // ls -l on a symlink to a directory lists the link
+  o = await r.run('ls -l /bin')
+  check('ls -l /bin shows the symlink', o.trim() === 'lrwxrwxrwx 1 root root 7 Aug 27  2024 /bin -> usr/bin', o)
+  // home directory files are the real Ubuntu ones
+  o = await r.run('ls -l ~/.bashrc ~/.profile')
+  check('skel .bashrc 3771 B, .profile 807 B', o.includes(' 3771 ') && o.includes(' 807 '), o)
+  o = await r.run('source ~/.bashrc; alias ll; shopt -q histappend; echo $?')
+  check('source ~/.bashrc works (shopt, dircolors)', o === "alias ll='ls -alF'\n0\n", JSON.stringify(o))
+  o = await r.run('alias alert')
+  check("alias prints ' as '\\''", o.includes(`'\\''s/^\\s*[0-9]\\+\\s*//`), o)
+  // tar -tv: GNU tar user/group/size column
+  o = await r.run('cd /tmp && mkdir -p t/u && echo x > t/u/f && tar -cf t.tar t && tar -tvf t.tar; sudo tar -cf r.tar /etc/hostname 2>/dev/null; tar -tvf r.tar')
+  check('tar -tv long owner', /\ndrwxrwxr-x administrator\/administrator 0 \d{4}-\d\d-\d\d \d\d:\d\d t\/u\/\n/.test(o), o)
+  check('tar -tv root/root width 19', /-rw-r--r-- root\/root         7 \d{4}-/.test(o), o)
+  // mount: util-linux 2.39 dmesg hint
+  o = await r.run('sudo mount /dev/sdz9 /mnt')
+  check('mount special device + dmesg hint', o === 'mount: /mnt: special device /dev/sdz9 does not exist.\n       dmesg(1) may have more information after failed mount system call.\n', JSON.stringify(o))
+  // dig: full BIND 9.18 answer
+  o = await r.run('dig localhost')
+  check('dig flags/OPT/Query time/MSG SIZE', o.includes(';; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1') && o.includes('; EDNS: version: 0, flags:; udp: 65494') && o.includes(';localhost.\t\t\tIN\tA') && o.includes(';; MSG SIZE  rcvd: 54'), o)
+  check('dig +short', (await r.run('dig +short localhost')) === '127.0.0.1\n')
+  check('host localhost has IPv6 ::1', (await r.run('host localhost')) === 'localhost has address 127.0.0.1\nlocalhost has IPv6 address ::1\n')
+  // a2enmod / a2dismod / a2enconf
+  o = await r.run('sudo a2enmod ssl')
+  check('a2enmod ssl resolves dependencies', o.includes('Considering dependency setenvif for ssl:\nModule setenvif already enabled') && o.includes('Enabling module socache_shmcb.\nEnabling module ssl.') && o.endsWith('To activate the new configuration, you need to run:\n  systemctl restart apache2\n'), o)
+  check('a2enmod again', (await r.run('sudo a2enmod ssl')) === 'Module ssl already enabled\n')
+  check('a2dismod', (await r.run('sudo a2dismod rewrite')) === 'Module rewrite already disabled\n')
+  check('a2enmod unknown', (await r.run('sudo a2enmod xyz')) === 'ERROR: Module xyz does not exist!\n')
+  o = await r.run('sudo a2disconf serve-cgi-bin')
+  check('a2disconf -> reload', o === 'Conf serve-cgi-bin disabled.\nTo activate the new configuration, you need to run:\n  systemctl reload apache2\n', o)
+  check('config still valid after a2enmod/a2disconf', (await r.run('sudo apache2ctl configtest')).includes('Syntax OK'))
+  // date: en_US.UTF-8 12-hour format
+  check('date in en_US locale (AM/PM)', /^\w{3} \w{3} [ \d]\d \d\d:\d\d:\d\d [AP]M UTC \d{4}\n$/.test(await r.run('date')))
+  // passwd as a user: pam_unix minimum length
+  const u = harness(r.state, 'uczen')
+  o = await u.run('passwd', 'uczen123', 'abc', 'abc', 'abc', 'abc', 'abc', 'abc')
+  check('passwd short password rejected 3x', (o.match(/You must choose a longer password\./g) || []).length === 3 && o.includes('passwd: Have exhausted maximum number of retries for service\npasswd: password unchanged'), o)
+  o = await u.run('passwd', 'uczen123', 'nowehaslo1', 'inne')
+  check('passwd mismatch fails at once', o.includes('Sorry, passwords do not match.\npasswd: Authentication token manipulation error\npasswd: password unchanged'), o)
+  // command-not-found
+  o = await u.run('tree')
+  check('cnf: snap + apt alternatives', o.includes("sudo snap install tree  # version") && o.includes("sudo apt  install tree  # version 2.1.1-2ubuntu3") && o.includes("See 'snap info tree' for additional versions."), o)
+  o = await u.run('pign')
+  check('cnf: did you mean with real package', o.includes("command 'ping' from deb iputils-ping (3:20240117-1build1)"), o)
+  // MOTD layout
+  o = r.state && (await r.run('ssh administrator@localhost', 'yes', 'zaq1@WSX'))
+  check('MOTD sysinfo columns (+3 spaces)', o.includes('  Usage of /:   38.4% of 11.21GB   Users logged in:       0') && o.includes('  System load:  0.08               Processes:             118'), o)
+  check('MOTD date AM/PM + Last login with year', /System information as of \w{3} \w{3} [ \d]\d \d\d:\d\d:\d\d [AP]M UTC \d{4}/.test(o) && /\n\n\nLast login: \w{3} \w{3} [ \d]\d \d\d:\d\d:\d\d \d{4} from /.test(o), o)
+  await r.run('exit')
+  o = await r.run('ssh administrator@127.0.0.1', 'yes', 'zaq1@WSX')
+  check('ssh: other name of a known host', o.includes('This host key is known by the following other names/addresses:\n    ~/.ssh/known_hosts:1: localhost'), o)
+  await r.run('exit')
+  // apt install output (apt 2.7)
+  o = await r.run('sudo apt install -y smbclient')
+  check('apt: libraries as name:amd64, one Reading database, numbered debs', o.includes('Selecting previously unselected package libsmbclient0t64:amd64.') && (o.match(/\(Reading database/g) || []).length === 1 && o.includes('Preparing to unpack .../00-libsmbclient0t64_2%3a4.19.5+dfsg-4ubuntu9_amd64.deb ...') && o.includes(' samba-common all 2:4.19.5+dfsg-4ubuntu9'), o)
+  // smbclient
+  await r.run('sudo mkdir -p /srv/dane && sudo touch /srv/dane/plik.txt')
+  await r.run(`printf '[dane]\\n   path = /srv/dane\\n   valid users = administrator\\n' | sudo tee -a /etc/samba/smb.conf >/dev/null`)
+  o = await r.run('sudo smbpasswd -a administrator', 'Haslo123', 'Haslo123')
+  check('smbpasswd -a', o.includes('New SMB password:') && o.includes('Added user administrator.'), o)
+  o = await r.run('sudo smbpasswd -a brak', 'a', 'a')
+  check('smbpasswd -a unknown unix user', o.includes('Failed to add entry for user brak.'), o)
+  o = await r.run('smbclient -L localhost -U administrator', 'Haslo123')
+  check('smbclient -L', o.includes('Password for [WORKGROUP\\administrator]:') && o.includes('\tSharename       Type      Comment\n\t---------       ----      -------') && o.includes('\tdane            Disk      ') && o.includes('SMB1 disabled -- no workgroup available'), o)
+  o = await r.run('smbclient //localhost/dane -U administrator%Haslo123', 'ls', 'exit')
+  check('smbclient share session + ls', o.includes('Try "help" to get a list of possible commands.') && o.includes('smb: \\> ') && o.includes('\n  plik.txt' + ' '.repeat(28) + 'N        0  ') && o.includes('blocks of size 1024.'), o)
+  check('smbclient wrong password', (await r.run('smbclient //localhost/dane -U administrator%zle')) === 'session setup failed: NT_STATUS_LOGON_FAILURE\n')
+  check('smbclient unknown share', (await r.run('smbclient //localhost/brak -U administrator%Haslo123')) === 'tree connect failed: NT_STATUS_BAD_NETWORK_NAME\n')
+  // netplan: too-open permissions warn twice on apply (generate + python)
+  await r.run('sudo cp /etc/netplan/50-cloud-init.yaml /etc/netplan/01-x.yaml && sudo chmod 644 /etc/netplan/01-x.yaml')
+  o = await r.run('sudo netplan apply')
+  check('netplan apply permission warning (generate + process)', /\n\*\* \(generate:\d+\): WARNING \*\*: [\d:.]+: Permissions for \/etc\/netplan\/01-x\.yaml are too open\./.test(o) && /\(process:\d+\): WARNING/.test(o), o)
+  await r.run('sudo rm /etc/netplan/01-x.yaml')
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED')
 if (failures) throw new Error(`${failures} checks failed`)

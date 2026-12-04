@@ -401,3 +401,56 @@ html.phone .lt-ed-hints > div > button {
     font-size: 11.5px;
   }
 }
+
+/* vim screen: text over a column of "~" filler lines, status/command line at the bottom */
+.lt-vim-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+.lt-vim-body .lt-ed-text {
+  position: relative;
+  z-index: 1;
+}
+.lt-vim-tilde {
+  position: absolute;
+  inset: 0;
+  padding: 6px 10px;
+  white-space: pre;
+  color: var(--c12);
+  pointer-events: none;
+  overflow: hidden;
+}
+@media (pointer: coarse) {
+  .lt-vim-tilde {
+    font-size: 16px;
+  }
+}
+.lt-vim-status {
+  flex: none;
+  min-height: 1.6em;
+  padding: 2px 10px;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lt-vim-status form {
+  display: flex;
+  align-items: center;
+}
+.lt-vim-status input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--lt-fg);
+  font: inherit;
+  font-size: 16px;
+  padding: 0;
+}
+.lt-vim-err {
+  background: #c01c28;
+  color: #fff;
+}

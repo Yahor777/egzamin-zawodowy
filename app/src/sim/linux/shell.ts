@@ -22,6 +22,12 @@ import { credFor, userByName, isSudoer } from './users.ts'
 // ---------------------------------------------------------------- I/O types
 export interface EditRequest {
   path: string // absolute path ('' for new buffer)
+  /** name shown in nano's title bar: the file argument as typed */
+  display?: string
+  /** 'vim' for vi/vim/view: modal editor screen instead of nano */
+  editor?: 'vim'
+  /** the file does not exist yet */
+  isNew?: boolean
   content: string
   status?: string // initial status-bar message (e.g. read error)
   note?: string
@@ -1553,6 +1559,15 @@ ${isSudoer(this.st, user) && user !== 'root' && !tryLookup(this.st, `/home/${use
       apachectl: 'apache2',
       a2ensite: 'apache2',
       a2dissite: 'apache2',
+      a2enmod: 'apache2',
+      a2dismod: 'apache2',
+      a2enconf: 'apache2',
+      a2disconf: 'apache2',
+      smbclient: 'smbclient',
+      smbstatus: 'samba',
+      pdbedit: 'samba-common-bin',
+      'named-checkzone': 'bind9-utils',
+      vsftpd: 'vsftpd',
       smartctl: 'smartmontools',
       smbpasswd: 'samba',
       testparm: 'samba',
@@ -1570,8 +1585,19 @@ ${isSudoer(this.st, user) && user !== 'root' && !tryLookup(this.st, `/home/${use
       return
     }
     const pkg = pkgHint[name]
+    const su = p.isRoot() ? '' : 'sudo '
+    // command-not-found also offers snaps / alternative packages (with versions) when there are several
+    const multi: Record<string, string> = {
+      tree: `${su}snap install tree  # version 2.1.3+pkg-5852, or\n${su}apt  install tree  # version 2.1.1-2ubuntu3\nSee 'snap info tree' for additional versions.`,
+      nmap: `${su}snap install nmap  # version 7.94, or\n${su}apt  install nmap  # version 7.94+git20230807.3be01efb1+dfsg-3build2\nSee 'snap info nmap' for additional versions.`,
+      traceroute: `${su}apt install inetutils-traceroute  # version 2:2.5-3ubuntu4, or\n${su}apt install traceroute            # version 1:2.1.5-1`,
+    }
+    if (multi[name]) {
+      io.err(`Command '${name}' not found, but can be installed with:\n${multi[name]}\n`)
+      return
+    }
     if (pkg) {
-      io.err(`Command '${name}' not found, but can be installed with:\n${p.isRoot() ? '' : 'sudo '}apt install ${pkg}\n`)
+      io.err(`Command '${name}' not found, but can be installed with:\n${su}apt install ${pkg}\n`)
       return
     }
     // did you mean (edit distance 1)
@@ -1863,11 +1889,21 @@ function editDist1(a: string, b: string): boolean {
 }
 
 function pkgOf(c: string): string {
+  const core = 'coreutils (9.4-3ubuntu6)'
   const m: Record<string, string> = {
-    ls: 'coreutils (9.4-2ubuntu2)', cp: 'coreutils (9.4-2ubuntu2)', mv: 'coreutils (9.4-2ubuntu2)', cat: 'coreutils (9.4-2ubuntu2)', rm: 'coreutils (9.4-2ubuntu2)',
-    ip: 'iproute2 (6.1.0-1ubuntu6)', ss: 'iproute2 (6.1.0-1ubuntu6)', grep: 'grep (3.11-4build1)', sed: 'sed (4.9-2build1)', tar: 'tar (1.35+dfsg-3build1)',
+    systemctl: 'systemd (255.4-1ubuntu8.4)', journalctl: 'systemd (255.4-1ubuntu8.4)', hostnamectl: 'systemd (255.4-1ubuntu8.4)', timedatectl: 'systemd (255.4-1ubuntu8.4)', resolvectl: 'systemd-resolved (255.4-1ubuntu8.4)',
+    ip: 'iproute2 (6.1.0-1ubuntu6)', ss: 'iproute2 (6.1.0-1ubuntu6)', ping: 'iputils-ping (3:20240117-1build1)', tracepath: 'iputils-tracepath (3:20240117-1build1)',
+    grep: 'grep (3.11-4build1)', egrep: 'grep (3.11-4build1)', fgrep: 'grep (3.11-4build1)', sed: 'sed (4.9-2build1)', tar: 'tar (1.35+dfsg-3build1)', gzip: 'gzip (1.12-1ubuntu3)', gunzip: 'gzip (1.12-1ubuntu3)',
+    nano: 'nano (7.2-2ubuntu0.1)', vim: 'vim (2:9.1.0016-1ubuntu7.5)', less: 'less (590-2ubuntu2.1)', mawk: 'mawk (1.3.4.20240123-1build1)', awk: 'mawk (1.3.4.20240123-1build1)',
+    useradd: 'passwd (1:4.13+dfsg1-4ubuntu3)', usermod: 'passwd (1:4.13+dfsg1-4ubuntu3)', userdel: 'passwd (1:4.13+dfsg1-4ubuntu3)', passwd: 'passwd (1:4.13+dfsg1-4ubuntu3)', groupadd: 'passwd (1:4.13+dfsg1-4ubuntu3)', chage: 'passwd (1:4.13+dfsg1-4ubuntu3)',
+    adduser: 'adduser (3.137ubuntu1)', deluser: 'adduser (3.137ubuntu1)', sudo: 'sudo (1.9.15p5-3ubuntu5)', su: 'util-linux (2.39.3-9ubuntu6.1)',
+    mount: 'mount (2.39.3-9ubuntu6.1)', umount: 'mount (2.39.3-9ubuntu6.1)', fdisk: 'fdisk (2.39.3-9ubuntu6.1)', lsblk: 'util-linux (2.39.3-9ubuntu6.1)', mkfs: 'util-linux (2.39.3-9ubuntu6.1)', 'mkfs.ext4': 'e2fsprogs (1.47.0-2.4~exp1ubuntu4.1)',
+    apt: 'apt (2.7.14build2)', 'apt-get': 'apt (2.7.14build2)', dpkg: 'dpkg (1.22.6ubuntu6.1)', netplan: 'netplan.io (1.0.1-1ubuntu2~24.04.1)', ps: 'procps (2:4.0.4-4ubuntu3.2)', top: 'procps (2:4.0.4-4ubuntu3.2)', free: 'procps (2:4.0.4-4ubuntu3.2)', kill: 'procps (2:4.0.4-4ubuntu3.2)',
+    crontab: 'cron (3.0pl1-184ubuntu2)', ssh: 'openssh-client (1:9.6p1-3ubuntu13.5)', curl: 'curl (8.5.0-2ubuntu10.5)', wget: 'wget (1.21.4-1ubuntu4.1)', dig: 'bind9-dnsutils (1:9.18.30-0ubuntu0.24.04.1)', nslookup: 'bind9-dnsutils (1:9.18.30-0ubuntu0.24.04.1)', host: 'bind9-host (1:9.18.30-0ubuntu0.24.04.1)',
   }
-  return m[c] || `${c} (1.0-1)`
+  if (m[c]) return m[c]
+  if (/^(ls|cp|mv|cat|rm|mkdir|rmdir|chmod|chown|chgrp|touch|ln|df|du|id|who|whoami|head|tail|sort|uniq|wc|cut|tr|tee|echo|date|pwd|stat|env|seq|sleep|basename|dirname|realpath|readlink|nl|tac|md5sum|sha256sum|uname|groups|users|dir|nproc|printenv|mktemp|yes|true|false|expr|tty|sync|dircolors)$/.test(c)) return core
+  return `${c} (1.0-1)`
 }
 
 export function shq(s: string): string {
