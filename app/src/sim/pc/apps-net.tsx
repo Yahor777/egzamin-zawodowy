@@ -14,6 +14,8 @@ import {
 } from './icons'
 import { adapterState, adapterStatusText, classMask, curIp, fwProfiles, linked, linkLocal6, networkName, nicDesc, setDhcp, setStatic, validateStatic, withFw } from './model'
 import { Buttons, Group, IpInput, Tabs, useLongPress, useMsg, usePc, type WinProps } from './ui'
+import { IcNic10 } from './icons-ex10'
+import { isServer } from './server'
 
 // ---------------- Control Panel shell ----------------
 export const CP_TITLES: Record<string, string> = {
@@ -489,6 +491,9 @@ function Ncpa() {
   return (
     <div className="ncpa">
       <div className="xp-cmdbar">
+        <button className="xp-cmd ncpa-org" onClick={(e) => api.menuAt(e.clientX, e.clientY, [{ label: 'Układ', disabled: true }, { label: 'Opcje folderów i wyszukiwania', onClick: () => api.open('folderopts') }, { sep: true }, { label: 'Zamknij', onClick: () => api.closeApp('control') }])}>
+          Organizuj ▾
+        </button>
         {ad && (
           <>
             <button className="xp-cmd" onClick={() => setAd(ad.id, { enabled: !ad.enabled })}>
@@ -581,7 +586,7 @@ function Tile({ a, selected, onSelect, onOpen, onMenu, children }: { a: PcAdapte
       }}
       {...lp}
     >
-      <IcNic size={48} state={tileState(a, api.network)} />
+      {isServer(api.state) ? <IcNic10 size={48} state={tileState(a, api.network)} /> : <IcNic size={48} state={tileState(a, api.network)} />}
       <div className="ncpa-txt">{children}</div>
     </div>
   )

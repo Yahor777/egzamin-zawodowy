@@ -1,0 +1,743 @@
+/* Windows Server 2022 (Windows 10 look): lock/sign-in, desktop, taskbar, Start, Win+X.
+   Everything is scoped to .srv / .srvlk / .s10-* so the Windows 11 workstation is not affected. */
+
+/* ---------------- lock screen and sign-in ---------------- */
+.pc-lockscr.srvlk {
+  background: #0c0a08;
+  font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+}
+.srvw-lock,
+.srvw-hero {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.srvlk .lock {
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 0 24px 64px !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+.srvlk .lock .lock-cad {
+  order: -1;
+  margin: 0 0 18px;
+  font-size: 15px;
+  font-weight: 400;
+}
+.srvlk .lock .lock-time {
+  font-size: clamp(56px, 11vw, 92px);
+  font-weight: 200;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.srvlk .lock .lock-date {
+  font-size: clamp(24px, 4vw, 38px);
+  font-weight: 200;
+  margin-top: 18px;
+}
+.srvlk .lock .lock-hint {
+  left: 24px;
+  bottom: 18px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.srvlk .signin {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(0, 0, 0, 0.28);
+  gap: 18px;
+}
+.srvlk .signin-av {
+  width: 190px;
+  height: 190px;
+  background: rgba(225, 225, 225, 0.62);
+}
+.srvlk .signin-av svg {
+  width: 96px;
+  height: 96px;
+}
+.srvlk .signin-av svg * {
+  fill: #3a3a3a;
+}
+.srvlk .signin strong {
+  font-size: clamp(28px, 5vw, 42px);
+  font-weight: 200;
+  margin-top: 4px;
+}
+.srvlk .signin-row {
+  width: min(296px, 86%);
+  background: #fff;
+  border-radius: 0;
+  border: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+}
+.srvlk .signin-row input {
+  height: 30px;
+  padding: 0 8px;
+}
+.srvlk .signin-go {
+  width: 32px;
+  height: 30px;
+  background: rgba(0, 0, 0, 0.45) !important;
+  color: #fff !important;
+}
+.srvlk .signin-go:hover {
+  background: #0078d7 !important;
+}
+.srvlk .signin-ok {
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* ---------------- desktop ---------------- */
+.pc-desk.srv .pc-wall {
+  background: #0874d9;
+}
+.pc-desk.srv .pc-wall::before {
+  display: none;
+}
+.pc-desk.srv .pc-icon span {
+  font-size: 12px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.pc-desk.srv .pc-icon {
+  border-radius: 0;
+}
+.pc-desk.srv .pc-icon.sel {
+  background: rgba(255, 255, 255, 0.25);
+  outline: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+/* ---------------- taskbar (Windows 10) ---------------- */
+.srv .pc-taskbar {
+  background: rgba(0, 14, 28, 0.94);
+  border-top: 0;
+}
+.srv .tb-btn {
+  width: 48px;
+}
+.srv .tb-btn.start {
+  color: #fff;
+}
+.srv .tb-btn.start:hover {
+  color: #429ce3;
+}
+.srv .tb-btn:hover,
+.srv .tb-btn.on {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+.srv .tb-btn.run::after,
+.srv .tb-btn.on::after {
+  width: 48px;
+  background: #78bcf0;
+}
+.srv .tb-btn.on {
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+.srv .tb-btn svg path,
+.srv .tb-btn svg rect {
+  filter: none;
+}
+.srv .s10-tbs {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  width: 320px;
+  height: 40px;
+  padding: 0 12px !important;
+  background: #f2f2f2 !important;
+  color: #000;
+  border: 0 !important;
+  cursor: text;
+}
+.srv .s10-tbs input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: #000;
+}
+.srv .s10-tbs input::placeholder {
+  color: #1b1b1b;
+}
+.srv .s10-tbs:focus-within {
+  background: #fff !important;
+}
+.srv .s10-tv {
+  color: #fff;
+}
+.srv .tb-tray {
+  gap: 0;
+}
+.srv .tb-tray-btn {
+  min-width: 26px;
+  height: 40px;
+  padding: 0 4px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.srv .s10-ac {
+  width: 44px;
+}
+.srv .tb-clock {
+  height: 40px;
+  padding: 0 8px !important;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+.srv.compact .s10-tbs {
+  display: none !important;
+}
+
+/* ---------------- Start (Windows 10) ---------------- */
+.s10-start {
+  position: absolute;
+  left: 0;
+  bottom: var(--tb-h);
+  z-index: 60;
+  display: flex;
+  width: min(640px, 100%);
+  height: min(560px, calc(100% - var(--tb-h)));
+  background: rgba(30, 30, 30, 0.97);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.45);
+}
+.s10-rail {
+  flex: none;
+  width: 48px;
+  display: flex;
+  flex-direction: column;
+}
+.s10-rsp {
+  flex: 1;
+}
+.s10-rb {
+  width: 48px;
+  height: 48px;
+  display: grid !important;
+  place-items: center;
+  color: #fff !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+.s10-rb:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+.s10-ava {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #6b6b6b;
+  display: grid;
+  place-items: center;
+}
+.s10-list {
+  flex: none;
+  width: 260px;
+  overflow-y: auto;
+  padding: 6px 0 12px;
+  scrollbar-width: thin;
+}
+.s10-letter {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.s10-li {
+  width: 100%;
+  min-height: 40px;
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 12px !important;
+  color: #fff !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  text-align: left;
+  font-size: 14px;
+}
+.s10-li:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+.s10-li.sub {
+  padding-left: 24px !important;
+}
+.s10-li-ic {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: #0063b1;
+}
+.s10-li-ic.fold {
+  background: transparent;
+}
+.s10-li-ic svg {
+  width: 24px;
+  height: 24px;
+}
+.s10-li-t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.s10-chev {
+  flex: none;
+  display: grid;
+  transition: transform 0.12s;
+}
+.s10-chev.up {
+  transform: rotate(180deg);
+}
+.s10-tiles {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px 12px 8px;
+  overflow-y: auto;
+}
+.s10-th {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  padding-left: 4px;
+}
+.s10-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 100px);
+  grid-auto-rows: 100px;
+  gap: 4px;
+}
+.s10-tile {
+  position: relative;
+  display: block !important;
+  padding: 0 !important;
+  background: #0063b1 !important;
+  color: #fff !important;
+  border-radius: 0 !important;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  overflow: hidden;
+}
+.s10-tile:hover {
+  outline-color: rgba(255, 255, 255, 0.5);
+}
+.s10-tile-ic {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 20px;
+  display: grid;
+  place-items: center;
+}
+.s10-tile-t {
+  position: absolute;
+  left: 8px;
+  right: 6px;
+  bottom: 6px;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+  max-height: 2.4em;
+  overflow: hidden;
+}
+.s10-start.compact {
+  width: 100%;
+}
+.s10-start.compact .s10-list {
+  flex: 1;
+  width: auto;
+}
+.s10-start.compact .s10-li {
+  min-height: 44px;
+}
+
+/* search pane above the taskbar search box */
+.s10-search {
+  position: absolute;
+  left: 48px;
+  bottom: var(--tb-h);
+  z-index: 60;
+  width: min(640px, calc(100% - 48px));
+  height: min(520px, calc(100% - var(--tb-h)));
+  display: flex;
+  flex-direction: column;
+  background: #f2f2f2;
+  color: #000;
+  font-size: 14px;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.45);
+}
+.s10-search.compact {
+  left: 0;
+  width: 100%;
+}
+.s10-sbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  background: #fff;
+  border-bottom: 2px solid #0078d7;
+}
+.s10-sbox input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  font-size: 16px;
+  background: transparent;
+}
+.s10-sbody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.s10-sres {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+.s10-sh {
+  padding: 10px 14px 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.s10-sr {
+  width: 100%;
+  min-height: 44px;
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 14px !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  text-align: left;
+  color: #000 !important;
+}
+.s10-sr:hover {
+  background: #dadada !important;
+}
+.s10-sr.best {
+  background: #cce4f7 !important;
+}
+.s10-sr span {
+  display: flex;
+  flex-direction: column;
+}
+.s10-sr small {
+  font-size: 12px;
+  color: #444;
+}
+.s10-none {
+  padding: 8px 14px;
+  color: #444;
+}
+.s10-sdet {
+  flex: none;
+  width: 46%;
+  margin: 8px 8px 8px 0;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 0 8px;
+  gap: 4px;
+}
+.s10-sdet-ic svg {
+  width: 56px;
+  height: 56px;
+}
+.s10-sdet b {
+  font-size: 18px;
+  font-weight: 400;
+  margin-top: 6px;
+  text-align: center;
+  padding: 0 10px;
+}
+.s10-sdet small {
+  color: #444;
+}
+.s10-sdet hr {
+  width: 86%;
+  border: 0;
+  border-top: 1px solid #e3e3e3;
+  margin: 14px 0 6px;
+}
+.s10-sopen {
+  align-self: stretch;
+  text-align: left;
+  min-height: 36px;
+  padding: 0 24px !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  color: #000 !important;
+}
+.s10-sopen:hover {
+  background: #e5e5e5 !important;
+}
+
+/* Win+X / Start context menus: dark Windows 10 menus */
+.w-menu.s10-menu {
+  background: #2b2b2b;
+  border: 1px solid #555;
+  border-radius: 0;
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.4);
+  padding: 4px 0;
+  min-width: 240px;
+}
+.w-menu.s10-menu button {
+  color: #fff !important;
+  border-radius: 0 !important;
+  min-height: 32px;
+  font-size: 14px;
+}
+.w-menu.s10-menu button:hover {
+  background: #414141 !important;
+}
+.w-menu.s10-menu .w-menu-sep {
+  background: #5c5c5c;
+}
+.w-menu.s10-menu .w-menu-ic {
+  display: none;
+}
+
+/* Win32 context menus of Windows Server 2022 (square, light) */
+.srv .w-menu:not(.s10-menu) {
+  background: #f2f2f2;
+  border: 1px solid #a0a0a0;
+  border-radius: 0;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  padding: 2px;
+}
+.srv .w-menu:not(.s10-menu) button {
+  border-radius: 0;
+  height: 24px;
+}
+.srv .w-menu:not(.s10-menu) button:hover:not(:disabled) {
+  background: #91c9f7 !important;
+}
+.srv .w-menu:not(.s10-menu) .w-menu-sep {
+  background: #d7d7d7;
+  margin: 3px 2px 3px 30px;
+}
+.srvlk .signin-av svg * {
+  fill: none;
+  stroke: #2e2e2e;
+}
+.s10-lk-tray {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  display: flex;
+  gap: 26px;
+  color: #fff;
+}
+
+/* ---------------- Windows 10 window chrome of Windows Server 2022 ---------------- */
+.srv .w-frame {
+  border-radius: 0;
+  border: 1px solid #aaa;
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.22);
+}
+.srv .w-frame.active {
+  border-color: #1883d7;
+  box-shadow: 0 0 22px rgba(0, 0, 0, 0.38);
+}
+.srv .w-frame.max {
+  border: 0;
+}
+.srv .w-title {
+  height: 30px;
+  background: #fff;
+  padding-left: 8px;
+  gap: 7px;
+  font-size: 12px;
+  color: #000;
+}
+.srv .w-frame:not(.active) .w-title {
+  color: #999;
+}
+.srv .w-frame:not(.active) .w-cap {
+  color: #999 !important;
+}
+.srv .w-cap {
+  width: 46px;
+  border-radius: 0 !important;
+}
+.srv .w-cap:hover {
+  background: #e5e5e5 !important;
+}
+.srv .w-cap.close:hover {
+  background: #e81123 !important;
+  color: #fff !important;
+}
+.srv.compact .w-title {
+  height: 44px;
+}
+/* classic Win32 check boxes and radio buttons */
+.srv .w-frame input[type='checkbox'],
+.srv .w-modal-veil input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin: 2px 0 0;
+  border: 1px solid #333;
+  border-radius: 0;
+  background: #fff;
+  position: relative;
+  flex: none;
+}
+.srv .w-frame input[type='checkbox']:checked::after,
+.srv .w-modal-veil input[type='checkbox']:checked::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 0.5px;
+  width: 3.5px;
+  height: 7px;
+  border: solid #000;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(40deg);
+}
+.srv .w-frame input[type='checkbox']:disabled,
+.srv .w-modal-veil input[type='checkbox']:disabled {
+  border-color: #bcbcbc;
+  background: #f4f4f4;
+}
+.srv .w-frame input[type='checkbox']:disabled::after {
+  border-color: #a0a0a0;
+}
+.srv .w-frame input[type='checkbox']:hover:not(:disabled),
+.srv .w-frame input[type='radio']:hover:not(:disabled) {
+  border-color: #0078d7;
+}
+.srv .w-frame input[type='radio'],
+.srv .w-modal-veil input[type='radio'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin: 2px 0 0;
+  border: 1px solid #333;
+  border-radius: 50%;
+  background: #fff;
+  flex: none;
+}
+.srv .w-frame input[type='radio']:checked,
+.srv .w-modal-veil input[type='radio']:checked {
+  background: radial-gradient(circle, #333 0 3px, #fff 3.5px);
+}
+.srv .w-frame input[type='radio']:disabled,
+.srv .w-modal-veil input[type='radio']:disabled {
+  border-color: #bcbcbc;
+  background: #f4f4f4;
+}
+.srv .w-frame input[type='radio']:disabled:checked {
+  background: radial-gradient(circle, #a0a0a0 0 3px, #f4f4f4 3.5px);
+}
+.srv.compact .w-frame input[type='checkbox'],
+.srv.compact .w-frame input[type='radio'] {
+  width: 20px;
+  height: 20px;
+}
+.srv.compact .w-frame input[type='checkbox']:checked::after {
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+}
+.srv.compact .w-frame input[type='radio']:checked {
+  background: radial-gradient(circle, #333 0 5px, #fff 5.5px);
+}
+
+/* ---------------- Control Panel / Połączenia sieciowe: Windows 10 explorer frame ---------------- */
+.srv .xp {
+  font-size: 12px;
+}
+.srv .xp-addr {
+  padding: 5px 8px 5px 6px;
+  border-bottom: 0;
+}
+.srv .xp-nav {
+  width: 26px;
+  height: 26px;
+  border-radius: 0;
+}
+.srv .xp-crumbs {
+  height: 24px;
+  border-radius: 0;
+  margin-left: 6px;
+}
+.srv .xp-crumb {
+  color: #555;
+}
+.srv .xp-crumb button {
+  border-radius: 0;
+  padding: 1px 3px !important;
+}
+.srv .xp-search {
+  height: 24px;
+  border-radius: 0;
+  width: 200px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  color: #6d6d6d;
+}
+.srv .xp-cmdbar {
+  height: 30px;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+  padding-left: 4px;
+}
+.srv .xp-cmd {
+  border-radius: 0;
+}
+.srv .xp-cmd:hover:not(:disabled) {
+  background: #e5f3ff !important;
+}
+.srv .xp-status {
+  border-top: 0;
+}
+.srv .ncpa-area {
+  padding: 6px 8px;
+  gap: 2px 20px;
+}
+.srv .ncpa-tile {
+  width: 252px;
+  gap: 4px;
+}
+.srv .ncpa-tile:hover {
+  background: #e5f3ff;
+}
+.srv .ncpa-tile.sel {
+  background: #cce8ff;
+  border-color: #99d1ff;
+}
+.srv .ncpa-name {
+  color: #000;
+}
+
+.srv .w-msg {
+  border-radius: 0;
+}
+.srv .w-modal-veil .w-msg-title {
+  background: #fff;
+}

@@ -264,7 +264,7 @@ export function useMsg(): [ReactNode, (title: string, text: string, icon?: MsgIc
 }
 
 // ---------------- context menu ----------------
-export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
+export function ContextMenu({ x, y, items, onClose, className = '' }: { x: number; y: number; items: MenuItem[]; onClose: () => void; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x, y })
   useEffect(() => {
@@ -293,7 +293,7 @@ export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; it
           onClose()
         }}
       />
-      <div ref={ref} className="w-menu" style={{ left: pos.x, top: pos.y }} role="menu">
+      <div ref={ref} className={`w-menu ${className}`} style={{ left: pos.x, top: pos.y }} role="menu">
         {items.map((it, i) =>
           it.sep ? (
             <div key={i} className="w-menu-sep" />
