@@ -218,13 +218,12 @@ export const MiGpmc = ({ size }: P) => (
     <path d="M11.6 9v4.8M9.2 11.4h4.8" stroke="#fff" strokeWidth="1" />
   </S>
 )
-/** forest: green conifer */
+/** forest: grey triangle (as in GPMC / Domeny i relacje zaufania) */
 export const MiForest = ({ size }: P) => (
   <S size={size}>
-    <path d="M5.5 1.5L1 9h2.2L1.4 12.5h8.2L7.8 9H10z" fill="#3c9a47" stroke="#1f5e27" strokeWidth=".6" strokeLinejoin="round" />
-    <path d="M11 4l-3.4 5.4h1.6L7.8 12.5h6.4L12.8 9.4h1.6z" fill="#58b862" stroke="#2c7a35" strokeWidth=".6" strokeLinejoin="round" />
-    <rect x="4.8" y="12.5" width="1.4" height="2.5" fill="#7a5530" />
-    <rect x="10.4" y="12.5" width="1.3" height="2.5" fill="#7a5530" />
+    <path d="M8 1.5L15 14.5H1z" fill="#e9ecef" stroke="#5f6874" strokeWidth=".9" strokeLinejoin="round" />
+    <path d="M8 1.5L11.5 8 8 14.5H1z" fill="#c9ced6" />
+    <path d="M8 1.5L15 14.5H1z" fill="none" stroke="#5f6874" strokeWidth=".9" strokeLinejoin="round" />
   </S>
 )
 /** group policy object: scroll-like document with blue band */

@@ -319,7 +319,7 @@ export function Aduc(_p: WinProps) {
       {isCont ? (
         <ListView
           cols={dcCont ? ['Nazwa', 'Typ', 'Typ kontrolera domeny', 'Lokacja', 'Opis'] : ['Nazwa', 'Typ', 'Opis']}
-          widths={dcCont ? [180, 110, 140, 170, 200] : [210, 200, 300]}
+          widths={dcCont ? [180, 100, 140, 170, 160] : [200, 100, 150]}
           rows={rows}
           sel={sel}
           onSel={setSel}

@@ -94,6 +94,11 @@ export function useServices() {
 
   const center = (
     <div className={`svc ${tab}`}>
+      {!api.compact && (
+        <div className="ev-h svc-h">
+          <MiGears /> <b>Usługi (lokalne)</b>
+        </div>
+      )}
       {tab === 'ext' && !api.compact && (
         <div className="svc-ext">
           {cur ? (

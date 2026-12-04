@@ -323,7 +323,12 @@
   background: #e5f3ff;
 }
 .mmc2 .fw-table tbody tr.sel {
-  background: #cce8ff;
+  background: #d9d9d9;
+}
+.mmc2 .lv:focus-within .fw-table tbody tr.sel,
+.mmc .lv:focus .fw-table tbody tr.sel {
+  background: #0078d7;
+  color: #fff;
 }
 .mmc2 .fw-table tbody tr.sel td:first-child {
   box-shadow: none;
@@ -424,4 +429,12 @@
   grid-template-columns: 150px;
   gap: 6px;
   margin-top: 10px;
+}
+
+/* services: header bar over the extended view */
+.mmc2 .svc {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.svc > .svc-h {
+  grid-column: 1 / -1;
 }

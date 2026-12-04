@@ -421,6 +421,9 @@
   height: 32px;
   font-size: 16px;
 }
+.compact .mm-nu {
+  padding-right: 2px;
+}
 .compact .mm-btn {
   min-height: 44px;
 }

@@ -48,7 +48,7 @@ export function Gpmc(_p: WinProps) {
   const nodes: Node[] = [
     { id: 'root', label: 'Zarządzanie zasadami grupy', icon: <MiGpmc />, depth: 0 },
     { id: 'forest', label: `Las: ${domain}`, icon: <MiForest />, depth: 1 },
-    { id: 'domains', label: 'Domeny', icon: <MiFolder />, depth: 2 },
+    { id: 'domains', label: 'Domeny', icon: <MiDomain />, depth: 2 },
     { id: 'dom', label: domain, icon: <MiDomain />, depth: 3 },
     ...linkNodes('domain', 4),
     { id: 'ou:Domain Controllers', label: 'Domain Controllers', icon: <MiOu />, depth: 4, kids: true },
@@ -101,19 +101,15 @@ export function Gpmc(_p: WinProps) {
   const linkMenu = (t: string, id: string): MenuItem[] => {
     const l = g.links.find((x) => x.target === t && x.gpo === id)!
     return [
-      { label: 'Edytuj...', bold: true, onClick: () => edit(id) },
+      { label: 'Edytuj', onClick: () => edit(id) },
       { label: 'Wymuszone', icon: l.enforced ? '✓' : undefined, onClick: () => patchLink(t, id, (x) => ({ ...x, enforced: !x.enforced })) },
       { label: 'Link włączony', icon: l.enabled ? '✓' : undefined, onClick: () => patchLink(t, id, (x) => ({ ...x, enabled: !x.enabled })) },
-      { label: 'Zapisz raport...', onClick: () => {} },
       { sep: true },
-      { label: 'Widok', sub: [{ label: 'Nowe okno z tego miejsca', onClick: () => {} }] },
-      { label: 'Nowe okno z tego miejsca', onClick: () => {} },
+      { label: 'Zapisz raport...', onClick: () => {} },
       { sep: true },
       { label: 'Usuń', onClick: () => void delLink(t, id) },
       { label: 'Zmień nazwę', disabled: true },
       { label: 'Odśwież', onClick: () => {} },
-      { sep: true },
-      { label: 'Pomoc', onClick: () => {} },
     ]
   }
   const contMenu: MenuItem[] = [
@@ -469,7 +465,7 @@ function AddFilter({ ad, onClose, onOk }: { ad: ReturnType<typeof adOf>; onClose
 
 /** „Ustawienia” tab: the HTML report of the GPO, sections that can be hidden */
 function GpoReport({ x, domain }: { x: Gpo; domain: string }) {
-  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [hidden, setHidden] = useState<Set<string>>(new Set(['filt', 'deleg']))
   const sec = (id: string, title: string, body: ReactNode, cls = '') => (
     <div className={`gr-sec ${cls}`} key={id}>
       <div className="gr-h">
@@ -488,7 +484,11 @@ function GpoReport({ x, domain }: { x: Gpo; domain: string }) {
     const groups = new Map<string, [string, GpoVal][]>()
     for (const it of items) {
       const n = polOf(it[0]).node
-      const key = polOf(it[0]).sec ? 'Ustawienia systemu Windows/Ustawienia zabezpieczeń' : `Szablony administracyjne/${EDITOR_TREE.find((t) => t.id === n)?.label ?? ''}`
+      // path below „Szablony administracyjne”, e.g. System/Opcje klawisza Ctrl+Alt+Del
+      const i = EDITOR_TREE.findIndex((t) => t.id === n)
+      const chain: string[] = []
+      for (let k = i, d = EDITOR_TREE[i]?.depth ?? 0; k >= 0 && d > 3; k--) if (EDITOR_TREE[k].depth === d) (chain.unshift(EDITOR_TREE[k].label), d--)
+      const key = polOf(it[0]).sec ? 'Ustawienia systemu Windows/Ustawienia zabezpieczeń' : `Szablony administracyjne|${chain.join('/')}`
       groups.set(key, [...(groups.get(key) ?? []), it])
     }
     return (
@@ -496,7 +496,10 @@ function GpoReport({ x, domain }: { x: Gpo; domain: string }) {
         {sec(`${pfx}-z`, 'Zasady', (
           <>
             {[...groups].map(([k, list]) =>
-              sec(`${pfx}-${k}`, k, (
+              sec(`${pfx}-${k}`, k.split('|')[0], (
+                <>
+                {k.includes('|') && <p className="gr-none">Definicje zasad (pliki ADMX) pobrane z komputera lokalnego.</p>}
+                {sec(`${pfx}-${k}-p`, k.split('|')[1] ?? k, (
                 <table className="gr-t">
                   <thead>
                     <tr>
@@ -518,6 +521,8 @@ function GpoReport({ x, domain }: { x: Gpo; domain: string }) {
                     ))}
                   </tbody>
                 </table>
+                ), 'sub')}
+                </>
               ), 'sub'),
             )}
           </>
@@ -667,13 +672,15 @@ export function GpEditor({ arg }: WinProps) {
             <SecTable node={node} scope={secScope} sel={sel} onSel={setSel} onOpen={(k) => setDlg({ k: 'pol', id: k })} />
           </div>
         )}
+        {pols.length > 0 && !secNode && view === 'ext' && (
+          <div className="gpe-desc-h top">
+            <MiFolder /> {nodeLabel}
+          </div>
+        )}
         {pols.length > 0 && !secNode && (
           <div className="gpe-main">
             {view === 'ext' && (
               <div className="gpe-desc">
-                <div className="gpe-desc-h">
-                  <MiFolder /> {nodeLabel}
-                </div>
                 {selPol ? (
                   <>
                     <b>{selPol.name}</b>
@@ -699,10 +706,13 @@ export function GpEditor({ arg }: WinProps) {
               <ListView
                 cols={['Ustawienie', 'Stan', 'Komentarz']}
                 widths={[340, 120, 100]}
-                rows={pols.map((p) => ({ key: p.id, icon: <MiAdmPolicy />, cells: [p.name, polCell(p), 'Nie'], menu: polMenu(p) }))}
+                rows={[
+                  ...kids.map((k) => ({ key: `n:${k.id}`, icon: <MiFolder />, cells: [k.label, '', ''], menu: [] as MenuItem[] })),
+                  ...pols.map((p) => ({ key: p.id, icon: <MiAdmPolicy />, cells: [p.name, polCell(p), 'Nie'], menu: polMenu(p) })),
+                ]}
                 sel={sel}
                 onSel={setSel}
-                onOpen={(k) => setDlg({ k: 'pol', id: k })}
+                onOpen={(k) => (k.startsWith('n:') ? (setNode(k.slice(2)), setSel(null)) : setDlg({ k: 'pol', id: k }))}
                 onBlankMenu={[]}
               />
             </div>
