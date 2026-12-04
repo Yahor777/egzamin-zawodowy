@@ -673,6 +673,13 @@ console.log('Fidelity U4: Ubuntu 24.04 byte-level formats')
   o = await r.run('sudo netplan apply')
   check('netplan apply permission warning (generate + process)', /\n\*\* \(generate:\d+\): WARNING \*\*: [\d:.]+: Permissions for \/etc\/netplan\/01-x\.yaml are too open\./.test(o) && /\(process:\d+\): WARNING/.test(o), o)
   await r.run('sudo rm /etc/netplan/01-x.yaml')
+  // ZSE lesson 3: `adduser --help` as a user, `sudo login root`
+  o = await u.run('adduser --help')
+  check('adduser --help works without root', o.startsWith('adduser [--uid id] [--firstuid id] [--lastuid id]\n') && o.includes('adduser USER GROUP\n   Add an existing user to an existing group'), o)
+  check('login needs root', (await u.run('login root')) === 'login: Cannot possibly work without effective root\n')
+  o = await r.run('sudo login root', 'root')
+  check('sudo login root -> MOTD + root shell', o.includes('Welcome to Ubuntu 24.04.1 LTS') && (await r.run('whoami')) === 'root\n')
+  check('logout from login shell', (await r.run('exit')) === 'logout\n')
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED')

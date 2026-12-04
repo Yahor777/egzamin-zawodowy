@@ -169,6 +169,40 @@
 | `ip route add` / `del` без аргументов (del) | текст `…"Nexthop" is a garbage.` — принят как для add | оставлено: краевой случай |
 
 
+## Ubuntu Server 24.04 — побайтовая сверка (Фаза U4, 2026-12-04)
+
+Инвентаризация: 205 внешних команд + 41 встроенная bash; все команды из `drills/linux*.ts`, листов/решений, `howto/linux-*.md`, шпаргалки и текстов листов CKE (`work/practical`) поддерживаются. Тесты — раздел «Fidelity U4» в `src/sim/linux/__tests__/scenarios.test.ts`.
+
+| Экран/команда | Было | Стало (как в 24.04) |
+|---|---|---|
+| `free`, `free -h` | колонки сдвинуты на 2 знака, 3.9Gi | метка 9 + `%11s` (procps-ng 4.0.4), округление scale_size(): `3.8Gi 402Mi 3.1Gi 1.1Mi 510Mi 3.4Gi` |
+| `lsblk` | `8:0  0` | MAJ:MIN как `%3u:%-3u` → `  8:0    0`, `252:0    0`, ` 11:0    1` |
+| `df -h` | tmpfs Avail меньше Size | tmpfs без резерва: Avail = Size − Used |
+| `ss -tulpn` | udp/tcp вперемешку, адрес:порт одним полем | сначала UDP, потом TCP (v4 → v6); адрес вправо, порт влево — двоеточия в одну колонку |
+| `systemctl status` | 14 строк журнала у failed, `Dec  4`, у apache один процесс | ровно 10 строк, `Dec 04` (journalctl `%b %d`), apache: Tasks 55 + 3 процесса в CGroup, `apachectl[pid]: AH00558`, у упавшего apache нет Main PID и есть `Action 'start' failed.`; ssh: `TriggeredBy: ● ssh.socket`, `ExecStartPre=/usr/sbin/sshd -t`, `Server listening on …`; журнал загрузки с `Starting …` |
+| `hostnamectl` | лишние 4 пробела слева | выравнивание по «Operating System» (systemd 255) |
+| `uptime`, `w` | у `w` другой формат `up 0:37`, USER не обрезан | общий формат procps (`up 37 min`, `up  1:40`, `up 2 days,  1:40`), USER 8 символов (`administ`) |
+| `ls -l /bin` | показывал содержимое каталога | показывает саму ссылку `/bin -> usr/bin` (как GNU ls без `/` на конце) |
+| `~/.bashrc`, `~/.profile` | сокращённые (1699/695 Б) | настоящие файлы skel Ubuntu 24.04 (3771/807 Б); `source ~/.bashrc` работает — добавлены `shopt` и `dircolors`; алиасы `alert/egrep/fgrep`; `alias` печатает `'\''` |
+| `tar -tv` | размер всегда в 9 знаков | алгоритм GNU tar (ширина «user/group size» ≥ 19 и растёт) |
+| `mount` | без подсказки | `       dmesg(1) may have more information after failed mount system call.` (util-linux 2.39) |
+| `dig` | без flags/OPT/Query time/WHEN/MSG SIZE | полный вывод BIND 9.18 через stub 127.0.0.53, `+short`; `host`/`nslookup localhost` с `::1` |
+| `a2enmod/a2dismod/a2enconf/a2disconf` | не было | с зависимостями (`Considering dependency …`), `systemctl restart` для модулей / `reload` для conf; модули и conf-available по умолчанию |
+| `apt install` | одинаковые фейковые версии, «Reading database» на каждый пакет | версии зависимостей noble, `noble-updates`, `lib…:amd64`, `_all.deb`, `NN-` в имени архива, эпоха как `%3a`, один «Reading database», сначала настраиваются зависимости, postinst apache2 (`Enabling module …/conf …/site …`, `apache-htcacheclean`), `Creating config file` только для файлов ucf |
+| `passwd` (пользователь) | принимал любой пароль | pam_unix: `You must choose a longer password.` (< 6), 3 попытки → `passwd: Have exhausted maximum number of retries for service` |
+| `ssh host` | приветствие одной строкой, `Last login` в формате GMT, возврат в локальный shell | полный MOTD, сеанс пользователя до `exit` → `logout` / `Connection to host closed.`; known_hosts по каждому хосту, «This host key is known by the following other names/addresses» |
+| MOTD | колонки +2, дата без AM/PM, `Last login` без года | колонки +3 (landscape-sysinfo), `Fri Dec  4 08:17:41 AM UTC 2026` (en_US.UTF-8), две пустые строки и `Last login: Thu Dec  3 06:17:41 2026 from …`; `date` и `%c/%r/%p` тоже в en_US |
+| nano 7.2 | ^O сохранял сразу; «(Answering No will DISCARD changes)», «File exists, OVERWRITE?», «^T To Files»; в заголовке абсолютный путь | ^O и Y после ^X спрашивают `File Name to Write:` с подставленным именем (Enter); `Save modified buffer? `; `File "x" exists; OVERWRITE? `; панель Write Out (M-D/M-A/M-B/^C/M-M/M-P/^T Browse); в заголовке имя, как набрано |
+| vim | открывался nano-подобный редактор | экран vim: `~`, режимы Normal/Insert (`-- INSERT --`), i/a/o/O/A/I/x/dd/hjkl, `:w`, `:q`, `:wq`, `:x`, `:q!`, `:w имя`, сообщения `"f" 5L, 80B written`, `[New]`, E37/E32/E492/E212; кнопки Esc/:/:wq/:q! для iPhone |
+| Tab (bash) | список через 2 пробела | колонки равной ширины, сверху вниз (readline) |
+| command-not-found | версия `(1.0-1)` у всех | реальные пакеты/версии (systemd, iputils-ping, coreutils…), варианты snap/apt для `tree`/`nmap`, два пакета для `traceroute` |
+| `smbclient` | не было | пакет `smbclient` (не стоит по умолчанию), `-L host`, `//host/share` с `smb: \>` (ls/dir/cd/pwd/help/exit), NT_STATUS_LOGON_FAILURE / BAD_NETWORK_NAME / ACCESS_DENIED |
+| `smbpasswd` | `smbpasswd: user … does not exist.` | `Failed to add entry for user …` (после ввода паролей), `Mismatch - password unchanged.` |
+| `netplan apply` (права 644) | одно предупреждение | пустая строка + `** (generate:…)` и `** (process:…)` |
+| `login`, `adduser --help` (урок ZSE 3) | не было / «only root» | `sudo login root` с MOTD; справка adduser 3.137 |
+
+Оставлено и почему: `systemctl status` не открывает pager `less` и не обрезает длинные строки по ширине (терминал переносит); `ssh` открывается в вид без двухэтажного списка `ssh.socket`/`disabled` (в 24.04 `ssh.service` формально `disabled; preset: enabled`, но проверки и материалы рассчитаны на `enabled`); полный текст «If you think you have received this message due to a bug…» у упавшего dhcpd не выводится, чтобы ошибка конфигурации осталась видна в 10 строках `systemctl status`; приглашение всегда цветное (как по SSH/в эмуляторе терминала; на консоли VirtualBox с `TERM=linux` оно было бы бесцветным); ширина терминала на iPhone ≈ 48 колонок — широкие таблицы переносятся, как в настоящем узком терминале; скриншоты ZSE — картинки без текста, сверка по их командам (`hostname -f`, `sudo login root`, `adduser --help`).
+
 ## Пакет U1 (2026-12-02): базовая оболочка Windows Server 2022 (PL)
 
 Аудит экранов `app/src/sim/pc/{PcSim,apps-server,apps-net,apps-sys,apps-files,settings,shell*,ui}.tsx`

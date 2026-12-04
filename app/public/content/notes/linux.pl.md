@@ -107,7 +107,7 @@ Każde polecenie to czasownik, opcje po minusie doprecyzowują jak: `-r` recursi
 - `head -n 5` — pierwsze 5 wierszy, `tail -n 5` — ostatnie 5. `tail -f` — śledź plik (nowe wiersze od razu). `grep`: `-i` bez wielkości liter, `-r` rekurencyjnie, `-n` numer wiersza, `-v` wiersze **bez** tekstu.
 - `find / -name "*.conf"` — cudzysłowy potrzebne, żeby `*` nie rozwinął shell. `locate` — po gotowej bazie (szybko, ale może być stara).
 - `du`: `-s` — jedna wierszowa suma. `uname -s` → `Linux`. `tty` → `/dev/pts/0`. `id` — UID, GID i grupy.
-- `alias ll='ls -l'` — własne skróty. `nano` — zapis Ctrl+O, wyjście Ctrl+X.
+- `alias ll='ls -l'` — własne skróty. `nano` — zapis Ctrl+O i Enter (potwierdzenie nazwy pliku), wyjście Ctrl+X.
 
 #### Przykład krok po kroku: czytamy wynik `ls -l`
 

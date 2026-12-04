@@ -186,6 +186,54 @@ register(
     const args = c.args.filter((a) => !a.startsWith('--'))
     const flags = c.args.filter((a) => a.startsWith('--'))
     const isGroup = c.name === 'addgroup' || flags.includes('--group')
+    // adduser 3.137 (Ubuntu 24.04) parses --help before the root check
+    if (flags.includes('--help') || c.args.includes('-h')) {
+      c.outln(`adduser [--uid id] [--firstuid id] [--lastuid id]
+        [--gid id] [--firstgid id] [--lastgid id] [--ingroup group]
+        [--add-extra-groups] [--shell shell]
+        [--comment comment] [--home dir] [--no-create-home]
+        [--allow-all-names] [--allow-bad-names]
+        [--disabled-password] [--disabled-login]
+        [--conf file] [--quiet] [--verbose] [--debug]
+        user
+    Add a normal user
+
+adduser --system
+        [--uid id] [--group] [--ingroup group] [--gid id]
+        [--shell shell] [--comment comment] [--home dir] [--no-create-home]
+        [--conf file] [--quiet] [--verbose] [--debug]
+        user
+   Add a system user
+
+adduser --group
+        [--gid id] [--firstgid id] [--lastgid id]
+        [--conf file] [--quiet] [--verbose] [--debug]
+        group
+addgroup
+        [--gid id] [--firstgid id] [--lastgid id]
+        [--conf file] [--quiet] [--verbose] [--debug]
+        group
+   Add a user group
+
+addgroup --system
+        [--gid id]
+        [--conf file] [--quiet] [--verbose] [--debug]
+        group
+   Add a system group
+
+adduser USER GROUP
+   Add an existing user to an existing group
+
+general options:
+  --quiet | -q      don't give process information to stdout
+  --verbose | -v    give more process information to stdout
+  --debug | -d      tell the program what to do
+  --help | -h       usage message
+  --version | -v    version number and copyright
+  --conf | -c FILE  use FILE as configuration file
+`)
+      return 0
+    }
     if (!c.root) {
       c.err('fatal: Only root may add a user or group to the system.\n')
       return 1
@@ -1057,6 +1105,35 @@ register('sudo', async (c) => {
     rp.exported.add(k)
   }
   return c.sh.runCommand(args, rp, c.io, true)
+})
+
+// login(1) from util-linux: only root may run it (`sudo login root` in the ZSE lessons)
+register('login', async (c) => {
+  if (!c.root) {
+    c.err('login: Cannot possibly work without effective root\n')
+    return 1
+  }
+  let user = c.args.filter((a) => !a.startsWith('-'))[0]
+  for (let tries = 0; tries < 3; tries++) {
+    if (!user) {
+      const u = await c.ask(`${c.st.hostname} login: `)
+      if (u === null) return 1
+      user = u.trim()
+      if (!user) continue
+    }
+    const pw = await c.ask('Password: ', true)
+    if (pw === null) return 1
+    const e = readShadow(c.st).find((s) => s.name === user)
+    if (e && userByName(c.st, user) && checkPassword(pw, e.hash)) {
+      c.out(c.sh.motd(user))
+      c.sh.sessions.push(c.sh.makeLogin(user, true, c.p))
+      return 0
+    }
+    await delay(c, 800)
+    c.outln('\nLogin incorrect')
+    user = ''
+  }
+  return 1
 })
 
 register('su', async (c) => {

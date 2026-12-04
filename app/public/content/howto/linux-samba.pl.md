@@ -116,7 +116,7 @@ Na stacji Windows użyj w Eksploratorze adresu `\\ADRES_SERWERA\publiczny` albo 
 | `testparm: [global] section missing in /etc/samba/smb.conf` | brak sekcji `[global]` | dodaj ją na początku pliku |
 | `testparm: syntax error in /etc/samba/smb.conf line ...` | linia nie jest sekcją ani `klucz = wartość` | popraw wskazaną linię |
 | `testparm: parameter outside section in /etc/samba/smb.conf line ...` | parametr stoi przed pierwszą sekcją | przenieś go do `[global]` albo zasobu |
-| `smbpasswd: user 'egzamin' does not exist.` | nie ma linuksowego konta | najpierw `sudo useradd -m egzamin` |
+| `Failed to add entry for user egzamin.` | nie ma linuksowego konta | najpierw `sudo useradd -m egzamin` |
 | `smbpasswd: Mismatch - password unchanged.` | dwa hasła wpisane różnie | powtórz dokładnie to samo hasło |
 | `Unit smbd.service could not be found.` | pakiet Samby nie jest zainstalowany | `sudo apt install samba` |
 | klient nie widzi zasobu | zły `path`, usługa nie działa albo `valid users` nie pasuje | `testparm -s`, `systemctl status smbd`, `ls -ld` |

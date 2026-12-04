@@ -116,7 +116,7 @@ ss -tln                                          # проверить просл
 | `testparm: [global] section missing in /etc/samba/smb.conf` | нет раздела `[global]` | добавьте его в начало файла |
 | `testparm: syntax error in /etc/samba/smb.conf line ...` | линия не является разделом или `klucz = wartość` | исправьте указанную строку |
 | `testparm: parameter outside section in /etc/samba/smb.conf line ...` | параметр стоит перед первым разделом | переместите его в `[global]` или ресурс |
-| `smbpasswd: user 'egzamin' does not exist.` | нет учётной записи Linux | сначала `sudo useradd -m egzamin` |
+| `Failed to add entry for user egzamin.` | нет учётной записи Linux | сначала `sudo useradd -m egzamin` |
 | `smbpasswd: Mismatch - password unchanged.` | два пароля введены по-разному | повторите точно такой же пароль |
 | `Unit smbd.service could not be found.` | Пакет Samba не установлен | `sudo apt install samba` |
 | клиент не видит ресурс | неверный `path`, служба не работает или не подходит `valid users` | `testparm -s`, `systemctl status smbd`, `ls -ld` |
